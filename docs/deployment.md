@@ -7,8 +7,7 @@ preview access controls for the first hosted deployment.
 
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
 preview environment to exercise authenticated storage. Apply the checked-in
-migrations in order and create two test accounts. Add `OPENAI_API_KEY` and
-`OPENAI_MODEL` as server-side settings only when testing Core reflection.
+migrations in order and create two test accounts. Set the optional server-only [Eden guide settings](eden.md#guide-me-with-eden) to test the guided path.
 
 ## Hosted smoke test
 
@@ -21,9 +20,7 @@ migrations in order and create two test accounts. Add `OPENAI_API_KEY` and
 3. Open the app in a second browser profile and sign in with the second test
    account. Verify that the first user's framework, personal records, and
    saved passages remain inaccessible.
-4. If OpenAI is configured, submit a non-sensitive Core reflection with one
-   permitted source. Check that the source reference appears in the results
-   and the rate limit is enforced on a second immediate submission.
+4. If the Eden guide is configured, connect a test buyer who has an eligible purchase and credits. Verify one question per movement and save reviewed answers. Sign in with the second VISIONS account in the same browser and verify that it cannot use the first account's Eden connection.
 5. Verify error handling after sign-out and under an unavailable provider. Use
    preview data to exercise recovery before enabling personal records.
 

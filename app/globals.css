@@ -287,7 +287,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .codex-reading > summary { color: #e3d1fb; cursor: pointer; font-weight: 500; line-height: 1.45; }
 .codex-reading[open] > summary { margin-bottom: 10px; }
 .codex-reading li { margin-bottom: .45rem; line-height: 1.55; }
-.chatgpt-guide { border-block: 1px solid var(--line); padding-block: 10px; margin-bottom: 10px; }
+.eden-guide { border-block: 1px solid var(--line); padding-block: 10px; margin-bottom: 10px; }
 .map-review { margin-block: 15px; }
 .map-review ul { max-height: 22rem; overflow: auto; padding-inline-start: 24px; }
 .map-review b { display: block; color: var(--muted); }

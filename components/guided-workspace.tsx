@@ -5,7 +5,7 @@ import Markdown from 'react-markdown'
 import { agents, type AgentId, type ModuleId } from '@/lib/codex'
 import type { Framework } from '@/lib/framework'
 import { codexClosing, codexIntroduction, contentDomains, documentSections, guideAnswerLimit, movements, saveMovement } from '@/lib/guided'
-import { ChatGPTGuide } from './chatgpt-guide'
+import { EdenGuide } from './eden-guide'
 import type { FrameworkStore } from './use-framework'
 
 export const guidePdf = '/visions-user-guide.pdf'
@@ -16,6 +16,7 @@ export function GuidedWorkspace({ store }: { store: FrameworkStore }) {
   const [step, setStep] = useState(0)
   const [edits, setEdits] = useState<Edits>({})
   const [busy, setBusy] = useState(false)
+  const [guideActive, setGuideActive] = useState(false)
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const movement = movements[step]
@@ -73,45 +74,47 @@ export function GuidedWorkspace({ store }: { store: FrameworkStore }) {
       <label className="guide-progress"><span>{saved.length} of 21 prompts saved</span><progress max={21} value={saved.length}/></label>
       <a className="secondary-button" href={guidePdf} download>Download PDF manual</a>
     </div>
-    <ChatGPTGuide graph={store.graph} busy={busy} dirty={dirty} workbook={guidePdf} onSave={persist}/>
-    <details className="codex-reading"><summary>About the VISIONS method</summary><Markdown>{codexIntroduction}</Markdown><p>{codexClosing}</p></details>
-    {saved.length > 0 && <p className="muted">If you used an earlier workbook, review your saved answers against the prompts below.</p>}
-    <div className="guide-tabs movement-tabs" aria-label="VISIONS movements">
-      {movements.map((item, index) => <button key={item.id} className="secondary-button" type="button" aria-pressed={step === index} disabled={busy}
-        onClick={() => openStep(index)}>{item.name}<small>{saved.filter(idea => idea.lens === item.id).length}/3</small></button>)}
-    </div>
-    <div className="movement-title">
-      <p className="eyebrow" style={{ color: agents[step].color }}>{letter} — {movement.name}</p>
-      <h2 ref={heading} tabIndex={-1}>{movement.title}</h2>
-      <details className="codex-reading" key={movement.id}><summary>Read the introduction to {movement.name}</summary><p>{movement.reading}</p></details>
-    </div>
-    <form className="guide-prompts" onSubmit={save}>
-      {contentDomains.map(({ id, topic }) => {
-        const fieldId = `guide-${movement.id}-${id}`
-        const { pillar, prompt } = movement.prompts[id]
-        return <div className="guide-prompt" key={fieldId}>
-          <label htmlFor={fieldId}>{topic} — {pillar}</label>
-          <p id={fieldId + '-question'}>{prompt}</p>
-          <textarea id={fieldId} aria-describedby={fieldId + '-question'} maxLength={guideAnswerLimit} rows={3} value={unsaved[id] ?? answer(movement.id, id)} disabled={busy}
-            onChange={event => {
-              const value = event.target.value
-              setEdits(current => ({ ...current, [movement.id]: { ...current[movement.id], [id]: value } }))
-            }}/>
-        </div>
-      })}
-      <div className="personal-actions">
-        <button className="primary-button" disabled={busy || !changed}>{busy ? 'Saving…' : 'Save ' + movement.name}</button>
-        {step < movements.length - 1 && <button className="secondary-button" type="button" disabled={busy} onClick={() => {
-          openStep(step + 1)
-          heading.current?.focus()
-        }}>Next movement</button>}
+    <EdenGuide graph={store.graph} busy={busy} dirty={dirty} onSave={persist} onActive={setGuideActive}/>
+    <div hidden={guideActive && !dirty}>
+      <details className="codex-reading"><summary>About the VISIONS method</summary><Markdown>{codexIntroduction}</Markdown><p>{codexClosing}</p></details>
+      {saved.length > 0 && <p className="muted">If you used an earlier workbook, review your saved answers against the prompts below.</p>}
+      <div className="guide-tabs movement-tabs" aria-label="VISIONS movements">
+        {movements.map((item, index) => <button key={item.id} className="secondary-button" type="button" aria-pressed={step === index} disabled={busy}
+          onClick={() => openStep(index)}>{item.name}<small>{saved.filter(idea => idea.lens === item.id).length}/3</small></button>)}
       </div>
-      {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
-      {dirty && !busy && !message?.error && <p className="muted">Save any edited movement before leaving the Core.</p>}
-    </form>
-    {movements.some(item => contentDomains.every(({ id }) => answer(item.id, id))) && <p className="core-course-link">
-      Ready to apply what you’ve written? <a href="#plans" className="text-link">Explore The Master Creator</a>
-    </p>}
+      <div className="movement-title">
+        <p className="eyebrow" style={{ color: agents[step].color }}>{letter} — {movement.name}</p>
+        <h2 ref={heading} tabIndex={-1}>{movement.title}</h2>
+        <details className="codex-reading" key={movement.id}><summary>Read the introduction to {movement.name}</summary><p>{movement.reading}</p></details>
+      </div>
+      <form className="guide-prompts" onSubmit={save}>
+        {contentDomains.map(({ id, topic }) => {
+          const fieldId = `guide-${movement.id}-${id}`
+          const { pillar, prompt } = movement.prompts[id]
+          return <div className="guide-prompt" key={fieldId}>
+            <label htmlFor={fieldId}>{topic} — {pillar}</label>
+            <p id={fieldId + '-question'}>{prompt}</p>
+            <textarea id={fieldId} aria-describedby={fieldId + '-question'} maxLength={guideAnswerLimit} rows={3} value={unsaved[id] ?? answer(movement.id, id)} disabled={busy}
+              onChange={event => {
+                const value = event.target.value
+                setEdits(current => ({ ...current, [movement.id]: { ...current[movement.id], [id]: value } }))
+              }}/>
+          </div>
+        })}
+        <div className="personal-actions">
+          <button className="primary-button" disabled={busy || !changed}>{busy ? 'Saving…' : 'Save ' + movement.name}</button>
+          {step < movements.length - 1 && <button className="secondary-button" type="button" disabled={busy} onClick={() => {
+            openStep(step + 1)
+            heading.current?.focus()
+          }}>Next movement</button>}
+        </div>
+        {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+        {dirty && !busy && !message?.error && <p className="muted">Save any edited movement before leaving the Core.</p>}
+      </form>
+      {movements.some(item => contentDomains.every(({ id }) => answer(item.id, id))) && <p className="core-course-link">
+        Ready to apply what you’ve written? <a href="#plans" className="text-link">Explore The Master Creator</a>
+      </p>}
+    </div>
   </section>
 }
 

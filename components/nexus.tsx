@@ -18,7 +18,6 @@ import { DomainDocument, GuidedWorkspace } from './guided-workspace'
 import { FrameworkWorkspace } from './framework-workspace'
 import { useFramework } from './use-framework'
 import { PersonalWorkspace } from './personal-workspace'
-import { AgentRun } from './agent-run'
 import { SourceLibrary } from './source-library'
 import { AccountAccess } from './account-access'
 import { EdenWorkflow } from './eden-workflow'
@@ -232,7 +231,6 @@ export function Nexus({ offers }: { offers?: EdenOffers }) {
           {notes.length > 0 && <details className="panel workspace-surface codex-reading"><summary>Saved notes and course applications ({notes.length})</summary>
             <FrameworkWorkspace store={framework} onReadCourse={readCourse} notesOnly/>
           </details>}
-          <CoreReflection key={'reflection-' + framework.mode}/>
         </div>}
         {domain && resources && <div className="nexus-stack">
           {domain.id === 'business' ? <ol className="business-process" aria-label="Creative business process">
@@ -281,6 +279,7 @@ export function Nexus({ offers }: { offers?: EdenOffers }) {
         {page === 'plans' && <VisionsPlans offers={offers}/>}
         {page === 'settings' && <div className="nexus-stack">
           <AccountAccess mode={framework.mode}/>
+          <SourcePassages key={framework.mode}/>
           <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
             <label className="settings-option"><span><strong>Reduce motion</strong><small>Pause the movement of the neural mesh.</small></span>
               <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => updatePreferences({ reduced: event.target.checked })}/></label>
@@ -312,23 +311,6 @@ export function Nexus({ offers }: { offers?: EdenOffers }) {
   </div>
 }
 
-function CoreReflection() {
-  const [opened, setOpened] = useState(false)
-  const [sourcesOpened, setSourcesOpened] = useState(false)
-  return <details className="panel workspace-surface codex-reading" onToggle={event => {
-    if (event.target === event.currentTarget && event.currentTarget.open) setOpened(true)
-  }}>
-    <summary>Reflect with VISIONS AI</summary>
-    {opened && <>
-      <AgentRun/>
-      <details className="codex-reading" onToggle={event => { if (event.currentTarget.open) setSourcesOpened(true) }}>
-        <summary>Manage source passages</summary>
-        {sourcesOpened && <SourceLibrary/>}
-      </details>
-    </>}
-  </details>
-}
-
 function LifestyleRecords() {
   const [section, setSection] = useState<'habit' | 'journal'>('habit')
   return <>
@@ -338,4 +320,14 @@ function LifestyleRecords() {
     </div>
     <PersonalWorkspace key={section} kind={section}/>
   </>
+}
+
+function SourcePassages() {
+  const [opened, setOpened] = useState(false)
+  return <details className="panel workspace-surface codex-reading" onToggle={event => {
+    if (event.target === event.currentTarget && event.currentTarget.open) setOpened(true)
+  }}>
+    <summary>Private source library</summary>
+    {opened && <SourceLibrary/>}
+  </details>
 }

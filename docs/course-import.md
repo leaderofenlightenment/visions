@@ -73,6 +73,4 @@ lesson or attachment URL. To revoke enrollment, remove the corresponding
 
 An enrollment defaults to `course` ($33). After arranging access with a learner,
 update that learner's existing row to `ai` ($333) or `concierge` ($3,333).
-The AI and concierge tiers both unlock the optional server-side Core AI
-when the provider is configured. Personal coaching and production work
-are arranged directly with Eric. VISIONS has no online payment collection.
+Configure the corresponding Eden product IDs for guided Codex access. The guide checks the buyer's Eden purchase separately from course enrollment. Personal coaching and production work are arranged directly with Eric. [Eden guide setup](eden.md#guide-me-with-eden)

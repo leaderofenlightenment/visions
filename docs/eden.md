@@ -44,3 +44,26 @@ VISIONS requires enrollment and a same-origin request. The key is cleared from t
 3. When you have a checkout provider and approved fulfillment method, use a verified payment event to grant the VISIONS tier and issue the Eden entitlement once per order. Store fulfillment state and follow the agreed refund and cancellation rules. Test successful payments, duplicate notifications, existing Eden accounts, and refunds before advertising included access.
 
 The current release routes configured offers to Eden checkout and uses owner-assigned VISIONS enrollment. Automated VISIONS enrollment and bundled Eden plan provisioning require separate fulfillment setup.
+
+## Guide me with Eden
+
+The in-app guide uses Eden's buyer API. The remote MCP address at `https://mcp.eden.so/mcp` connects workspaces to AI clients. For the customer workflow, VISIONS uses the buyer-specific API to scope access and usage to an eligible account. Eden lists **Sign in with Eden** as being in private testing, so confirm it is available in your store. [Eden buyer API](https://eden.so/developers/buyers/)
+
+1. In Eden, open **Settings → API → Sign in with Eden** and create a confidential app for VISIONS. Add `http://localhost:3000/api/eden/guide/callback` for local development and `https://YOUR-VISIONS-DOMAIN/api/eden/guide/callback` for production.
+2. Set the following server variables. The redirect address must match the actual app address and the registration exactly. For local testing, use the `localhost` host when using the example URL.
+3. Put the ID of your VISIONS Custom AI in `EDEN_GUIDE_CUSTOM_AI_ID` and the Eden product IDs granting guided access in `EDEN_GUIDE_PRODUCT_IDS`. Include the VISIONS AI and Work with Eric product IDs if both offer the guide. The app verifies each buyer against these products.
+4. In the Custom AI instructions, add this instruction for app requests. “When VISIONS sends a movement and suggested question, the reader has already chosen guidance. Give one short framing sentence and one question for that movement. Wait for their answer. Follow the Codex guide's refusal and source rules.”
+5. Restart the dev server or redeploy. Sign in to VISIONS, open **Guide me with Eden**, and connect an Eden account with an eligible purchase or grant. Test with the store owner, an eligible buyer, and an account without access.
+
+| Setting | Value |
+| --- | --- |
+| `EDEN_GUIDE_CLIENT_ID` | Your Eden app ID |
+| `EDEN_GUIDE_CLIENT_SECRET` | Your Eden app secret |
+| `EDEN_GUIDE_CUSTOM_AI_ID` | The existing Eden Custom AI ID |
+| `EDEN_GUIDE_PRODUCT_IDS` | Comma-separated Eden product IDs |
+| `EDEN_GUIDE_REDIRECT_URI` | Registered callback URL for the current deployment |
+| `EDEN_GUIDE_SESSION_KEY` | Generate a fresh key with `openssl rand -hex 32` |
+
+VISIONS requests identity, purchases, and AI scopes. The encrypted connection lasts up to an hour in the browser and is bound to the current VISIONS account. After expiry, the learner can reconnect. VISIONS sends Eden only the current movement and question context. Answers and the reviewed Codex are saved in the existing VISIONS account store. Payments and AI access remain separate from the free workbook.
+
+Eden documents one AI credit for a successful buyer API reply. A seven-movement walkthrough uses seven replies if Eden supplies every question. To cover customer usage, include credits in the Eden product. Your seller plan and buyer credits are billed separately by Eden. [Buyer API credits](https://eden.so/developers/buyers/#use-eden-from-your-app)

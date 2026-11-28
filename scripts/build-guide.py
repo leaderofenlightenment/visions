@@ -99,8 +99,8 @@ y = section(y, '03', 'Use your documents',
             'Open Lifestyle for your Rule of Life, Business for your Business Plan, and Relationships for your Relationship Management document. Each one updates from your saved Core answers and can be downloaded.')
 y = note(y - 6, 'Read across content domains',
          'Health runs through Mind, Asceticism, and Self-Mastery. Wealth runs through Body, Skillset, and Household Dynamics. Relationships run through Soul, Community, and Ministry.')
-y = note(y, 'Optional ChatGPT guide',
-         'Open Use ChatGPT in the Core for the guide instructions. ChatGPT walks you through one movement per turn. You can review and import the finished map into VISIONS.')
+y = note(y, 'Optional Eden guide',
+         'Choose Guide me with Eden in the Core. Connect your Eden account and work through one question at a time. Review and save the answers in VISIONS.')
 note(y, 'Your answers belong to you',
      'Use your signed-in workspace for private entries. Your browser and account workspaces are separate. Theosis belongs to the sacramental and theological life of the Orthodox Church. Use pastoral guidance for personal spiritual questions.')
 pdf.showPage()
@@ -125,7 +125,7 @@ y = section(y, '03', 'Relationships',
 y = note(y, 'Bring a course answer into the Core',
          'Save your response in the material, then choose Add answer to VISIONS Core to review the movement and workspaces before saving a copy.')
 y = note(y, 'Access and privacy',
-         'VISIONS Core is free. Paid access to The Master Creator, VISIONS AI, and Work with Eric is arranged with the owner. Eden access is separate. The app sends only the business draft you explicitly approve to your Eden Library.')
+         'VISIONS Core is free. The guide uses Eden credits and checks your eligible purchase. Your answers are saved in VISIONS. Eden receives only the current movement for the guide or a business draft you explicitly approve.')
 note(y, 'Return to the method', CATALOG['closing'])
 pdf.showPage()
 pdf.save()

@@ -26,8 +26,8 @@
 
 ### Phase 03 status
 
-- [x] Configurable server-side Core reflection across seven Codex movements and three content domains
-- [x] Authentication, consent, request deadline, and a database-backed rate limit
+- [x] Configurable Eden guide across seven Codex movements and three content domains
+- [x] Account-bound buyer connection, Eden product checks, and request deadlines
 - [ ] Verify sign-in and live provider calls against configured services
 - [ ] Persist resumable workflows and conversations, source retrieval, usage, approvals, and event-driven network highlights
 
@@ -47,5 +47,5 @@
 ### Phase 06 status
 
 - [x] Repeatable verification command and hosted deployment runbook
-- [ ] Configure Supabase, OpenAI, and the hosting project for an end-to-end preview
+- [ ] Configure Supabase, Eden, and the hosting project for an end-to-end preview
 - [ ] Validate production security, mobile accessibility, backups, restores, and monitoring

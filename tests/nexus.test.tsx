@@ -181,7 +181,17 @@ test('saves a private course answer then applies a copy with its source to the C
   assert.ok(await screen.findByText('Saved notes and course applications (1)'))
 })
 
-test('reviews a ChatGPT map before saving answers to the Core', async () => {
+test('runs the Eden guide one movement at a time and reviews private answers before saving', async () => {
+  const requests: string[] = []
+  mockFetch(async (path, init) => {
+    if (path === '/api/framework') return Response.json({ mode: 'device' })
+    assert.equal(path, '/api/eden/guide')
+    if (init?.method !== 'POST') return Response.json({ configured: true, signedIn: true, connected: true })
+    const body = JSON.parse(String(init.body))
+    assert.deepEqual(Object.keys(body), ['movement'])
+    requests.push(body.movement)
+    return Response.json({ text: 'Consider this movement. What do you notice in each realm?' })
+  })
   render(<Nexus />)
   fireEvent.click(screen.getByRole('link', { name: 'VISIONS Core' }))
   const answer = await screen.findByRole('textbox', { name: 'Theosis — Mind' })
@@ -189,26 +199,30 @@ test('reviews a ChatGPT map before saving answers to the Core', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save Vision' }))
   await screen.findByText('1 of 21 prompts saved')
 
-  const guide = screen.getByText('Use ChatGPT', { selector: 'summary' }).parentElement as HTMLDetailsElement
-  guide.open = true
-  const json = within(guide).getByRole('textbox', { name: 'Codex map from ChatGPT' })
-  fireEvent.change(json, { target: { value: JSON.stringify({
-    format: 'visions-codex-v1', answers: {
-      vision: { lifestyle: 'Read for ten minutes before bed.' },
-      interest: { business: 'Practice a craft each morning.', relationships: 'Share an evening meal.' },
-    },
-  }) } })
-  fireEvent.click(within(guide).getByRole('button', { name: 'Review map' }))
-  assert.ok(within(guide).getByRole('heading', { name: 'Review 3 answers' }))
-  assert.ok(within(guide).getByText('Keep a quiet evening.'))
-  const save = within(guide).getByRole<HTMLButtonElement>('button', { name: 'Save map to Core' })
+  const summary = screen.getByText('Guide me with Eden', { selector: 'summary' })
+  const guide = within(summary.parentElement!)
+  fireEvent.click(summary)
+  fireEvent.click(await guide.findByRole('button', { name: 'Start guided Codex' }))
+  for (let index = 0; index < 7; index++) {
+    const field = await guide.findByRole('textbox', { name: 'Lifestyle' })
+    if (index === 0) fireEvent.change(field, { target: { value: 'Read for ten minutes before bed.' } })
+    if (index === 1) {
+      fireEvent.change(guide.getByRole('textbox', { name: 'Business' }), { target: { value: 'Practice a craft each morning.' } })
+      fireEvent.change(guide.getByRole('textbox', { name: 'Relationships' }), { target: { value: 'Share an evening meal.' } })
+    }
+    fireEvent.click(guide.getByRole('button', { name: index === 6 ? 'Review your Codex' : index < 2 ? 'Next guided movement' : 'Skip movement' }))
+  }
+  assert.deepEqual(requests, ['vision', 'integration', 'story', 'insight', 'outcome', 'negation', 'system'])
+  assert.ok(guide.getByText(/Currently saved: Keep a quiet evening/))
+  const save = guide.getByRole<HTMLButtonElement>('button', { name: 'Save Codex answers' })
   assert.equal(save.disabled, true)
   assert.equal((answer as HTMLTextAreaElement).value, 'Keep a quiet evening.')
-  fireEvent.click(within(guide).getByRole('checkbox', { name: /replace 1 saved answer/i }))
+  fireEvent.click(guide.getByRole('checkbox', { name: /replace 1 saved answer/i }))
   fireEvent.click(save)
-  await within(guide).findByText('Map saved. Your workspace documents have been updated.')
+  await guide.findByText('Codex saved. Your three workspace documents have been updated.')
   assert.equal((answer as HTMLTextAreaElement).value, 'Read for ten minutes before bed.')
-  fireEvent.click(screen.getByRole('link', { name: 'Business' }))
+  fireEvent.click(guide.getByRole('link', { name: 'Business' }))
+  await screen.findByRole('region', { name: 'Business Plan' })
   assert.ok(within(screen.getByRole('region', { name: 'Business Plan' })).getByText('Practice a craft each morning.'))
   fireEvent.click(screen.getByRole('link', { name: 'Relationships' }))
   assert.ok(within(screen.getByRole('region', { name: 'Relationship Management' })).getByText('Share an evening meal.'))

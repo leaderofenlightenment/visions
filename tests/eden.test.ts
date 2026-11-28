@@ -34,3 +34,17 @@ test('rejects cross-origin draft requests before checking course access', async 
   })
   assert.equal((await POST(request)).status, 400)
 })
+
+test('uses only configured HTTPS links for Eden checkout and applications', async () => {
+  const { edenOfferLinks } = await import('../lib/eden-checkout.ts')
+  assert.deepEqual(edenOfferLinks({}), { course: undefined, ai: undefined, concierge: undefined })
+  assert.deepEqual(edenOfferLinks({
+    VISIONS_EDEN_COURSE_CHECKOUT_URL: 'https://app.eden.so/example/checkout?ref=test',
+    VISIONS_EDEN_AI_CHECKOUT_URL: 'http://app.eden.so/example/checkout',
+    VISIONS_EDEN_COACHING_APPLICATION_URL: 'https://example.com/apply',
+  }), {
+    course: 'https://app.eden.so/example/checkout?ref=test', ai: undefined, concierge: 'https://example.com/apply',
+  })
+  assert.equal(edenOfferLinks({ VISIONS_EDEN_COURSE_CHECKOUT_URL: 'https://username:secret@example.com/checkout' }).course, undefined)
+  assert.equal(edenOfferLinks({ VISIONS_EDEN_COURSE_CHECKOUT_URL: '/start' }).course, undefined)
+})

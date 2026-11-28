@@ -213,3 +213,22 @@ test('reviews a ChatGPT map before saving answers to the Core', async () => {
   fireEvent.click(screen.getByRole('link', { name: 'Relationships' }))
   assert.ok(within(screen.getByRole('region', { name: 'Relationship Management' })).getByText('Share an evening meal.'))
 })
+
+test('offers the course after a movement and opens only configured paid links', async () => {
+  const checkout = 'https://app.eden.so/example/checkout'
+  render(<Nexus offers={{ course: checkout }}/>)
+  fireEvent.click(screen.getByRole('link', { name: 'VISIONS Core' }))
+  await screen.findByRole('textbox', { name: 'Theosis — Mind' })
+  assert.equal(screen.queryByRole('link', { name: 'Explore The Master Creator' }), null)
+  for (const name of ['Theosis — Mind', 'Creativity — Asceticism', 'Psychology — Self-Mastery']) {
+    fireEvent.change(screen.getByRole('textbox', { name }), { target: { value: 'A practice to work on.' } })
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Save Vision' }))
+  const next = await screen.findByRole('link', { name: 'Explore The Master Creator' })
+  assert.equal(next.getAttribute('href'), '#plans')
+  fireEvent.click(next)
+  assert.equal((await screen.findByRole('link', { name: 'Get The Master Creator' })).getAttribute('href'), checkout)
+  assert.equal(screen.queryByRole('link', { name: 'Get VISIONS AI' }), null)
+  assert.equal(screen.queryByRole('link', { name: 'Apply to work with Eric' }), null)
+  assert.ok(screen.getByText('Checkout is currently unavailable.'))
+})

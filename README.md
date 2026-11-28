@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Sign in under **Account and settings** to use your private workspace. When Supabase is unavailable, use this browser for non-sensitive entries. Browser and account storage are separate.
+Open http://localhost:3000 for the app or http://localhost:3000/start for the public landing page. Sign in under **Account and settings** to use your private workspace. When Supabase is unavailable, use this browser for non-sensitive entries. Browser and account storage are separate.
 
 ```sh
 npm run verify
@@ -50,7 +50,7 @@ Under **Reflect with VISIONS AI**, one request uses the complete method. The use
 
 Open **Business → Research, create, and publish**. The referral link opens Eden. An enrolled learner with their own Eden API key can preview an approved business draft and send it to their Eden Library. The key is used for that request. VISIONS only sends the draft title and text the learner approves.
 
-The referral does not grant a paid Eden subscription. Bundling an Eden plan into a VISIONS purchase requires a partnership agreement and a fulfillment method from Eden. See [Eden integration and fulfillment](docs/eden.md).
+The landing page and in-app Plans both use the configured Eden checkout links for The Master Creator and VISIONS AI, plus an application link for Work with Eric. See [Eden checkout and fulfillment](docs/eden.md) for the launch funnel and setup. Bundling an Eden plan into a VISIONS purchase requires a partnership agreement and fulfillment method from Eden.
 
 - [Project requirements](AGENTS.md)
 - [Architecture](docs/architecture.md)

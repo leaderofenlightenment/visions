@@ -109,6 +109,9 @@ export function GuidedWorkspace({ store }: { store: FrameworkStore }) {
       {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
       {dirty && !busy && !message?.error && <p className="muted">Save any edited movement before leaving the Core.</p>}
     </form>
+    {movements.some(item => contentDomains.every(({ id }) => answer(item.id, id))) && <p className="core-course-link">
+      Ready to apply what you’ve written? <a href="#plans" className="text-link">Explore The Master Creator</a>
+    </p>}
   </section>
 }
 

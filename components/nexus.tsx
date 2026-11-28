@@ -5,6 +5,7 @@ import { BriefcaseBusiness, ChevronRight, Crosshair, Heart, LayoutDashboard, Lea
 import { matches, modules, type Draft, type ModuleId } from '@/lib/codex'
 import { contentDomains } from '@/lib/guided'
 import { courseMaterial, marketingToolkit, workspaceCourse, type CourseMaterial } from '@/lib/course'
+import type { EdenOffers } from '@/lib/plans'
 import { BrandMark } from './brand'
 import { Dialog } from './dialog'
 import { NeuralNetwork } from './neural-network'
@@ -87,7 +88,7 @@ const smallScreen = media('(max-width: 700px)')
 const off = () => false
 const dashboard = (): Page => 'dashboard'
 
-export function Nexus() {
+export function Nexus({ offers }: { offers?: EdenOffers }) {
   const local = parseStorage(useSyncExternalStore(subscribeStorage, readStorage, () => fallback))
   const [settingsError, setSettingsError] = useState('')
   const [overlay, setOverlay] = useState<Overlay | null>(null)
@@ -277,7 +278,7 @@ export function Nexus() {
             <PersonalWorkspace kind="project"/>
           </details>}
         </div>}
-        {page === 'plans' && <VisionsPlans onStart={() => navigate('core')} onMaterials={() => navigate('business')}/>}
+        {page === 'plans' && <VisionsPlans offers={offers}/>}
         {page === 'settings' && <div className="nexus-stack">
           <AccountAccess mode={framework.mode}/>
           <section className="panel workspace-surface settings-surface"><h2>Network display</h2>

@@ -1,9 +1,11 @@
 export const plans = [
-  { title: 'VISIONS Core', price: 'Free', detail: 'Work through the 21 Codex prompts to build a Rule of Life, Business Plan, and Relationship Management document.', availability: 'Available in the Core' },
-  { title: 'The Master Creator', price: '$33', detail: 'Read course materials and bonuses in Lifestyle, Business, and Relationships. Save worksheets and bring chosen answers into the Core.', availability: 'Access through course enrollment' },
-  { title: 'VISIONS AI', price: '$333', detail: 'Course access plus AI help to draft content, plan sustainable routines, and reflect on relationship patterns.', availability: 'Requires AI enrollment and a configured provider' },
-  { title: 'Work with Eric', price: '$3,333', detail: 'Course and AI access plus personal support for music, content, and thumbnails, lifestyle coaching, and relationship discernment. Marital advice is outside the offer.', availability: 'Arranged directly with Eric' },
+  { id: 'free', title: 'VISIONS Core', price: 'Free', detail: 'Work through the 21 Codex prompts to build a Rule of Life, Business Plan, and Relationship Management document.' },
+  { id: 'course', title: 'The Master Creator', price: '$33', detail: 'Apply the worksheet and bonus in each of the three workspaces. Save what you learn in the Core.', action: 'Get The Master Creator' },
+  { id: 'ai', title: 'VISIONS AI', price: '$333', detail: 'Get the course and AI help with drafting content, planning sustainable routines, and reflecting on relationships.', action: 'Get VISIONS AI' },
+  { id: 'concierge', title: 'Work with Eric', price: '$3,333', detail: 'Get the course, AI access, and direct support from Eric with creative production, lifestyle, and relationship discernment.', action: 'Apply to work with Eric' },
 ] as const
+
+export type EdenOffers = Partial<Record<Exclude<(typeof plans)[number]['id'], 'free'>, string>>
 
 export const coreModes = [
   ['reflection', 'Core reflection'],

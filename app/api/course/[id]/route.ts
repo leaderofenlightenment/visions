@@ -1,7 +1,7 @@
 import { courseAccess, courseHeaders } from '@/lib/course-access'
 import { courseMaterial } from '@/lib/course'
-import { extractWorksheet } from '@/lib/course-worksheet'
-import { guideAnswerLimit } from '@/lib/guided'
+import { courseReading, extractWorksheet } from '@/lib/course-worksheet'
+import { courseAnswerLimit } from '@/lib/course-limits'
 import { jsonBody } from '@/lib/supabase-server'
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: courseHeaders })
@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: Context) {
   const { id } = await params
   const access = await openMaterial(id)
   if ('error' in access) return reply({ error: access.error }, access.status)
-  const parts = extractWorksheet(access.markdown)
+  const parts = courseReading(access.markdown)
   if (!parts.some(part => part.prompt)) return reply({ parts, answers: [] })
   const result = await access.db.from('course_responses').select('prompt_id,answer').eq('owner_id', access.userId).eq('material_id', id)
   return reply({ parts, answers: result.data?.map(row => ({ promptId: row.prompt_id, answer: row.answer })) ?? [], writable: !result.error })
@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: Context) {
   const promptId = body?.promptId
   const answer = typeof body?.answer === 'string' ? body.answer.trim() : ''
   if (typeof promptId !== 'string' || !/^[a-f0-9]{24}$/.test(promptId)
-    || typeof body?.answer !== 'string' || answer.length > guideAnswerLimit) return reply({ error: 'Invalid course answer.' }, 400)
+    || typeof body?.answer !== 'string' || answer.length > courseAnswerLimit) return reply({ error: 'Invalid course answer.' }, 400)
   const { id } = await params
   const access = await openMaterial(id)
   if ('error' in access) return reply({ error: access.error }, access.status)

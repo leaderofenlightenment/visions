@@ -3,9 +3,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { CourseAnswer, type CourseApplication } from './course-answer'
+import { CourseAnswer } from './course-answer'
 import type { CourseResponse, WorksheetPart } from '@/lib/course-worksheet'
-import { courseMaterial } from '@/lib/course'
+import type { CourseMaterial } from '@/lib/course'
 
 const mediaUrl = /^\/api\/course\/media\/[a-f0-9]{64}\.[a-z0-9]{1,8}$/
 
@@ -23,9 +23,10 @@ export function readerUrl(url: string, toolkit: boolean) {
   return ''
 }
 
-export function CourseReader({ id, onOpen, onApply }: {
-  id: string; onOpen: (id: string) => void; onApply: (application?: CourseApplication) => void
+export function CourseReader({ material, catalog, onOpen }: {
+  material: CourseMaterial; catalog: CourseMaterial[]; onOpen: (id: string) => void
 }) {
+  const { id, toolkit } = material
   const [resource, setResource] = useState<{ parts: WorksheetPart[]; answers: CourseResponse[]; writable: boolean } | { error: string; status: number } | null>(null)
   const [retry, setRetry] = useState(0)
   const [signingIn, setSigningIn] = useState(false)
@@ -79,13 +80,13 @@ export function CourseReader({ id, onOpen, onApply }: {
     {!resource.writable && <p role="alert">Course answers are temporarily unavailable. You can still read the material.</p>}
     <div className="course-reading">{resource.parts.map((part, index) => <div key={part.prompt?.id ?? 'text-' + index}>
       <Markdown remarkPlugins={[remarkGfm]} skipHtml
-        urlTransform={url => readerUrl(url, courseMaterial(id)?.toolkit === true)}
+        urlTransform={url => readerUrl(url, toolkit)}
         components={{
           a({ href, children }) {
             if (!href) return typeof children === 'string' && /^https?:\/\//i.test(children) ? null : <>{children}</>
             if (href.startsWith('#course-material=')) {
               const target = href.split('=')[1]
-              return courseMaterial(target)
+              return catalog.some(item => item.id === target)
                 ? <button className="course-inline-link" type="button" onClick={() => onOpen(target)}>{children}</button>
                 : <>{children}</>
             }
@@ -103,9 +104,8 @@ export function CourseReader({ id, onOpen, onApply }: {
             return <img src={src} alt={alt ?? ''} loading="lazy"/>
           },
         }}>{part.markdown}</Markdown>
-      {part.prompt && <CourseAnswer key={part.prompt.id} prompt={part.prompt} materialId={id} writable={resource.writable} onApply={onApply}
+      {part.prompt && <CourseAnswer key={part.prompt.id} prompt={part.prompt} materialId={id} writable={resource.writable}
         initial={resource.answers.find(answer => answer.promptId === part.prompt?.id)?.answer ?? ''}/>}
     </div>)}</div>
-    <button type="button" className="primary-button" onClick={() => onApply()}>Apply in VISIONS</button>
   </section>
 }

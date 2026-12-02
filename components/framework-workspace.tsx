@@ -1,187 +1,206 @@
 'use client'
 
-import { useState, type CSSProperties, type FormEvent } from 'react'
-import { Crosshair, Link2, Plus } from 'lucide-react'
-import { agents, modules, type AgentId, type ModuleId } from '@/lib/codex'
-import { ideaLimit, lensQuestions, removeIdea, type Framework, type Idea } from '@/lib/framework'
-import { courseMaterial, type CourseMaterial } from '@/lib/course'
-import { frameworkConnections, guideAnswerLimit } from '@/lib/guided'
-import type { CourseApplication } from './course-answer'
+import { useEffect } from 'react'
+import { answerCount, answerLimit, coreFields, domains, expansionSections, fields, fieldsById, frameworkFields, movements, nextAction, type Answers, type Domain, type Field } from '@/lib/examination'
 import type { FrameworkStore } from './use-framework'
 
-type Props = { store: FrameworkStore; notesOnly?: boolean; course?: CourseMaterial; application?: CourseApplication; onReadCourse: (id: string) => void }
-type Draft = { lens: AgentId; domains: ModuleId[]; idea?: Idea; course?: CourseMaterial; application?: CourseApplication }
-
-export function FrameworkWorkspace({ store, notesOnly, course, application, onReadCourse }: Props) {
-  const { graph } = store
-  const [filterLens, setFilterLens] = useState<AgentId | ''>('')
-  const [filterDomain, setFilterDomain] = useState<ModuleId | ''>('')
-  const [draft, setDraft] = useState<Draft | null>(() => {
-    if (!course) return null
-    const existing = application ? graph.ideas.find(idea => idea.courseId === course.id && idea.coursePromptId === application.promptId) : undefined
-    return { lens: existing?.lens ?? course.lens, domains: existing?.domains ?? course.domains, course, idea: existing, application }
-  })
-  const [selected, setSelected] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState('')
-  const current = graph.ideas.find(idea => idea.id === selected)
-  const visible = graph.ideas.filter(idea => (!filterLens || idea.lens === filterLens)
-    && (!filterDomain || idea.domains.includes(filterDomain)) && (!course || idea.courseId === course.id)
-    && (!notesOnly || !idea.guideDomain))
-  const networkEdges = frameworkConnections(graph)
-  const linked = (id: string, edges = networkEdges) => graph.ideas.filter(idea => edges.some(edge => edge.includes(id) && edge.includes(idea.id) && idea.id !== id))
-
-  async function commit(next: Framework, success: string) {
-    setBusy(true)
-    setError('')
-    setNote('')
-    try { await store.save(next); setNote(success); return true }
-    catch (error) { setError(error instanceof Error ? error.message : 'Could not save your idea.'); return false }
-    finally { setBusy(false) }
-  }
-
-  async function saveIdea(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!draft || busy) return
-    const data = new FormData(event.currentTarget)
-    const coursePromptId = draft.application?.promptId ?? draft.idea?.coursePromptId
-    const existing = draft.idea ?? (draft.application && course
-      ? graph.ideas.find(idea => idea.courseId === course.id && idea.coursePromptId === coursePromptId) : undefined)
-    const idea: Idea = {
-      id: existing?.id ?? crypto.randomUUID(), lens: data.get('lens') as AgentId,
-      domains: data.getAll('domain') as ModuleId[], title: String(data.get('title')), detail: String(data.get('detail')),
-      ...(coursePromptId ? { coursePromptId } : {}),
-      ...(draft.idea?.courseId || draft.course?.id ? { courseId: draft.idea?.courseId ?? draft.course?.id } : {}),
-    }
-    if (!idea.domains.length || !idea.title.trim()) {
-      setError('Give this idea a title and choose at least one life domain.')
-      return
-    }
-    const connections = graph.connections.filter(edge => !edge.includes(idea.id))
-    for (const id of data.getAll('link')) connections.push([idea.id, String(id)])
-    const ideas = existing ? graph.ideas.map(existing => existing.id === idea.id ? idea : existing) : [...graph.ideas, idea]
-    if (await commit({ ideas, connections }, existing ? 'Idea updated.' : 'Idea added to the network.')) {
-      setSelected(idea.id)
-      setDraft(null)
-    }
-  }
-
-  function exportFramework() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(graph, null, 2)], { type: 'application/json' }))
-    const download = document.createElement('a')
-    download.href = url
-    download.download = 'visions-framework.json'
-    download.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
-  function startDraft(withLens: AgentId = filterLens || 'vision', domains: ModuleId[] = filterDomain ? [filterDomain] : []) {
-    setError('')
-    setDraft(course ? { lens: course.lens, domains: course.domains, course } : { lens: withLens, domains })
-  }
-
-  if (store.mode === 'loading') return <p role="status">Opening your VISIONS framework…</p>
-  if (store.mode === 'failed') return <div><p role="alert">{store.error}</p><button className="secondary-button" onClick={store.reload}>Retry</button></div>
-  if (store.mode === 'signed-out') return <p className="muted">Sign in from Account and settings to open your private framework.</p>
-
-  return <section className="framework-workspace" aria-label="VISIONS framework">
-    <div className="framework-summary">
-      <span><Crosshair size={16}/> {graph.ideas.length} {graph.ideas.length === 1 ? 'idea' : 'ideas'} · {networkEdges.length} {networkEdges.length === 1 ? 'connection' : 'connections'}</span>
-      <small>{store.mode === 'device' ? 'Stored on this browser' : 'Private Supabase workspace'}</small>
-    </div>
-    {store.mode === 'device' && <p className="muted">Use non-sensitive ideas in this browser workspace. Account data is stored separately when Supabase is configured.</p>}
-    {course && <p><button className="secondary-button" onClick={() => onReadCourse(course.id)}>Read this material</button></p>}
-    <div className="personal-actions framework-filters">
-      <label>Movement <select value={filterLens} onChange={event => { setFilterLens(event.target.value as AgentId | ''); setSelected('') }}>
-        <option value="">All movements</option>{agents.map(agent => <option value={agent.id} key={agent.id}>{agent.name}</option>)}
-      </select></label>
-      <label>Workspace <select value={filterDomain} onChange={event => { setFilterDomain(event.target.value as ModuleId | ''); setSelected('') }}>
-        <option value="">All domains</option>{modules.map(module => <option value={module.id} key={module.id}>{module.name}</option>)}
-      </select></label>
-      <button className="primary-button" disabled={busy || graph.ideas.length >= ideaLimit} onClick={() => startDraft()}><Plus size={14}/> Add idea</button>
-      {notesOnly && graph.ideas.length > 0 && <button className="secondary-button" onClick={exportFramework}>Export framework</button>}
-      {store.mode === 'account' && <button className="secondary-button" disabled={busy} onClick={store.reload}>Reload framework</button>}
-    </div>
-    {graph.ideas.length >= ideaLimit && <p className="muted">This framework has reached its 80-idea limit.</p>}
-    {error && <p role="alert">{error}</p>}
-    {note && <p role="status">{note}</p>}
-    {draft && <IdeaForm key={draft.idea?.id ?? draft.lens + draft.domains.join(',')} draft={draft} graph={graph} busy={busy}
-      connected={draft.idea ? linked(draft.idea.id, graph.connections).map(idea => idea.id) : draft.course
-        ? graph.ideas.filter(idea => idea.courseId && (idea.courseId === draft.course?.id || idea.courseId === draft.course?.parent || courseMaterial(idea.courseId)?.parent === draft.course?.id))
-          .slice(0, Math.max(0, 160 - graph.connections.length)).map(idea => idea.id) : []} onSave={saveIdea} onCancel={() => { setDraft(null); setError('') }}/>}
-    {!visible.length && !draft && <p className="muted">No ideas in this view yet.</p>}
-    <ul className="framework-ideas">
-      {visible.map(idea => <li key={idea.id}>
-        <button className="framework-idea" style={{ '--accent': agents.find(agent => agent.id === idea.lens)?.color } as CSSProperties}
-          aria-pressed={selected === idea.id} onClick={() => { setSelected(idea.id); setConfirm('') }}>
-          <strong>{idea.title}</strong>
-          <span>{idea.domains.map(id => modules.find(module => module.id === id)?.name).join(' · ')}</span>
-          <small><Link2 size={12}/> {linked(idea.id).length}</small>
-        </button>
-      </li>)}
-    </ul>
-    {current && <article className="personal-record framework-detail">
-      <h3>{current.title}</h3>
-      <small>{agents.find(agent => agent.id === current.lens)?.name} · {current.domains.map(id => modules.find(module => module.id === id)?.name).join(', ')}</small>
-      {current.courseId && courseMaterial(current.courseId) && <p><button className="secondary-button" onClick={() => onReadCourse(current.courseId!)}>{courseMaterial(current.courseId)?.title}</button></p>}
-      {current.detail && <p>{current.detail}</p>}
-      {linked(current.id).length > 0 && <div className="framework-linked">
-        <h4>Connected ideas</h4>
-        {linked(current.id).map(idea => idea.guideDomain ? <span key={idea.id} className="linked-answer">{idea.title}</span> : <button className="secondary-button" key={idea.id} onClick={() => { setSelected(idea.id); setConfirm('') }}>
-          <Link2 size={13}/> {idea.title} · {agents.find(agent => agent.id === idea.lens)?.name}
-        </button>)}
-      </div>}
-      <div className="personal-actions">
-        <button className="secondary-button" disabled={busy} onClick={() => setDraft({ lens: current.lens, domains: current.domains, idea: current })}>Edit idea</button>
-        {confirm !== current.id ? <button className="secondary-button" disabled={busy} onClick={() => setConfirm(current.id)}>Remove idea</button> : <>
-          <button className="secondary-button" disabled={busy} onClick={async () => {
-            if (await commit(removeIdea(graph, current.id), 'Idea and its connections removed.')) {
-              setDraft(null)
-              setSelected('')
-              setConfirm('')
-            }
-          }}>Confirm removal</button>
-          <button className="secondary-button" type="button" onClick={() => setConfirm('')}>Cancel</button>
-        </>}
+export function Completion({ answers }: { answers: Answers }) {
+  return <div className="examination-completion" aria-label="Examination progress">
+    {[{ label: 'Core fields', prompts: coreFields }, { label: 'All fields', prompts: frameworkFields }].map(({ label, prompts }) => {
+      const count = answerCount(answers, prompts)
+      return <div key={label}>
+        <span>{label} <strong>{count} / {prompts.length}</strong></span>
+        <progress aria-label={label} value={count} max={prompts.length}>{count} of {prompts.length}</progress>
       </div>
-    </article>}
+    })}
+  </div>
+}
+
+export function DomainCards({ answers }: { answers: Answers }) {
+  return <aside className="examination-domains" aria-label="Domain summaries">
+    {domains.map(domain => {
+      const domainFields = frameworkFields.filter(field => field.domain === domain.name)
+      return <a className="panel domain-summary" href={'#' + domain.name.toLowerCase()} key={domain.name}>
+        <span><strong>{domain.name}</strong><small>{answerCount(answers, domainFields)} / {domainFields.length}</small></span>
+        <p>{answers[domain.vision]?.trim() || 'Vision unanswered'}</p>
+      </a>
+    })}
+  </aside>
+}
+
+export function SaveAnswers({ store, onSignIn }: { store: FrameworkStore; onSignIn: () => void }) {
+  return <div className="panel examination-save">
+    {store.mode === 'loading' && <p role="status">Opening your framework…</p>}
+    {store.mode === 'signed-out' && <>
+      <button type="button" className="primary-button" onClick={onSignIn}>Sign in</button>
+      <p>Sign in to save your answers.</p>
+    </>}
+    {store.mode === 'failed' && <>
+      <button type="button" className="secondary-button" onClick={store.retry}>Try again</button>
+      <p role="alert">{store.error}</p>
+    </>}
+    {store.editable && <>
+      <button className="primary-button" type="button" disabled={!store.dirty || store.busy} onClick={() => void store.save()}>
+        {store.busy ? 'Saving…' : 'Save answers'}
+      </button>
+      <p role={store.status?.error ? 'alert' : 'status'}>
+        {store.status?.text ?? (store.dirty ? 'Unsaved changes' : store.mode === 'device' ? 'Saved in this browser' : 'Saved to your account')}
+      </p>
+    </>}
+  </div>
+}
+
+function AnswerField({ field, store }: { field: Field; store: FrameworkStore }) {
+  if (field.reuse) return <div className="examination-answer examination-reused" data-field={field.id}>
+    <p>{field.prompt}</p>
+    <small>From an existing answer</small>
+    <AnswerList ids={field.reuse} answers={store.answers} />
+  </div>
+
+  return <div className="examination-answer">
+    <label htmlFor={field.id}>{field.prompt}</label>
+    <textarea id={field.id} rows={3} maxLength={answerLimit} disabled={!store.editable}
+      value={store.answers[field.id] ?? ''} onChange={event => store.edit(field.id, event.target.value)}/>
+  </div>
+}
+
+function AnswerList({ ids, answers, showPrompts = false }: { ids: string[]; answers: Answers; showPrompts?: boolean }) {
+  return <ul className="examination-output">
+    {ids.map(id => <li key={id}>
+      {showPrompts && <small>{fieldsById.get(id)?.prompt}</small>}
+      {answers[id]?.trim() ? <blockquote>{answers[id]}</blockquote> : <p className="muted">Unanswered</p>}
+    </li>)}
+  </ul>
+}
+
+export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, onFocus }: {
+  store: FrameworkStore
+  coreOnly: boolean
+  setCoreOnly: (value: boolean) => void
+  focusField: string | null
+  onFocus: () => void
+}) {
+  useEffect(() => {
+    if (!focusField || store.mode === 'loading') return
+    const field = document.getElementById(focusField)
+    if (store.editable) field?.focus()
+    else document.getElementById('framework-title')?.focus()
+    onFocus()
+  }, [focusField, onFocus, store.editable, store.mode])
+
+  return <section aria-labelledby="framework-title" className="examination-workspace">
+    <div className="examination-heading">
+      <h2 id="framework-title" tabIndex={-1}>The VISIONS framework</h2>
+      <div role="group" aria-label="Examination length" className="examination-toggle">
+        <button className="secondary-button" type="button" aria-pressed={coreOnly} onClick={() => setCoreOnly(true)}>Core ({coreFields.length})</button>
+        <button className="secondary-button" type="button" aria-pressed={!coreOnly} onClick={() => setCoreOnly(false)}>Full ({frameworkFields.length})</button>
+      </div>
+    </div>
+    {movements.map(movement => <section className="panel examination-movement" key={movement.code} aria-labelledby={'movement-' + movement.code}>
+      <h3 id={'movement-' + movement.code}><strong>{movement.framing_command}</strong></h3>
+      <p>{movement.framing_question}</p>
+      <div className="examination-columns">
+        {domains.map(domain => <div key={domain.name} className="examination-domain">
+          <h4>{domain.name}</h4>
+          {frameworkFields.filter(field => field.domain === domain.name && field.movement === movement.code && (!coreOnly || field.core))
+            .map(field => <AnswerField key={field.id} field={field} store={store}/>)}
+        </div>)}
+      </div>
+      {!coreOnly && fields.some(field => field.type === 'outcome_marker' && field.movement === movement.code) &&
+        <div className="examination-markers">
+          <h4>Outcome markers</h4>
+          <div className="examination-columns">
+            {domains.map(domain => <div key={domain.name} className="examination-domain">
+              <h5>{domain.name}</h5>
+              {fields.filter(field => field.type === 'outcome_marker' && field.domain === domain.name && field.movement === movement.code)
+                .map(field => <AnswerField key={field.id} field={field} store={store}/>)}
+            </div>)}
+          </div>
+        </div>}
+    </section>)}
   </section>
 }
 
-function IdeaForm({ draft, graph, busy, connected, onSave, onCancel }: {
-  draft: Draft; graph: Framework; busy: boolean; connected: string[];
-  onSave: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void
-}) {
-  const [lens, setLens] = useState(draft.lens)
-  const [links, setLinks] = useState(connected)
-  const [query, setQuery] = useState('')
-  const candidates = graph.ideas.filter(idea => idea.id !== draft.idea?.id
-    && (links.includes(idea.id) || idea.title.toLowerCase().includes(query.trim().toLowerCase())))
-
-  return <form className="personal-form framework-form" onSubmit={onSave}>
-    <h3>{draft.idea ? 'Edit framework idea' : 'Add framework idea'}</h3>
-    <label>VISIONS movement <select name="lens" value={lens} onChange={event => setLens(event.target.value as AgentId)}>
-      {agents.map(agent => <option value={agent.id} key={agent.id}>{agent.name}</option>)}
-    </select></label>
-    <label>Idea title <input name="title" autoComplete="off" maxLength={100} required defaultValue={draft.idea?.title ?? (draft.application ? (draft.course?.title.replace(/^\d+\. /, '').slice(0, 70) ?? '') + ' · ' + draft.application.title : undefined)}/></label>
-    <label>Reflection <textarea name="detail" maxLength={draft.course || draft.idea?.courseId ? guideAnswerLimit : 400} rows={3} placeholder={draft.course ? 'What will you apply, and what is your next step?' : lensQuestions[lens]} defaultValue={draft.application?.answer ?? draft.idea?.detail}/></label>
-    <fieldset><legend>Applies across</legend>
-      {modules.map(module => <label className="framework-check" key={module.id}><input name="domain" type="checkbox" value={module.id} defaultChecked={draft.domains.includes(module.id)}/>{module.name}</label>)}
-    </fieldset>
-    {graph.ideas.some(idea => idea.id !== draft.idea?.id) && <details open={links.length > 0 || undefined}>
-      <summary>Connect related ideas ({links.length})</summary>
-      <label>Find an idea to connect <input value={query} onChange={event => setQuery(event.target.value)}/></label>
-      <div className="framework-link-picker">{candidates.map(idea => <label className="framework-check" key={idea.id}>
-        <input type="checkbox" name="link" value={idea.id} checked={links.includes(idea.id)} onChange={event => {
-          setLinks(prev => event.target.checked ? [...prev, idea.id] : prev.filter(id => id !== idea.id))
-        }}/>{idea.title} · {agents.find(agent => agent.id === idea.lens)?.name}
-      </label>)}</div>
-    </details>}
-    <div className="personal-actions">
-      <button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save idea'}</button>
-      <button className="secondary-button" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+export function DomainSummary({ domain, answers }: { domain: Domain; answers: Answers }) {
+  const config = domains.find(item => item.name === domain)!
+  const domainFields = frameworkFields.filter(field => field.domain === domain)
+  return <section className="examination-workspace" aria-label={domain + ' summary'}>
+    <div className="panel examination-movement">
+      <p>{config.description}</p>
+      <p>{answerCount(answers, domainFields)} of {domainFields.length} fields answered</p>
+      <a className="secondary-button" href="#framework">Open framework</a>
     </div>
-  </form>
+    {movements.map(movement => <section className="panel examination-movement" key={movement.code}>
+      <h2>{movement.name}</h2>
+      <AnswerList ids={fields.filter(field => field.domain === domain && field.movement === movement.code && field.type !== 'expansion').map(field => field.id)}
+        answers={answers} showPrompts/>
+    </section>)}
+  </section>
+}
+
+export function Roadmap({ answers }: { answers: Answers }) {
+  if (answerCount(answers, coreFields) < coreFields.length) return <section className="panel examination-movement">
+    <h2>Complete the core path</h2>
+    <p>Answer the {coreFields.length} core questions to open your roadmap.</p>
+    <a className="secondary-button" href="#framework">Open framework</a>
+  </section>
+
+  return <div className="examination-columns examination-roadmap" aria-label="Your roadmap">
+    {domains.map(domain => <section className="panel examination-movement" key={domain.name}>
+      <h2>{domain.name}</h2>
+      {[
+        { label: 'The vision line', ids: [domain.vision] },
+        { label: 'The rule', ids: domain.rule },
+        { label: 'The measure', ids: domain.measure },
+        { label: 'The refusal', ids: domain.refusal },
+      ].map(({ label, ids }) => <div className="roadmap-part" key={label}>
+        <h3>{label}</h3><AnswerList ids={ids} answers={answers}/>
+      </div>)}
+      <div className="roadmap-part">
+        <h3>Next action to review</h3>
+        {nextAction(answers, domain)
+          ? <blockquote>{nextAction(answers, domain)}</blockquote>
+          : <p className="muted">Unanswered</p>}
+      </div>
+    </section>)}
+  </div>
+}
+
+export function ExpansionCards() {
+  return <section className="examination-expansion-cards" aria-label="Expansion systems">
+    <div className="examination-columns">
+      {domains.map(domain => <a className="panel examination-movement expansion-card" href={'#expansions/' + domain.name.toLowerCase()} key={domain.name}>
+        <small>{domain.name} expanded</small>
+        <h2>{domain.expansion}</h2>
+        <p>{domain.expansion_description}</p>
+        <p>This asks nothing new. It reads the answers you already gave and shows them at working depth.</p>
+      </a>)}
+    </div>
+  </section>
+}
+
+export function Expansion({ domain, store }: { domain: Domain; store: FrameworkStore }) {
+  function renderFields(ids: string[]) {
+    return ids.map(id => <AnswerField key={id} field={fieldsById.get(id)!} store={store}/>)
+  }
+
+  return <section className="examination-workspace" aria-label={domain + ' expansion'}>
+    <a className="secondary-button examination-back" href="#expansions">All expansions</a>
+    {expansionSections.filter(section => section.domain === domain).map(section => <section className="panel examination-movement" key={section.code}>
+      <h2>{section.name}</h2>
+      {section.roles ? section.roles.map(role => <div className="examination-partner" key={role.code}>
+        <h3>{role.label.split(' (')[0]}</h3>
+        {role.framing_text && <p>{role.framing_text}</p>}
+        <div className="examination-context">
+          <h4>Your framework answers</h4><AnswerList ids={role.deepen_references} answers={store.answers} showPrompts/>
+        </div>
+        {renderFields(role.fields)}
+      </div>) : <>
+        <div className="examination-context">
+          <h3>Your framework answers</h3><AnswerList ids={section.deepen_references} answers={store.answers} showPrompts/>
+        </div>
+        {renderFields(section.fields)}
+      </>}
+    </section>)}
+  </section>
 }

@@ -1,106 +1,141 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { emptyFramework, parseFramework, type Framework } from '@/lib/framework'
+import { useEffect, useRef, useState } from 'react'
+import { parseAnswers, type Answers } from '@/lib/examination'
 
-type Access =
-  | { mode: 'loading' | 'device' | 'signed-out' }
+type Access = { mode: 'loading' | 'device' | 'signed-out' }
   | { mode: 'failed'; error: string }
-  | { mode: 'account'; graph: Framework; revision: number }
+  | { mode: 'account'; revision: number }
 
-const key = 'visions.framework.v1'
-const deviceChoice = 'visions.framework-device-mode'
-const empty = JSON.stringify(emptyFramework)
-
-function subscribe(listener: () => void) {
-  window.addEventListener('storage', listener)
-  window.addEventListener('visions-framework', listener)
-  return () => {
-    window.removeEventListener('storage', listener)
-    window.removeEventListener('visions-framework', listener)
-  }
-}
-
-function getDeviceSnapshot() {
-  try { return localStorage.getItem(key) ?? empty }
-  catch { return empty }
-}
-
-function readDevice(snapshot: string) {
-  try { return parseFramework(JSON.parse(snapshot)) ?? emptyFramework }
-  catch { return emptyFramework }
-}
+const deviceKey = 'visions.examination.v1'
 
 export function useFramework() {
   const [access, setAccess] = useState<Access>({ mode: 'loading' })
+  const [saved, setSaved] = useState<Answers>({})
+  const [answers, setAnswers] = useState<Answers>({})
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null)
   const [reload, setReload] = useState(0)
-  const [useDevice, setUseDevice] = useState(false)
-  const deviceSnapshot = useSyncExternalStore(subscribe, getDeviceSnapshot, () => empty)
+  const session = useRef(0)
+  const pending = useRef<AbortController | undefined>(undefined)
+  const deviceSnapshot = useRef<string | null>(null)
 
   useEffect(() => {
-    let controller: AbortController | undefined
-    function refresh() {
-      controller?.abort()
-      const current = new AbortController()
-      controller = current
-      fetch('/api/framework', { signal: current.signal, cache: 'no-store' })
-        .then(async response => {
-          const data = await response.json()
-          if (!response.ok) throw new Error(data.error ?? 'Could not open the framework.')
-          if (!current.signal.aborted) {
-            if (data.mode === 'signed-out') {
-              try { setUseDevice(localStorage.getItem(deviceChoice) === 'yes') }
-              catch { /* Device selection is optional. */ }
-            }
-            setAccess(data)
-          }
-        })
-        .catch(error => {
-          if (!current.signal.aborted) setAccess({ mode: 'failed', error: error instanceof Error ? error.message : 'Could not open the framework.' })
-        })
+    const controller = new AbortController()
+    const current = ++session.current
+
+    async function open() {
+      try {
+        const response = await fetch('/api/framework', { signal: controller.signal, cache: 'no-store' })
+        const result = await response.json()
+        if (controller.signal.aborted || current !== session.current) return
+        if (!response.ok) throw new Error(result.error ?? 'Could not open your framework.')
+        let data = {}
+        if (result.mode === 'device') {
+          deviceSnapshot.current = window.localStorage.getItem(deviceKey)
+          const stored = parseAnswers(JSON.parse(deviceSnapshot.current ?? '{}'))
+          if (!stored) throw new Error('The answers on this device could not be read.')
+          data = stored
+        }
+        if (result.mode === 'account') {
+          const stored = parseAnswers(result.answers)
+          if (!stored || !Number.isSafeInteger(result.revision)) throw new Error('The saved answers could not be read.')
+          data = stored
+        }
+        setAnswers(data)
+        setSaved(data)
+        setAccess(result)
+      } catch (error) {
+        if (controller.signal.aborted || current !== session.current) return
+        setAccess({ mode: 'failed', error: error instanceof Error ? error.message : 'Could not open your framework.' })
+      }
     }
-    refresh()
+
     function accountChanged() {
+      session.current++
+      pending.current?.abort()
+      pending.current = undefined
+      setBusy(false)
+      setStatus(null)
+      setAnswers({})
+      setSaved({})
       setAccess({ mode: 'loading' })
-      refresh()
+      setReload(value => value + 1)
     }
+
+    void open()
     window.addEventListener('visions-account', accountChanged)
     return () => {
-      controller?.abort()
+      controller.abort()
+      pending.current?.abort()
       window.removeEventListener('visions-account', accountChanged)
     }
   }, [reload])
 
-  const mode = access.mode === 'signed-out' && useDevice ? 'device' : access.mode
-  const graph = access.mode === 'account' ? access.graph : mode === 'device' ? readDevice(deviceSnapshot) : emptyFramework
+  const editable = access.mode === 'device' || access.mode === 'account'
+  const dirty = Object.keys(answers).length !== Object.keys(saved).length
+    || Object.entries(answers).some(([id, answer]) => answer !== saved[id])
 
-  async function save(input: Framework) {
-    const next = parseFramework(input)
-    if (!next) throw new Error('Check the idea fields and framework limits.')
-    if (mode === 'device') {
-      if (getDeviceSnapshot() !== deviceSnapshot) throw new Error('This framework changed in another window. Open the latest graph first.')
-      localStorage.setItem(key, JSON.stringify(next))
-      window.dispatchEvent(new Event('visions-framework'))
+  function edit(id: string, value: string) {
+    setAnswers(current => {
+      const next = { ...current }
+      if (value) next[id] = value
+      else delete next[id]
+      return next
+    })
+    setStatus(null)
+  }
+
+  async function save() {
+    if (!editable || !dirty || pending.current) return
+    const next = parseAnswers(answers)
+    if (!next) {
+      setStatus({ text: 'Check the length and spelling of your answers.', error: true })
       return
     }
-    if (access.mode !== 'account') throw new Error('Open your framework before saving.')
-    const response = await fetch('/api/framework', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ graph: next, revision: access.revision }),
-    })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.error ?? 'Could not save the framework.')
-    setAccess(current => current === access
-      ? { mode: 'account', graph: next, revision: data.revision } : current)
+    const controller = new AbortController()
+    const current = session.current
+    pending.current = controller
+    setBusy(true)
+    setStatus(null)
+    try {
+      if (access.mode === 'device') {
+        if (window.localStorage.getItem(deviceKey) !== deviceSnapshot.current) {
+          throw new Error('This framework changed in another window. Reload it before saving.')
+        }
+        const snapshot = JSON.stringify(next)
+        window.localStorage.setItem(deviceKey, snapshot)
+        deviceSnapshot.current = snapshot
+      }
+      if (access.mode === 'account') {
+        const response = await fetch('/api/framework', {
+          method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answers: next, revision: access.revision }),
+        })
+        const data = await response.json()
+        if (controller.signal.aborted || current !== session.current) return
+        if (!response.ok) throw new Error(data.error ?? 'Could not save your answers.')
+        setAccess({ mode: 'account', revision: data.revision })
+      }
+      setAnswers(value => value === answers ? next : value)
+      setSaved(next)
+      setStatus({ text: 'Answers saved.' })
+    } catch (error) {
+      if (!controller.signal.aborted && current === session.current) {
+        setStatus({ text: error instanceof Error ? error.message : 'Could not save your answers.', error: true })
+      }
+    } finally {
+      if (pending.current === controller) {
+        pending.current = undefined
+        setBusy(false)
+      }
+    }
   }
 
-  function openDevice() {
-    try { localStorage.setItem(deviceChoice, 'yes') }
-    catch { /* Storage may be unavailable in this browser. */ }
-    setUseDevice(true)
+  return {
+    mode: access.mode, error: access.mode === 'failed' ? access.error : '', answers,
+    busy, dirty, editable, status, edit, save, retry: () => setReload(value => value + 1),
   }
-
-  return { graph, mode, openDevice, error: access.mode === 'failed' ? access.error : '', save, reload: () => setReload(value => value + 1) }
 }
 
 export type FrameworkStore = ReturnType<typeof useFramework>

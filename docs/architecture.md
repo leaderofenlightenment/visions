@@ -1,24 +1,13 @@
 # Architecture
 
-The Nexus uses Next.js App Router with a client dashboard. Canonical movements and domain metadata live in shared catalogs. The network renderer has two independent layers. A Canvas 2D renderer draws procedural paths, point fields and mathematical ribbons. A native button centered in the network opens the Core by keyboard or pointer. Canvas 2D provides a small Phase 01 footprint. A later GPU implementation can replace the decorative renderer without replacing the controls or the event model.
+The Nexus uses Next.js App Router and a client-side framework workspace. A procedural Canvas 2D scene draws the neural network. Its centered native button opens the same framework as the examination action.
 
-Display preferences and prior workflow drafts remain in browser storage. The visual network shows decorative motion. Live provider features validate account access before using a configured service.
+`lib/field-registry.json` defines the seven movements, three domains, framework fields, outcome markers, and expansion fields. It records each expansion's related framework fields and any read-only answer references. `lib/examination.ts` validates writes and provides the shared reading rules. The dashboard, framework, domain summaries, roadmap, and expansions use this registry and the same client state. Only the learner writes an answer. The roadmap uses the exact text the learner wrote, including the first line of each domain's outcome tasks for its next action.
 
-Future server boundaries are repositories scoped to the authenticated owner, Core orchestration, authorized retrieval, and provider adapters for reasoning, imagery and audio. Supabase Auth and PostgreSQL own identities and persistence. Next.js route handlers validate session, input and budgets on the server. The server should read only the minimum records needed for a task. Use filtered pgvector and full-text retrieval with authorized passage IDs and source provenance. Relationship and journal context require specific consent before any provider call.
+Supabase Auth and Postgres provide account ownership and storage. The framework endpoint writes only registered text values and uses the expected revision to prevent stale writes. The existing owner constraint and row-level security apply to the unified record. Browser storage is a development fallback for unconfigured environments. It uses a new revision of the browser key and leaves old browser answers available for private export.
 
-Store workflows as durable runs with append-only events, ordered steps, budgets, idempotency keys and an immutable output revision for approvals. Use leases and finite retries. Publishing uses a separate execution capability and server-verified approval for the exact revision and destination. Until those conditions exist, support draft planning only. Keep providers swappable and include a capability check for actual audio generation.
+## Paid Course
 
-Production target is a private GitHub repository, Vercel and Supabase with separate development, preview and production environments. Phase 01 is a local implementation milestone.
+The Course sidebar item is the only course entry point in the Nexus. The catalog, lesson and worksheet API, and attachment API check enrollment before returning paid material. Lesson answers remain in the paid course's existing worksheet store. They are separate from framework answers. The reader continues to resolve hosted cross-links and display authorized attachments.
 
-- [Next.js App Router installation](https://nextjs.org/docs/app/getting-started/installation)
-- [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-
-## The Codex and its three workspaces
-
-The Core is the VISIONS Reality Codex. It shows seven movements in order, each with one writing prompt for Theosis, Creativity, and Psychology. The catalog uses the titles and text from the supplied Codex. A movement saves its three edited answers together through the existing owner-scoped, revisioned framework store. Prompt slots keep their domain and movement IDs for compatibility with earlier answers and links.
-
-The optional Eden guide shows one question for each movement. A server-side buyer OAuth connection is scoped by Supabase account and stored in a short-lived, encrypted, HttpOnly cookie. VISIONS checks Eden product access before each AI call and sends only the current movement from the public catalog. The browser retains the user's answers until they approve the reviewed changes in the same revisioned framework store. Interest and Systemization retain their internal IDs.
-
-Lifestyle, Business, and Relationships build documents from the relevant answers and surface the corresponding Master Creator materials, bonuses, and personal tools. Course copies keep their original material and prompt identifiers. The dashboard's 3D view remains the door to the Core.
-
-The Eden integration accepts a user-reviewed business draft and a one-request personal API key from an enrolled learner. It sends the draft to the default Eden Library. [Eden setup](eden.md)
+The remaining Eden endpoints use their existing authorization and are independent of the new free workbook. The unified framework does not send answers to Eden or any other external provider. See [Eden fulfillment](eden.md) and [Deployment and verification](deployment.md).

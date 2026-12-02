@@ -1,7 +1,7 @@
 import { isDay, isKind, isUuid, parseRecord } from '@/lib/personal'
 import { jsonBody, supabaseServer } from '@/lib/supabase-server'
 
-const fields = 'id,kind,title,note,category,condition,archived,created_at'
+const fields = 'id,kind,title,note,category,archived,created_at'
 const fail = (error: string, status: number) => Response.json({ error }, { status })
 const ok = (data: unknown) => Response.json(data, { headers: { 'Cache-Control': 'private, no-store' } })
 

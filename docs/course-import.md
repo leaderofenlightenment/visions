@@ -42,13 +42,13 @@ Staging calls Notion's Markdown endpoint and saves content under
 `.course-private/`. Preparation translates internal course links to VISIONS,
 checks attachment checksums, and reports missing sources. Publishing uploads
 attachments to the private bucket, then upserts the document snapshot.
-Rerun staging and publishing when a course page changes. New catalog entries
-need a corresponding lens and life-domain mapping.
+Rerun staging and publishing when a course page changes. The current catalog
+determines which source documents are published.
 
 The snapshot renders linked database resources as templates using their
-field definitions. It does not import live rows, contacts, financial
-records, or CRM data from the source workspace. Learners can create their
-own applications in the framework. Modern Monastic is available as an attachment. The Vortex Funnel and Threefold Partner Identification open their original linked documents without affiliate tracking. Bring in their original files or text to host them natively. The reader omits outbound promotional links in the Digital Marketing Toolkit and its related materials.
+field definitions. It does not import workspace rows or stored contacts.
+Learners save worksheet answers in Course. The reader omits outbound
+promotional links from the Digital Marketing Toolkit.
 
 ## Enroll learners
 
@@ -61,7 +61,7 @@ values ('REPLACE-WITH-AUTH-USER-UUID')
 on conflict (user_id) do nothing;
 ```
 
-Give learners the app URL and their VISIONS sign-in instructions. They can find their materials in Lifestyle, Business, and Relationships.
+Give learners the app URL and their VISIONS sign-in instructions. They can find their paid materials under **Course**.
 Test with two accounts. The enrolled account should open an imported lesson
 and private attachment. The other should be blocked even when it knows the
 lesson or attachment URL. To revoke enrollment, remove the corresponding
@@ -73,4 +73,4 @@ lesson or attachment URL. To revoke enrollment, remove the corresponding
 
 An enrollment defaults to `course` ($33). After arranging access with a learner,
 update that learner's existing row to `ai` ($333) or `concierge` ($3,333).
-Configure the corresponding Eden product IDs for guided Codex access. The guide checks the buyer's Eden purchase separately from course enrollment. Personal coaching and production work are arranged directly with Eric. [Eden guide setup](eden.md#guide-me-with-eden)
+Existing enrollment tiers and course answers remain available. Personal coaching and production work are arranged directly with Eric. [Eden fulfillment](eden.md)

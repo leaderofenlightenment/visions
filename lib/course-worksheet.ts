@@ -37,3 +37,12 @@ export function extractWorksheet(markdown: string): WorksheetPart[] {
   if (chunk.some(line => line.trim())) parts.push({ markdown: chunk.join('\n').trim() })
   return parts
 }
+
+export function courseReading(markdown: string) {
+  return extractWorksheet(markdown).map(part => ({
+    ...part,
+    markdown: part.markdown
+      .replace('Use this template to start your own record. Choose **Apply in VISIONS** to connect it to your framework.', 'Use the field definitions as a reference for your own record.')
+      .replace('_This material is a blank template. Apply it in VISIONS to start your own entry._', '_This material is a blank template._'),
+  }))
+}

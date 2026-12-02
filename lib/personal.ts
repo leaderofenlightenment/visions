@@ -6,7 +6,6 @@ export type PersonalRecord = {
   title: string
   note: string
   category: string
-  condition: number | null
   archived: boolean
   created_at: string
 }
@@ -36,8 +35,6 @@ export function parseRecord(input: Record<string, unknown>) {
   const title = input.title.trim()
   const category = input.category.trim()
   if (!title || title.length > 160 || input.note.length > 12000 || category.length > 80) return null
-  const condition = input.condition
-  if (condition !== null && (input.kind !== 'relationship' || typeof condition !== 'number'
-    || !Number.isInteger(condition) || condition < 1 || condition > 10)) return null
-  return { kind: input.kind, title, note: input.note, category, condition, archived: input.archived }
+  if (input.condition !== undefined && input.condition !== null) return null
+  return { kind: input.kind, title, note: input.note, category, archived: input.archived }
 }

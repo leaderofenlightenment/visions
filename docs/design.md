@@ -1,5 +1,7 @@
 # Nexus design system
 
-Use obsidian surfaces, layered indigo diffusion, thin luminous borders and spectral accents. The dashboard uses an editorial serif title, a spaced sans-serif wordmark and monospace system metadata. Keep the network prominent. Other panels should remain readable at a glance. The seven VISIONS movements use their canonical accent colors. The dashboard groups its content domains under Theosis, Creativity, and Psychology.
+Use obsidian surfaces, indigo diffusion, luminous borders, and purple and magenta accents. Keep the triangle-and-circle mark, editorial title, spaced wordmark, and spectral network. The centered Core opens the examination. Decorative motion is independent of account or task activity.
 
-The reusable triangle-and-circle mark is defined as SVG geometry. The dashboard network uses a perspective-projected mesh with depth-weighted particles, rotating orbital paths, and animated signals. The centered Core is its sole entry point. The Core presents one movement at a time, with the three related prompts in reading order. Decorative animation remains subtle and is independent of runtime activity. Offer motion and rendering controls, accessible names, visible focus indicators, a keyboard-command dialog and a responsive layout.
+The dashboard places two completion meters below the network and the three domain summaries beside it. The framework uses one section per movement and the same Mind, Body, Soul column order throughout. Narrow screens stack the columns. Core and Full change visibility while retaining answers. Expansions show referenced answers above the working prompts. Roadmap gaps are labelled in plain language.
+
+Keep keyboard access, visible focus, form labels, and motion and rendering controls. The paid Course catalog sits apart from the examination in the sidebar.

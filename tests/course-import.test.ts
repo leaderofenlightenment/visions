@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
-import { extractWorksheet } from '../lib/course-worksheet.ts'
+import { courseReading, extractWorksheet } from '../lib/course-worksheet.ts'
 import { normalizeCourse, templateMarkdown } from '../scripts/course-format.ts'
 
 const lessonId = '189776d8f6278108ac1cfffcbc4605e8'
@@ -34,6 +34,14 @@ test('renders real worksheet blanks as stable answer slots, leaving fenced code 
   assert.match(parts[1].markdown, /```md/)
   assert.notEqual(parts[0].prompt?.id, parts[1].prompt?.id)
   assert.equal(extractWorksheet(source + '\n\nEnd.')[0].prompt?.id, parts[0].prompt?.id)
+})
+
+test('retires obsolete course instructions without changing saved worksheet prompt IDs', () => {
+  const old = 'Use this template to start your own record. Choose **Apply in VISIONS** to connect it to your framework.\n\n______'
+  const original = extractWorksheet(old)
+  const current = courseReading(old)
+  assert.deepEqual(current[0].prompt, original[0].prompt)
+  assert.equal(current[0].markdown, 'Use the field definitions as a reference for your own record.')
 })
 
 test('course documents and assets require enrollment and learners cannot grant access', async () => {

@@ -17,7 +17,14 @@ Index owner plus date on activity tables, child foreign keys, owner plus normali
 
 Private storage uses owner-prefixed paths and short-lived authorized URLs. Only server code can access API secrets. Sensitive fields require a threat model and a key rotation plan before enabling persistence. Authenticated deletion cascades through owned records, revokes asset access and reports scheduled backup expiry. Verify isolation with at least two users and anonymous sessions against actual RLS policies, including attempts to create cross-owner links. Validate who can create workflow events and approvals separately from who can read them.
 
-`visions_frameworks` stores one bounded, versioned idea graph per account.
-The API validates domain membership and edges, then replaces the graph using
-the expected revision. RLS isolates rows and the account foreign key cascades
-on user deletion. Browser-only graphs live in a separate local store.
+`visions_frameworks` has one row per owner. Its `answers` value is a JSON object
+that accepts registered writable field IDs and text values. The old `graph`
+remains available for export and rollback. The new interface reads only
+`answers`. The API checks ownership and the expected revision before writing.
+Repeated prompts resolve to the original answer on read. They have no second
+stored value.
+
+Paid worksheets retain their own material and prompt IDs in `course_responses`.
+Course documents and media remain private to enrolled learners. Retired
+materials remain stored for export. Published media access requires a
+reference from an active course document.

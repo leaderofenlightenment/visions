@@ -1,4 +1,12 @@
-import { movements } from './guided'
+const movements = [
+  {"id": "vision", "name": "Vision", "title": "The Horizon of Dominion"},
+  {"id": "integration", "name": "Interest", "title": "The Stewardship of the Vessel"},
+  {"id": "story", "name": "Story", "title": "The Crucible of Authority"},
+  {"id": "insight", "name": "Insight", "title": "The Internal Compass"},
+  {"id": "outcome", "name": "Outcome", "title": "The Living Fruit"},
+  {"id": "negation", "name": "Negation", "title": "The Apologetic Edge"},
+  {"id": "system", "name": "Systemization", "title": "The Wall Audit"},
+] as const
 
 const questions = [
   'What would a well-ordered day, creative practice, and relational life look like if each received your best attention?',

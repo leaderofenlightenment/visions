@@ -1,33 +1,61 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { BookOpen, ChevronRight } from 'lucide-react'
-import { courseMaterial, courseMaterials } from '@/lib/course'
+import type { CourseMaterial } from '@/lib/course'
+import { CourseReader } from './course-reader'
+import { Dialog } from './dialog'
 
-export type CourseActions = { onRead: (id: string) => void }
-
-export function CourseResource({ id, onRead, bonus = false, exclude }: CourseActions & { id: string; bonus?: boolean; exclude?: string }) {
-  const material = courseMaterial(id)
-  if (!material) return null
-  const children = courseMaterials.filter(item => item.parent === id && item.id !== exclude)
-  return <article className="course-resource">
-    <div className="section-row">
-      <div>
-        {bonus && <small>Bonus</small>}
-        <h3>{material.title}</h3>
-      </div>
-      <button className="secondary-button" type="button" onClick={() => onRead(id)} aria-label={'Read ' + material.title}>
-        <BookOpen size={15}/> Read <ChevronRight size={13}/>
-      </button>
-    </div>
-    {children.length > 0 && <details className="codex-reading"><summary>Worksheets and resources</summary>
-      {children.map(item => <CourseResource key={item.id} id={item.id} onRead={onRead}/>)}
-    </details>}
-  </article>
+function CourseResource({ material, catalog, onRead }: {
+  material: CourseMaterial; catalog: CourseMaterial[]; onRead: (id: string) => void
+}) {
+  const children = catalog.filter(item => item.parent === material.id)
+  return <li className="course-resource">
+    <button className="course-resource-button" aria-label={'Read ' + material.title} type="button" onClick={() => onRead(material.id)}>
+      <BookOpen size={16} aria-hidden="true"/><span>{material.title}</span><ChevronRight size={15} aria-hidden="true"/>
+    </button>
+    {children.length > 0 && <ul className="course-tree">
+      {children.map(item => <CourseResource key={item.id} material={item} catalog={catalog} onRead={onRead}/>)}
+    </ul>}
+  </li>
 }
 
-export function CourseLessons({ ids, onRead }: CourseActions & { ids: readonly string[] }) {
-  return <details className="panel workspace-surface codex-reading supplemental-lessons">
-    <summary>Related lessons from The Master Creator</summary>
-    {ids.map(id => <CourseResource key={id} id={id} onRead={onRead}/>)}
-  </details>
+export function CourseLibrary({ onSignIn }: { onSignIn: () => void }) {
+  const [result, setResult] = useState<{ materials: CourseMaterial[] } | { error: string; status: number } | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    const pending = new AbortController()
+    fetch('/api/course', { cache: 'no-store', signal: pending.signal })
+      .then(async response => {
+        const data = await response.json()
+        if (pending.signal.aborted) return
+        setResult(response.ok ? data : { error: data.error, status: response.status })
+      }).catch(() => {
+        if (!pending.signal.aborted) setResult({ error: 'Could not open the course. Try again shortly.', status: 503 })
+      })
+    return () => pending.abort()
+  }, [retry])
+
+  if (!result) return <div className="panel workspace-surface" role="status">Checking course access…</div>
+  if ('error' in result) return <div className="panel workspace-surface">
+    <p role="status">{result.error}</p>
+    {result.status === 401 ? <button className="primary-button" type="button" onClick={onSignIn}>Sign in</button>
+      : result.status >= 500 && <button className="secondary-button" type="button" onClick={() => { setResult(null); setRetry(value => value + 1) }}>Try again</button>}
+  </div>
+
+  const { materials } = result
+  const roots = materials.filter(item => !item.parent || !materials.some(parent => parent.id === item.parent))
+  const active = materials.find(item => item.id === selected)
+  return <div className="nexus-stack">
+    {(['Lessons', 'Systems'] as const).map(group => <section className="panel workspace-surface course-catalog" key={group}>
+      <h2>{group}</h2>
+      <ul className="course-tree">
+        {roots.filter(item => item.group === group).map(item => <CourseResource key={item.id} material={item} catalog={materials} onRead={setSelected}/>)}
+      </ul>
+    </section>)}
+    {active && <Dialog title={active.title} label="THE MASTER CREATOR" onClose={() => setSelected(null)}>
+      <CourseReader key={active.id} material={active} catalog={materials} onOpen={setSelected}/>
+    </Dialog>}
+  </div>
 }

@@ -4,13 +4,14 @@ import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { isDay, parseRecord } from '../lib/personal.ts'
 
-test('validates calendar dates and relationship conditions', () => {
+test('validates calendar dates and rejects new relationship ratings', () => {
   assert.ok(isDay('2024-02-29'))
   assert.ok(!isDay('2025-02-29'))
-  const input = { kind: 'relationship', title: ' Sam ', category: '', condition: 7, note: '', archived: false }
+  const input = { kind: 'relationship', title: ' Sam ', category: '', note: '', archived: false }
   assert.equal(parseRecord(input)?.title, 'Sam')
   assert.equal(parseRecord({ ...input, condition: 10.5 }), null)
-  assert.equal(parseRecord({ ...input, kind: 'habit' }), null)
+  assert.equal(parseRecord({ ...input, condition: 7 }), null)
+  assert.ok(!('condition' in parseRecord({ ...input, condition: null })!))
 })
 
 test('PostgreSQL migration isolates records and rejects cross-owner completions', async () => {

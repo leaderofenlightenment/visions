@@ -12,13 +12,13 @@ import styles from './start.module.css'
 
 export const metadata: Metadata = {
   title: 'Start with the Codex | VISIONS Reality Codex',
-  description: 'A free 21-prompt workbook for Lifestyle, Business, and Relationships. Build a Rule of Life, Business Plan, and Relationship Management document.',
+  description: 'A free examination across Mind, Body, and Soul, with a roadmap drawn from your answers.',
 }
 
 const documents = [
-  { topic: 'Theosis / Lifestyle', title: 'Rule of Life', detail: 'Put rest, physical discipline, and the rhythms of your week into words you can return to.', Icon: Leaf },
-  { topic: 'Creativity / Business', title: 'Business Plan', detail: 'Name the craft you’re building, the people it serves, and how you’ll recognize meaningful progress.', Icon: BriefcaseBusiness },
-  { topic: 'Psychology / Relationships', title: 'Relationship Management', detail: 'Gather your own commitments, boundaries, and patterns you want to pay attention to.', Icon: Heart },
+  { topic: 'Body', title: 'Physical rule of life', detail: 'Put rest, physical discipline, and the rhythms of your week into words you can return to.', Icon: Leaf },
+  { topic: 'Mind', title: 'Work and creativity', detail: 'Name the craft you’re building, the people it serves, and how you’ll recognize meaningful progress.', Icon: BriefcaseBusiness },
+  { topic: 'Soul', title: 'Relationships and psychology', detail: 'Gather your own commitments, boundaries, and patterns you want to pay attention to.', Icon: Heart },
 ] as const
 
 export default function Start() {
@@ -40,9 +40,9 @@ export default function Start() {
         <div className={styles.intro}>
           <p className={styles.kicker}>Ancient wisdom. Modern intelligence.</p>
           <h1 id="start-title">A workbook for the life<br className={styles.titleBreak}/> <em><AuroraText>you’re building.</AuroraText></em></h1>
-          <p>Work through 21 prompts across Lifestyle, Business, and Relationships. Save your answers and turn them into three documents you can keep revising.</p>
+          <p>Begin with 21 questions across Mind, Body, and Soul. Your answers shape a roadmap you can return to.</p>
           <div className={styles.actions}>
-            <RainbowButton href="/#core">Start the free Codex</RainbowButton>
+            <RainbowButton href="/#framework">Start the free Codex</RainbowButton>
             <a className={styles.inlineLink} href="#documents">See what you’ll build</a>
           </div>
         </div>
@@ -60,7 +60,7 @@ export default function Start() {
             <div className={styles.previewDomains}>
               <span>CONTENT DOMAINS</span>
               {documents.map(({ topic, title, Icon }) => <div key={title}>
-                <Icon size={19}/><p><strong>{topic.split(' / ')[0]}</strong><small>{title}</small></p>
+                <Icon size={19}/><p><strong>{topic}</strong><small>{title}</small></p>
               </div>)}
             </div>
           </div>
@@ -68,8 +68,8 @@ export default function Start() {
       </section>
       <section id="documents" className={styles.documents} aria-labelledby="documents-title">
         <div className={styles.sectionIntro}>
-          <h2 id="documents-title">Your answers become working documents</h2>
-          <p>Begin with Vision. Describe a well-ordered day, the work you want to protect, and the care you want to give the people closest to you. Save your answers to start each document.</p>
+          <h2 id="documents-title">One framework for three domains</h2>
+          <p>Begin with Vision. Describe a well-ordered day, the work you want to protect, and the care you want to give the people closest to you. Save your answers to build your roadmap.</p>
         </div>
         <div className={styles.documentGrid}>{documents.map(({ topic, title, detail, Icon }) =>
           <article className={styles.document} key={title}>
@@ -81,18 +81,18 @@ export default function Start() {
       <section id="plans" className={styles.offers} aria-labelledby="plans-title">
         <div className={styles.sectionIntro}>
           <h2 id="plans-title">Take the next step when you need it</h2>
-          <p>The Master Creator adds lessons and worksheets to the Lifestyle, Business, and Relationships workspaces.</p>
+          <p>The Master Creator is a paid course. Enrolled learners can open their lessons and saved worksheets in Course.</p>
         </div>
-        <VisionsPlans offers={offers} includeFree={false}/>
+        <VisionsPlans offers={offers}/>
       </section>
       <section className={styles.closing} aria-labelledby="closing-title">
         <h2 id="closing-title">Begin with one movement</h2>
-        <RainbowButton href="/#core">Open VISIONS Core</RainbowButton>
+        <RainbowButton href="/#framework">Open VISIONS Core</RainbowButton>
       </section>
     </main>
     <footer className={styles.footer}>
       <span>VISIONS Reality Codex</span>
-      <Link className={styles.inlineLink} href="/#settings">Sign in to your workspace</Link>
+      <Link className={styles.inlineLink} href="/#account">Sign in to your workspace</Link>
     </footer>
   </div>
 }

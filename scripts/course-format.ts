@@ -66,14 +66,14 @@ export function normalizeCourse(body: string, media: Record<string, string>) {
     .replace(/<\/?code\b[^>]*>/gi, '`')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
-  return { markdown: result || '_This material is a blank template. Apply it in VISIONS to start your own entry._', missing: [...missing] }
+  return { markdown: result || '_This material is a blank template._', missing: [...missing] }
 }
 
 export function templateMarkdown(title: string, fields: { name: string; type: string }[]) {
   const columns = fields.map(field => '| ' + field.name.replaceAll('|', '\\|').replaceAll('\n', ' ') + ' | ' + field.type.replaceAll('_', ' ') + ' |').join('\n')
   return [
     '## ' + title,
-    'Use this template to start your own record. Choose **Apply in VISIONS** to connect it to your framework.',
+    'Use the field definitions as a reference for your own record.',
     ...(fields.length ? ['### Template fields\n\n| Field | Type |\n| --- | --- |\n' + columns] : []),
   ].join('\n\n')
 }

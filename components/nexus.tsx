@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, Map as MapIcon, Menu, Settings2, X } from 'lucide-react'
+import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains } from '@/lib/examination'
 import { AccountAccess } from './account-access'
 import { BrandMark } from './brand'
@@ -9,6 +10,7 @@ import { CourseLibrary } from './course-library'
 import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, SaveAnswers } from './framework-workspace'
 import { NeuralNetwork } from './neural-network'
 import { useFramework } from './use-framework'
+import { QuickCapture } from './knowledge/capture'
 
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -146,6 +148,7 @@ export function Nexus() {
         <BrandMark size={39}/><span><strong>VISIONS</strong><small>REALITY CODEX</small></span>
       </a>
       <div className="nexus-header-actions">
+        <QuickCapture/>
         <a className="icon-button" href="#account" aria-label="Account and settings" title="Account and settings"><Settings2 size={19}/></a>
       </div>
     </header>
@@ -156,6 +159,7 @@ export function Nexus() {
           onClick={event => { event.preventDefault(); navigate(id) }}>
           <Icon size={17} aria-hidden="true"/> {label}
         </a>)}
+        <Link href="/knowledge" className="nav-link"><NotebookPen size={17} aria-hidden="true"/> Second Brain</Link>
       </nav>
     </aside>
     <main id="main-content" className="page examination-page" tabIndex={-1}>

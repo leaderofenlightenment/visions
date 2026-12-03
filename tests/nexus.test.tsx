@@ -8,6 +8,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https
 const { window } = dom
 Object.assign(globalThis, {
   window,
+  self: window,
   document: window.document,
   localStorage: window.localStorage,
   HTMLElement: window.HTMLElement,
@@ -61,7 +62,7 @@ test('keeps the centered core and opens the first unanswered short-path question
   const network = within(screen.getByRole('region', { name: 'VISIONS neural network' }))
   assert.equal(network.getAllByRole('button').length, 1)
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
-    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Course'])
+    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Course', 'Second Brain'])
   await screen.findByText('Protect the morning for writing.')
   assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('value'), '1')
   assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('max'), '63')
@@ -186,4 +187,66 @@ test('keeps ratings and barred terms out of the free UI', async () => {
     check()
     assert.equal(view.container.querySelectorAll('input[type=number],input[type=range]').length, 0)
   }
+})
+
+test('creates a private Second Brain workspace and autosaves freeform Markdown', async () => {
+  const { KnowledgeWorkspace } = await import('../components/knowledge/workspace')
+  const workspace = '23456789-1234-1234-1234-123456789010'
+  const noteId = '23456789-1234-1234-1234-123456789011'
+  let created = false
+  let note: Record<string, unknown> | undefined
+  const writes: number[] = []
+  mockFetch(async (path, init) => {
+    if (init?.method === 'POST') {
+      const input = JSON.parse(String(init.body))
+      if (path === '/api/cognitive' && input.action === 'workspace') {
+        created = true
+        return Response.json({ workspace })
+      }
+      if (path === '/api/cognitive' && input.action === 'create') {
+        note = { ...input.note, id: noteId, revision: 1 }
+        return Response.json({ note })
+      }
+      if (path === '/api/cognitive/item' && input.action === 'save') {
+        assert.equal(input.id, noteId)
+        writes.push(input.revision)
+        note = { ...input.note, id: noteId, revision: input.revision + 1 }
+        return Response.json({ note })
+      }
+    }
+    if (path.startsWith('/api/cognitive/item')) {
+      return Response.json({ note, edges: [], related: [], names: [], versions: [], files: [], unresolved: [] })
+    }
+    return Response.json({ workspace: created ? workspace : null, items: note ? [note] : [], folders: [], more: false })
+  })
+  render(<KnowledgeWorkspace/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Create private workspace' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Create a note' }))
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Title' }), { target: { value: 'Working ideas' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Create' }))
+  const body = await screen.findByRole('textbox', { name: 'Markdown body' })
+  fireEvent.change(body, { target: { value: '# Draft\n\nAn idea about human agency.' } })
+  await screen.findByText('Saved · version 2', {}, { timeout: 3200 })
+  assert.equal(note?.body, '# Draft\n\nAn idea about human agency.')
+  assert.deepEqual(writes, [1])
+  fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+  assert.ok(screen.getByRole('heading', { name: 'Draft' }))
+})
+
+test('quick capture writes to the real inbox operation', async () => {
+  let captured: unknown
+  mockFetch(async (path, init) => {
+    if (path === '/api/cognitive') {
+      captured = JSON.parse(String(init?.body))
+      return Response.json({ note: { id: 'captured' } })
+    }
+    return Response.json({ mode: 'device' })
+  })
+  render(<Nexus/>)
+  fireEvent.click(screen.getByRole('button', { name: 'Capture' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to keep?' }), { target: { value: 'Bring a book to the meeting.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save to Inbox' }))
+  await screen.findByText('Saved to your Inbox.')
+  assert.deepEqual(captured, { action: 'capture', body: 'Bring a book to the meeting.' })
 })

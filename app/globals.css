@@ -477,3 +477,6 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   .examination-hero .network-frame { min-height: clamp(250px, 74vw, 390px); }
   .examination-expansion-cards .expansion-card { min-height: auto; }
 }
+
+.quick-capture { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.quick-capture svg { flex: none; }

@@ -1,0 +1,37 @@
+import type { Edge, FileEntry, Folder, ItemCard, Note } from '@/lib/cognitive'
+
+export type WorkspaceIndex = { workspace: string | null; items: ItemCard[]; folders: Folder[]; more: boolean }
+export type NoteDetail = {
+  note: Note
+  edges: Edge[]
+  related: ItemCard[]
+  names: { item_id: string; name_key: string }[]
+  versions: { revision: number; saved_at: string }[]
+  files: FileEntry[]
+  unresolved: string[]
+}
+export type GraphData = { nodes: ItemCard[]; edges: Edge[] }
+
+export class WorkspaceError extends Error {
+  constructor(message: string, readonly status: number) { super(message) }
+}
+
+export async function readWorkspace<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch('/api/cognitive' + path, { ...init, cache: 'no-store' })
+  const body = await response.json().catch(() => null)
+  if (!response.ok) throw new WorkspaceError(body?.error ?? 'The workspace request failed.', response.status)
+  return body as T
+}
+
+export function writeWorkspace<T>(path: string, value: unknown, method = 'POST') {
+  return readWorkspace<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+}
+
+export function downloadMarkdown(title: string, markdown: string) {
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
+  link.href = url
+  link.download = title.replace(/[^\p{L}\p{N} ._-]/gu, '_') + '.md'
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+}

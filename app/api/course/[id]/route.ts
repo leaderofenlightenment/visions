@@ -1,5 +1,5 @@
 import { courseAccess, courseHeaders } from '@/lib/course-access'
-import { courseMaterial } from '@/lib/course'
+import { learnerCourseMaterial } from '@/lib/course'
 import { courseReading, extractWorksheet } from '@/lib/course-worksheet'
 import { courseAnswerLimit } from '@/lib/course-limits'
 import { jsonBody } from '@/lib/supabase-server'
@@ -8,7 +8,7 @@ const reply = (body: unknown, status = 200) => Response.json(body, { status, hea
 type Context = { params: Promise<{ id: string }> }
 
 async function openMaterial(id: string) {
-  if (!courseMaterial(id)) return { error: 'Course material not found.', status: 404 } as const
+  if (!learnerCourseMaterial(id)) return { error: 'Course material not found.', status: 404 } as const
   const access = await courseAccess()
   if (!access.db) return access
   const result = await access.db.from('course_documents').select('markdown').eq('id', id).maybeSingle()

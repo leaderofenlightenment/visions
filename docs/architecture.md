@@ -18,3 +18,10 @@ The remaining Eden endpoints use their existing authorization and are independen
 The authenticated `/knowledge` workspace extends the existing app. Markdown items carry their own metadata and stable IDs. An atomic PostgreSQL trigger stores history and indexes note names and explicit references. Historical titles resolve to the same note after a rename. The same owner-filtered edge view supplies backlinks, graph traversal and the 3D scene. Browser rendering uses a bounded set of nodes and falls back to an interactive 2D view when WebGL is unavailable.
 
 Supabase Storage uses a separate private bucket and short-lived owner-checked downloads. Workspace content stays outside the course and provider integrations. [Cognitive OS plan](cognitive-os-plan.md) · [Workspace guide](second-brain.md)
+
+
+## Course assistant
+
+The assistant runs in Supabase after a verified VISIONS sign-in and enrollment check. The server chooses up to three relevant lesson excerpts and attaches the framework reference. It reads Systems material privately and derives broad guidance from its themes. The provider receives these principles and the selected lesson excerpts. The provider response links only to available lessons.
+
+The Next.js route enforces same-origin submission and the Edge Function repeats authentication and enrollment checks. It uses the database's per-account request claim to limit usage. The learner chooses a provider and consents to the transfer. Provider keys and questions are held only for the request on the server.

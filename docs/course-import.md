@@ -74,3 +74,13 @@ lesson or attachment URL. To revoke enrollment, remove the corresponding
 An enrollment defaults to `course` ($33). After arranging access with a learner,
 update that learner's existing row to `ai` ($333) or `concierge` ($3,333).
 Existing enrollment tiers and course answers remain available. Personal coaching and production work are arranged directly with Eric. [Eden fulfillment](eden.md)
+
+## Learner edition and assistant
+
+The learner catalog includes the nine published lessons. Systems documents remain available to server-side course retrieval. Row-level security blocks learner requests for those documents and files referenced exclusively by them. The importer records the same classification on later imports.
+
+The reader applies the course's God wording after it identifies worksheet blanks against the original. This preserves saved prompt IDs and original source links. Lessons whose wording has been edited show an adaptation note.
+
+Enrolled learners can open **Course → Course assistant** and supply an OpenAI or Anthropic API key and model ID. Each request requires consent. The provider receives the question, relevant lesson excerpts, framework descriptions, and broad application principles derived on the server. Provider calls use the learner's API account. VISIONS does not persist the supplied key or conversation. The app uses one assistant request per minute per learner.
+
+Deploy the `course_systems_visibility` migration and the `course-assistant` Supabase Edge Function together. The function verifies the caller through Supabase Auth and confirms paid enrollment before retrieving context or calling a provider. Use the function's built-in Supabase runtime credentials. When deploying with the CLI, use `supabase functions deploy course-assistant --no-verify-jwt` from the linked project so the function can verify the current project's JWT signing keys through Auth. See [Supabase Edge Function authentication](https://supabase.com/docs/guides/functions/auth).

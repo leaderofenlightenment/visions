@@ -480,3 +480,16 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 
 .quick-capture { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .quick-capture svg { flex: none; }
+
+.course-assistant-heading { display: flex; align-items: flex-start; gap: .65rem; }
+.course-assistant-heading > svg { flex: none; margin-top: .2rem; color: #c89aff; }
+.course-assistant-heading h2 { margin: 0; }
+.course-assistant-heading p { margin: .35rem 0 .85rem; }
+.course-assistant .personal-form, .course-assistant-result { max-width: 48rem; }
+.course-assistant-connection { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 14rem),1fr)); gap: .75rem; }
+.course-assistant .course-assistant-consent { display: flex; align-items: flex-start; gap: .55rem; }
+.course-assistant-consent input[type=checkbox] { width: auto; flex: none; margin-top: .2rem; }
+.course-assistant-result { margin-top: 1.15rem; border-top: 1px solid #3b2a4d; padding-top: .8rem; }
+.course-assistant-result h3 { margin: 0 0 .45rem; }
+.course-assistant-answer { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.course-assistant-result .personal-actions { margin-top: .7rem; }

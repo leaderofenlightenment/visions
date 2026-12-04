@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
+import { courseWording, removePrivateCourseLinks } from '@/supabase/functions/course-assistant/wording'
+import { learnerCourseMaterial } from './course'
 
 export type WorksheetPrompt = { id: string; number: number }
-export type WorksheetPart = { markdown: string; prompt?: WorksheetPrompt }
+export type WorksheetPart = { markdown: string; prompt?: WorksheetPrompt; adapted?: true }
 export type CourseResponse = { promptId: string; answer: string }
 
 const blank = /^\s*(?:(?:[-*+]|\d+\.)\s+)?_{3,}\s*$/
@@ -39,10 +41,14 @@ export function extractWorksheet(markdown: string): WorksheetPart[] {
 }
 
 export function courseReading(markdown: string) {
-  return extractWorksheet(markdown).map(part => ({
-    ...part,
-    markdown: part.markdown
-      .replace('Use this template to start your own record. Choose **Apply in VISIONS** to connect it to your framework.', 'Use the field definitions as a reference for your own record.')
-      .replace('_This material is a blank template. Apply it in VISIONS to start your own entry._', '_This material is a blank template._'),
-  }))
+  return extractWorksheet(markdown).map(part => {
+    const adapted = courseWording(part.markdown)
+    return {
+      ...part,
+      ...(adapted !== part.markdown && { adapted: true as const }),
+      markdown: removePrivateCourseLinks(adapted, id => Boolean(learnerCourseMaterial(id)))
+        .replace('Use this template to start your own record. Choose **Apply in VISIONS** to connect it to your framework.', 'Use the field definitions as a reference for your own record.')
+        .replace('_This material is a blank template. Apply it in VISIONS to start your own entry._', '_This material is a blank template._'),
+    }
+  })
 }

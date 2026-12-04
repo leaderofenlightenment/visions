@@ -77,6 +77,7 @@ export function CourseReader({ material, catalog, onOpen }: {
   </div>
 
   return <section aria-label="Course material">
+    {resource.parts.some(part => part.adapted) && <p className="muted">Some wording has been adapted for this edition.</p>}
     {!resource.writable && <p role="alert">Course answers are temporarily unavailable. You can still read the material.</p>}
     <div className="course-reading">{resource.parts.map((part, index) => <div key={part.prompt?.id ?? 'text-' + index}>
       <Markdown remarkPlugins={[remarkGfm]} skipHtml

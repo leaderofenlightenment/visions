@@ -27,7 +27,7 @@ Apply the [migrations](supabase/migrations) in filename order. For an existing S
 
 ## Paid course
 
-**The Master Creator** is paid. Enrolled learners open **Course**, read the existing hosted lessons, and save worksheets privately. The same enrollment and worksheet records support that access. See the [course publishing and enrollment guide](docs/course-import.md) and [Eden offer status](docs/eden.md).
+**The Master Creator** is paid. Enrolled learners open **Course**, read the existing hosted lessons, and save worksheets privately. The same enrollment and worksheet records support that access. See the [course publishing and enrollment guide](docs/course-import.md), [course assistant setup](docs/course-import.md#learner-edition-and-assistant), and [Eden offer status](docs/eden.md).
 
 - [Project requirements](AGENTS.md)
 - [Architecture](docs/architecture.md)

@@ -127,7 +127,7 @@ async function prepare() {
       : normalizeCourse(entry.markdown!, media)
     if (normalized.missing.length) missingMedia.push({ title: material.title, count: normalized.missing.length })
     if (normalized.markdown.length > 500000) throw new Error('Course document is too long: ' + material.title)
-    return { id: material.id, markdown: normalized.markdown, updated_at: updatedAt }
+    return { id: material.id, markdown: normalized.markdown, system_context_only: material.group === 'Systems', updated_at: updatedAt }
   })
   const assetPaths = new Set<string>()
   for (const document of documents) {

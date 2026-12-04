@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, afterEach, beforeEach, mock, test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import { coreFields, domains, fieldsById } from '../lib/examination'
-import { courseMaterials } from '../lib/course'
+import { courseMaterials, learnerCourseMaterials } from '../lib/course'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://nexus.test' })
 const { window } = dom
@@ -137,7 +137,7 @@ test('keeps the roadmap locked until the core is complete and quotes next action
 
 test('allows paid learners to continue saving private worksheets through Course', async () => {
   const payloads: unknown[] = []
-  const body = '189776d8f6278108ac1cfffcbc4605e8'
+  const body = learnerCourseMaterials[0].id
   const promptId = 'b'.repeat(24)
   mockFetch(async (path, init) => {
     if (path === '/api/framework') return Response.json({ mode: 'account', answers: {}, revision: 1 })
@@ -152,7 +152,7 @@ test('allows paid learners to continue saving private worksheets through Course'
   })
   render(<Nexus/>)
   navigate('Course')
-  fireEvent.click(await screen.findByRole('button', { name: 'Read Sacramental Lifestyle Worksheet' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Read ' + learnerCourseMaterials[0].title }))
   const response = await screen.findByRole('textbox', { name: 'Your answer 1' })
   assert.equal((response as HTMLTextAreaElement).value, 'My saved answer.')
   fireEvent.change(response, { target: { value: 'Keep a weekly meal.' } })
@@ -249,4 +249,33 @@ test('quick capture writes to the real inbox operation', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save to Inbox' }))
   await screen.findByText('Saved to your Inbox.')
   assert.deepEqual(captured, { action: 'capture', body: 'Bring a book to the meeting.' })
+})
+
+
+test('keeps Systems out of the Course view and submits a consented question with a learner-owned provider key', async () => {
+  const lesson = learnerCourseMaterials[0]
+  const system = courseMaterials.find(item => item.group === 'Systems')!
+  let submitted: unknown
+  mockFetch(async (path, init) => {
+    if (path === '/api/framework') return Response.json({ mode: 'account', answers: {}, revision: 1 })
+    if (path === '/api/course') return Response.json({ materials: courseMaterials })
+    assert.equal(path, '/api/course/assistant')
+    submitted = JSON.parse(String(init?.body))
+    return Response.json({ answer: 'Pick one habit you can repeat each morning.', sources: [lesson] })
+  })
+  render(<Nexus/>)
+  navigate('Course')
+  await screen.findByRole('heading', { name: 'Lessons' })
+  assert.equal(screen.queryByRole('heading', { name: 'Systems' }), null)
+  assert.equal(screen.queryByRole('button', { name: 'Read ' + system.title }), null)
+  const assistant = within(screen.getByRole('region', { name: 'Course assistant' }))
+  fireEvent.change(assistant.getByLabelText('OpenAI API key'), { target: { value: 'example-course-key' } })
+  fireEvent.change(assistant.getByRole('textbox', { name: 'Question' }), { target: { value: 'How do I start a habit?' } })
+  fireEvent.click(assistant.getByRole('checkbox'))
+  fireEvent.click(assistant.getByRole('button', { name: 'Ask with my AI' }))
+  await assistant.findByText('Pick one habit you can repeat each morning.')
+  assert.deepEqual(submitted, {
+    provider: 'openai', model: 'gpt-5-mini', apiKey: 'example-course-key', question: 'How do I start a habit?', consent: true,
+  })
+  assert.ok(assistant.getByRole('button', { name: lesson.title }))
 })

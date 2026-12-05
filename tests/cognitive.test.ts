@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile, readdir } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
-import { emptyNote, folderPath, markdownImport, parseNote, wikiTitle } from '../lib/cognitive.ts'
+import { captureFacets, emptyNote, folderPath, markdownImport, parseNote, wikiTitle } from '../lib/cognitive.ts'
+import { knowledgeDomainTag, knowledgeDomains, parseKnowledgeDomainIds } from '../lib/knowledge-domains.ts'
 
 test('validates freeform Markdown metadata and normalizes folder paths and wiki labels', () => {
   const markdown = '# A title\n\n- [ ] Action\n\n[[Another note#Evidence|Source]]'
@@ -15,6 +16,23 @@ test('validates freeform Markdown metadata and normalizes folder paths and wiki 
   assert.equal(folderPath('Research/../Private'), null)
   assert.equal(wikiTitle(' Another note#Evidence|Source'), 'another note')
   assert.equal(markdownImport('example.md', markdown).body, markdown)
+})
+
+test('maps explicit domain tags and legacy domains without counting the same capture twice', () => {
+  const facets = captureFacets([
+    { domain: 'Sublime & Theology', tags: [knowledgeDomainTag('sublime'), 'theology', 'research'] },
+    { domain: 'Values', tags: [knowledgeDomainTag('anthropology'), 'research'] },
+  ])
+  const catalog = facets.filter(facet => facet.type === 'catalog')
+  assert.equal(catalog.length, 13)
+  assert.deepEqual(catalog.map(facet => facet.value), knowledgeDomains.map(domain => domain.id))
+  assert.equal(catalog.find(facet => facet.value === 'sublime')?.count, 1)
+  assert.equal(catalog.find(facet => facet.value === 'theology-spirituality')?.count, 1)
+  assert.equal(catalog.find(facet => facet.value === 'lifestyle-values')?.count, 1)
+  assert.equal(catalog.find(facet => facet.value === 'creativity-art')?.count, 0)
+  assert.equal(facets.find(facet => facet.type === 'tag' && facet.value === 'research')?.count, 2)
+  assert.deepEqual(parseKnowledgeDomainIds(['sublime', 'sublime', 'anthropology']), ['sublime', 'anthropology'])
+  assert.equal(parseKnowledgeDomainIds(['unknown']), null)
 })
 
 test('derives owner-private backlinks and search from real notes through rename, archive, restore and deletion', async () => {

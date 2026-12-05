@@ -1,5 +1,6 @@
 import { captureFacets, emptyNote, folderPath, isUuid, itemKinds, itemStates, parseNote, relations, type Edge, type ItemCard } from '@/lib/cognitive'
 import { cardColumns, cognitiveAccess, cognitiveError, cognitiveReply, databaseError, edgeColumns, noteColumns } from '@/lib/cognitive-server'
+import { knowledgeDomain, knowledgeDomainNames, knowledgeDomainTag, parseKnowledgeDomainIds } from '@/lib/knowledge-domains'
 import { jsonBody } from '@/lib/supabase-server'
 
 const pageSize = 40
@@ -94,10 +95,12 @@ export async function GET(request: Request) {
   const folder = query.get('folder')
   const tag = query.get('tag')?.trim()
   const domain = query.get('domain')?.trim()
+  const catalogId = query.get('catalog')
+  const catalogDomain = catalogId === null ? undefined : knowledgeDomain(catalogId)
   const offset = Number(query.get('offset') ?? '0')
   if (!Number.isInteger(offset) || offset < 0 || offset > 10_000 || search.length > 180 || (tag && tag.length > 48) || (domain && domain.length > 80)
     || (folder && !isUuid(folder)) || (kind && !itemKinds.some(value => value === kind))
-    || (state && !itemStates.some(value => value === state))) return cognitiveError('Invalid search filters.', 400)
+    || (state && !itemStates.some(value => value === state)) || (catalogId !== null && !catalogDomain)) return cognitiveError('Invalid search filters.', 400)
 
   const list = db.from('cognitive_items').select(cardColumns)
     .eq('owner_id', owner).eq('workspace_id', workspace)
@@ -105,6 +108,13 @@ export async function GET(request: Request) {
   else list.neq('state', 'archived')
   if (kind) list.eq('kind', kind)
   if (folder) list.eq('folder_id', folder)
+  if (catalogDomain) {
+    // Compose the filter from the curated catalog. Both clauses stay within the owner-scoped query.
+    const names = knowledgeDomainNames(catalogDomain)
+    const nameList = names.map(name => JSON.stringify(name)).join(',')
+    const tags = [knowledgeDomainTag(catalogDomain.id), ...names].map(name => JSON.stringify(name)).join(',')
+    list.or(`domain.in.(${nameList}),tags.ov.{${tags}}`)
+  }
   if (domain) list.eq('domain', domain)
   if (tag) list.filter('tags', 'cs', `{"${tag.replace(/["\\]/g, '\\$&')}"}`)
   if (search) list.textSearch('search_vector', search, { type: 'websearch', config: 'simple' })
@@ -166,10 +176,15 @@ export async function POST(request: Request) {
   }
 
   if (body.action !== 'create' && body.action !== 'capture') return cognitiveError('Invalid workspace action.', 400)
-  const input = body.action === 'capture' && typeof body.body === 'string'
-    ? emptyNote(body.body.split(/\r?\n/, 1)[0].replace(/[\[\]#|]/g, ' ').trim().slice(0, 130)
+  let input = body.note
+  if (body.action === 'capture') {
+    const domains = body.domainTags === undefined ? [] : parseKnowledgeDomainIds(body.domainTags)
+    if (!domains || typeof body.body !== 'string') return cognitiveError('Enter valid note contents and knowledge domains.', 400)
+    const note = emptyNote(body.body.split(/\r?\n/, 1)[0].replace(/[\[\]#|]/g, ' ').trim().slice(0, 130)
       + ' · ' + crypto.randomUUID().slice(0, 6), body.body, 'note', 'inbox')
-    : body.note
+    note.tags = domains.map(knowledgeDomainTag)
+    input = note
+  }
   const note = parseNote(input)
   if (!note || (body.action === 'capture' && !note.body.trim())) return cognitiveError('Enter a title and valid note contents.', 400)
   const result = await db.from('cognitive_items').insert({ ...note, workspace_id: workspace }).select(noteColumns).single()

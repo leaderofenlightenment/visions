@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom'
 import { coreFields, domains, fields, fieldsById, movements } from '../lib/examination'
 import { captureFacets, emptyNote, type Edge, type Note } from '../lib/cognitive'
 import { buildIntelligenceGraph } from '../components/intelligence-graph'
+import { knowledgeDomains } from '../lib/knowledge-domains'
 import { courseMaterials, learnerCourseMaterials } from '../lib/course'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://nexus.test' })
@@ -86,6 +87,8 @@ test('projects only active captures and their saved relationships around the thr
   assert.equal(graph.nodes.find(node => node.id === 'extension:Mind')?.count, 1)
   assert.deepEqual(graph.nodes.filter(node => node.kind === 'capture').map(node => node.capture?.id), ['note', 'journal'])
   assert.ok(graph.edges.some(link => link.from === 'tag:theology' && link.to === 'capture:note' && link.kind === 'membership'))
+  assert.ok(graph.edges.some(link => link.from === 'catalog:theology-spirituality' && link.to === 'capture:note' && link.kind === 'membership'))
+  assert.ok(graph.edges.some(link => link.from === 'catalog:philosophy' && link.to === 'capture:note' && link.kind === 'membership'))
   assert.deepEqual(graph.edges.filter(link => link.kind === 'authored'), [{ from: 'capture:note', to: 'capture:journal', kind: 'authored' }])
 })
 
@@ -94,7 +97,7 @@ test('keeps the centered core and opens the first unanswered short-path question
   render(<Nexus/>)
   const network = within(screen.getByRole('region', { name: 'VISIONS neural network' }))
   assert.deepEqual(network.getAllByRole('button').map(button => button.getAttribute('aria-label')),
-    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension'])
+    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name)])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
     ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Course'])
   await screen.findByText('Protect the morning for writing.')
@@ -268,7 +271,7 @@ test('creates a private Second Brain workspace and autosaves freeform Markdown',
   assert.ok(screen.getByRole('heading', { name: 'Draft' }))
 })
 
-test('keeps one network mounted through Notes, a saved tag, and Settings', async () => {
+test('saves multiple note domains and opens their library filters in the same network', async () => {
   const noteId = '23456789-1234-1234-1234-123456789011'
   let note: Note = { ...emptyNote('Attention journal', 'An evening reflection.', 'journal'), id: noteId,
     revision: 1, updated_at: '2026-12-05T00:00:00.000Z', created_at: '2026-12-05T00:00:00.000Z', domain: 'Philosophy', tags: ['attention'] }
@@ -293,10 +296,19 @@ test('keeps one network mounted through Notes, a saved tag, and Settings', async
   const notes = await screen.findByRole('region', { name: 'Notes' })
   const editor = await within(notes).findByRole('textbox', { name: 'Note title' })
   fireEvent.change(editor, { target: { value: 'Revised attention journal' } })
+  fireEvent.click(within(notes).getByText('Tag knowledge domains'))
+  fireEvent.click(within(notes).getByRole('checkbox', { name: 'The Sublime' }))
+  fireEvent.click(within(notes).getByRole('checkbox', { name: 'Creativity & Art' }))
   fireEvent.click(within(notes).getByRole('button', { name: 'Save now' }))
   await within(network).findByRole('button', { name: 'Revised attention journal' })
-  fireEvent.click(within(network).getByRole('button', { name: '#attention' }))
+  assert.deepEqual(note.tags, ['attention', 'domain:sublime', 'domain:creativity-art'])
+  fireEvent.click(within(network).getByRole('button', { name: 'The Sublime' }))
   const library = await screen.findByRole('region', { name: 'Knowledge Domains' })
+  await waitFor(() => assert.equal(within(library).getByRole('button', { name: 'The Sublime 1' }).getAttribute('aria-pressed'), 'true'))
+  await waitFor(() => assert.ok(calls.includes('/api/cognitive?catalog=sublime')))
+  fireEvent.click(within(network).getByRole('button', { name: 'Creativity & Art' }))
+  await waitFor(() => assert.ok(calls.includes('/api/cognitive?catalog=creativity-art')))
+  fireEvent.click(within(network).getByRole('button', { name: '#attention' }))
   await waitFor(() => assert.equal(within(library).getByRole('button', { name: '#attention 1' }).getAttribute('aria-pressed'), 'true'))
   await waitFor(() => assert.ok(calls.includes('/api/cognitive?tag=attention')))
   assert.equal(screen.getByRole('region', { name: 'VISIONS neural network' }), network)
@@ -306,7 +318,7 @@ test('keeps one network mounted through Notes, a saved tag, and Settings', async
   assert.equal(screen.getByRole('region', { name: 'VISIONS neural network' }), network)
 })
 
-test('quick capture writes to the real inbox operation', async () => {
+test('quick capture sends the selected domains to the inbox operation', async () => {
   let captured: unknown
   mockFetch(async (path, init) => {
     if (path === '/api/cognitive') {
@@ -318,9 +330,11 @@ test('quick capture writes to the real inbox operation', async () => {
   render(<Nexus/>)
   fireEvent.click(screen.getByRole('button', { name: 'Capture' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to keep?' }), { target: { value: 'Bring a book to the meeting.' } })
+  fireEvent.click(screen.getByText('Tag knowledge domains'))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Philosophy' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save to Inbox' }))
   await screen.findByText('Saved to your Inbox.')
-  assert.deepEqual(captured, { action: 'capture', body: 'Bring a book to the meeting.' })
+  assert.deepEqual(captured, { action: 'capture', body: 'Bring a book to the meeting.', domainTags: ['philosophy'] })
 })
 
 

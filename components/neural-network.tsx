@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { knowledgeDomains } from '@/lib/knowledge-domains'
 import { buildNeuralScene, drawIntelligenceLinks, drawNeuralScene } from './neural-scene'
 import type { IntelligenceGraph, IntelligenceNode } from './intelligence-graph'
+
+const spectrum = `linear-gradient(90deg, ${knowledgeDomains.slice(1).reverse().map(domain => domain.color).join(', ')})`
 
 export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
   graph: IntelligenceGraph
@@ -104,14 +107,15 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       {graph.nodes.map(node => {
         const style = {
           '--node-color': node.color,
-          '--node-x': `${50 + node.x * 44.5}%`,
-          '--node-y': `${50 + node.y * 44.1}%`,
+          '--node-x': `${50 + node.x * 30.2}%`,
+          '--node-y': `${50 + node.y * 35.7}%`,
         } as CSSProperties
         return <button key={node.id} ref={element => {
           if (element) buttons.current.set(node.id, element)
           else buttons.current.delete(node.id)
         }} className={`intelligence-node node-${node.kind}${selected === node.id ? ' is-selected' : ''}`}
         style={style} type="button"
+        data-domain-label={node.facet?.type === 'catalog' ? Math.abs(node.x) < .09 ? 'above' : node.x < 0 ? 'left' : 'right' : undefined}
         aria-label={node.kind === 'extension' ? `${node.label} extension` : node.label}
         aria-description={node.kind === 'extension' ? `${node.count} of 7 core fields answered` : undefined}
         onFocus={() => setHovered(node.id)} onBlur={() => setHovered(undefined)}
@@ -123,5 +127,6 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       })}
       {annotation && <span className="network-tooltip" aria-hidden="true">{annotation}</span>}
     </div>
+    <div className="network-spectrum" aria-hidden="true" style={{ background: spectrum }}/>
   </section>
 }

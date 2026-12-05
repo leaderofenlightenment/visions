@@ -31,7 +31,7 @@
 .knowledge-row svg { grid-area: 1 / 2 / 3; align-self: center; }
 .knowledge-row small { color: #b9a6cd; font: .65rem var(--mono); }
 .knowledge-row:hover, .knowledge-row.selected { border-color: #8a62a7; background: #292039; }
-.knowledge-editor { display: grid; grid-template-rows: auto auto minmax(220px, 1fr) auto; min-height: 310px; }
+.knowledge-editor { display: grid; grid-template-rows: auto auto auto minmax(220px, 1fr) auto; min-height: 310px; }
 .knowledge-editor-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px; border-bottom: 1px solid #34233f; }
 .knowledge-editor-bar > div, .knowledge-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .knowledge-editor-bar [aria-pressed=true] { border-color: #b677d9; background: #35204b; }
@@ -39,6 +39,20 @@
   display: block; width: calc(100% - 24px); margin: 14px 12px 6px; color: #f6e7ff; border: 0;
   font: 600 clamp(1.5rem, 2.9vw, 2.55rem)/1.17 var(--display); background: transparent;
 }
+.knowledge-editor-tags { min-width: 0; margin: 2px 12px 10px; }
+.domain-tags { min-width: 0; padding: 6px 8px; border: 1px solid #463554; border-radius: 7px; background: #100c1c; }
+.domain-tags summary { color: #e5cffa; cursor: pointer; font-size: .77rem; }
+.domain-tag-total { margin-inline-start: 8px; color: #b9a4cf; font: .66rem var(--mono); }
+.domain-tag-options {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 3px 9px;
+  border: 0; padding: 7px 0 0; margin: 0; min-inline-size: 0;
+}
+.domain-tag-options label { display: grid; align-items: center; grid-template-columns: 15px minmax(0, 1fr); gap: 5px; font-size: .72rem; line-height: 1.25; min-height: 28px; cursor: pointer; }
+.domain-tag-options input[type=checkbox] { width: 13px; height: 13px; margin: 0; }
+.current-domain-tags { margin: 5px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
+.current-domain-tags li { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; color: #f1e7fa; font-size: .69rem; border: 1px solid #43334f; border-radius: 99px; }
+.current-domain-tags i { width: 6px; height: 6px; border-radius: 50%; }
+.domain-tags:has(details[open]) .current-domain-tags { display: none; }
 .knowledge-dock .knowledge-body {
   width: calc(100% - 24px); margin: 0 12px 12px; min-height: 230px; padding: 10px;
   font: .87rem/1.62 var(--mono); resize: vertical; tab-size: 2;

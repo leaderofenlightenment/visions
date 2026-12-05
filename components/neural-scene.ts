@@ -1,4 +1,4 @@
-import type { IntelligenceGraph } from './intelligence-graph'
+import type { GraphPoint, IntelligenceGraph } from './intelligence-graph'
 
 type Vector = { x: number; y: number; z: number }
 type Point = Vector & { hue: number; size: number; junction: boolean }
@@ -158,15 +158,45 @@ export function drawIntelligenceLinks(
 ) {
   const turnY = Math.sin(time * .25) * .12 + pointerX * .24
   const turnX = Math.sin(time * .21) * .09 + pointerY * .17
-  const points = new Map(graph.nodes.map(node => {
-    const z = node.z * Math.cos(turnY) - node.x * Math.sin(turnY)
+  const radius = Math.min(width * .302, height * .357)
+  const sinX = Math.sin(turnX)
+  const cosX = Math.cos(turnX)
+  const sinY = Math.sin(turnY)
+  const cosY = Math.cos(turnY)
+  function project(point: GraphPoint) {
+    const z = point.z * cosY - point.x * sinY
     const scale = 4.8 / (4.8 - z)
-    return [node.id, {
-      x: width / 2 + (node.x * Math.cos(turnY) + node.z * Math.sin(turnY)) * width * .445 * scale,
-      y: height / 2 + (node.y * Math.cos(turnX) - z * Math.sin(turnX)) * height * .441 * scale,
-      color: node.color, scale,
-    }] as const
-  }))
+    return {
+      x: width / 2 + (point.x * cosY + point.z * sinY) * radius * scale,
+      y: height / 2 + (point.y * cosX - z * sinX) * radius * scale,
+    }
+  }
+  const points = new Map(graph.nodes.map(node => [node.id, { ...project(node), color: node.color }] as const))
+  const spectrum = graph.nodes.filter(node => node.facet?.type === 'catalog')
+
+  // The spectrum is the backdrop for the taxonomy. Saved-note connections are drawn separately below.
+  for (const [index, node] of spectrum.entries()) {
+    const next = spectrum[(index + 1) % spectrum.length]
+    const from = points.get(node.id)!
+    const to = points.get(next.id)!
+    const gradient = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
+    gradient.addColorStop(0, node.color)
+    gradient.addColorStop(1, next.color)
+    ctx.strokeStyle = gradient
+    ctx.shadowColor = node.color
+    ctx.shadowBlur = 15
+    ctx.lineWidth = 2.35
+    ctx.globalAlpha = .88
+    ctx.beginPath()
+    ctx.moveTo(from.x, from.y)
+    const angle = Math.atan2(node.y, node.x)
+    for (let step = 1; step <= 12; step++) {
+      const phase = angle + step / 12 / spectrum.length * turn
+      const projected = project({ x: Math.cos(phase), y: Math.sin(phase), z: 0 })
+      ctx.lineTo(projected.x, projected.y)
+    }
+    ctx.stroke()
+  }
 
   for (const edge of graph.edges) {
     const from = points.get(edge.from)!
@@ -180,7 +210,7 @@ export function drawIntelligenceLinks(
     const dx = to.x - from.x
     const dy = to.y - from.y
     ctx.strokeStyle = gradient
-    ctx.globalAlpha = strong ? .83 : edge.kind === 'authored' ? .75 : .29
+    ctx.globalAlpha = strong ? .83 : edge.kind === 'authored' ? .75 : edge.from === 'core' ? .15 : .39
     ctx.lineWidth = strong ? 1.85 : edge.kind === 'authored' ? 1.2 : .85
     ctx.shadowColor = to.color
     ctx.shadowBlur = strong ? 13 : 0

@@ -1,3 +1,5 @@
+import { captureDomains, knowledgeDomain, knowledgeDomainNames, knowledgeDomains, readKnowledgeDomainTag } from './knowledge-domains'
+
 export const itemKinds = ['note', 'idea', 'resource', 'journal'] as const
 export const itemStates = ['active', 'inbox', 'archived'] as const
 export const relations = [
@@ -5,20 +7,6 @@ export const relations = [
   'EXPLAINS', 'APPLIED_THROUGH', 'ALIGNS_WITH', 'CONTRIBUTES_TO', 'ASSOCIATED_WITH', 'DEPENDS_ON',
   'PRECEDES', 'GENERATED_BY', 'MENTIONS',
 ] as const
-
-export const knowledgeDomains = {
-  'Sublime & Theology': '#b285f9',
-  Philosophy: '#7389f5',
-  Psychology: '#f1a5df',
-  'Self-Mastery': '#fbbc86',
-  Relationships: '#ed7c9d',
-  'Systems Thinking': '#70c4fb',
-  'Technology & AI': '#79dfdf',
-  'Health & Vitality': '#97e8b4',
-  'Lifestyle Design': '#dccb86',
-  Values: '#fec1a7',
-  'Business & Creative Income': '#c4a0fe',
-}
 
 export const noteLimit = 100_000
 export const fileLimit = 3_500_000
@@ -44,7 +32,7 @@ export type NoteInput = {
 export type Note = NoteInput & { id: string; revision: number; created_at: string; updated_at: string }
 export type ItemCard = Pick<Note, 'id' | 'title' | 'kind' | 'state' | 'tags' | 'domain' | 'pinned' | 'folder_id' | 'updated_at'>
 export type Folder = { id: string; path: string }
-export type KnowledgeFacet = { type: 'domain' | 'tag'; value: string; count: number }
+export type KnowledgeFacet = { type: 'catalog' | 'domain' | 'tag'; value: string; count: number }
 export type FileEntry = { id: string; filename: string; mime_type: string; bytes: number }
 export type Edge = {
   id: string | null; source_id: string; target_id: string; relation: string; origin: 'wiki' | 'user'
@@ -119,17 +107,33 @@ export function facetKey(type: KnowledgeFacet['type'], value: string) {
   return `${type}:${value}`
 }
 
+export function facetLabel(facet: KnowledgeFacet) {
+  if (facet.type === 'catalog') return knowledgeDomain(facet.value)?.name ?? facet.value
+  return facet.type === 'tag' ? `#${facet.value}` : facet.value
+}
+
+export function captureCategories(capture: Pick<ItemCard, 'domain' | 'tags'>): Omit<KnowledgeFacet, 'count'>[] {
+  const catalogMatches = captureDomains(capture.domain, capture.tags)
+  const categories: Omit<KnowledgeFacet, 'count'>[] = catalogMatches.map(domain => ({ type: 'catalog', value: domain.id }))
+  if (capture.domain && !catalogMatches.some(domain => knowledgeDomainNames(domain).includes(capture.domain))) {
+    categories.push({ type: 'domain', value: capture.domain })
+  }
+  for (const value of new Set(capture.tags)) {
+    if (!readKnowledgeDomainTag(value)) categories.push({ type: 'tag', value })
+  }
+  return categories
+}
+
 export function captureFacets(captures: Pick<ItemCard, 'domain' | 'tags'>[]): KnowledgeFacet[] {
-  const counts = new Map<string, KnowledgeFacet>()
-  function count(type: KnowledgeFacet['type'], value: string) {
-    const key = facetKey(type, value)
-    const current = counts.get(key)
-    if (current) current.count++
-    else counts.set(key, { type, value, count: 1 })
-  }
+  const catalogFacets = new Map<string, KnowledgeFacet>(knowledgeDomains.map(domain => [facetKey('catalog', domain.id), { type: 'catalog', value: domain.id, count: 0 }]))
+  const customFacets = new Map<string, KnowledgeFacet>()
   for (const capture of captures) {
-    if (capture.domain) count('domain', capture.domain)
-    for (const tag of new Set(capture.tags)) count('tag', tag)
+    for (const { type, value } of captureCategories(capture)) {
+      const key = facetKey(type, value)
+      const current = catalogFacets.get(key) ?? customFacets.get(key)
+      if (current) current.count++
+      else customFacets.set(key, { type, value, count: 1 })
+    }
   }
-  return [...counts.values()].sort((a, b) => a.type.localeCompare(b.type) || a.value.localeCompare(b.value))
+  return [...catalogFacets.values(), ...[...customFacets.values()].sort((a, b) => a.type.localeCompare(b.type) || a.value.localeCompare(b.value))]
 }

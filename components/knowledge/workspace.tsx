@@ -2,10 +2,12 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
-import { emptyNote, facetKey, fileTypes, itemKinds, knowledgeDomains, markdownImport, noteLimit, parseNote, relations, textList, type Folder, type ItemCard, type Kind, type KnowledgeFacet, type Note, type NoteInput } from '@/lib/cognitive'
+import { emptyNote, facetKey, facetLabel, fileTypes, itemKinds, markdownImport, noteLimit, parseNote, relations, textList, type Folder, type ItemCard, type Kind, type KnowledgeFacet, type Note, type NoteInput } from '@/lib/cognitive'
+import { knowledgeDomain, knowledgeDomains, knowledgeDomainTag, readKnowledgeDomainTag, type KnowledgeDomainId } from '@/lib/knowledge-domains'
 import { facetColor } from '../intelligence-graph'
 import { Dialog } from '../dialog'
 import { downloadMarkdown, readWorkspace, workspaceChanged, WorkspaceError, writeWorkspace, type NoteDetail, type WorkspaceIndex } from './client'
+import { DomainTags } from './domain-tags'
 import { NotePreview } from './note-preview'
 
 const emptyIndex: WorkspaceIndex = { workspace: null, folders: [], items: [], more: false }
@@ -13,11 +15,14 @@ const kindNames = { note: 'Note', journal: 'Journal', resource: 'Document', idea
 const noop = () => {}
 
 function noteDraft(note: NoteInput) {
-  return { ...note, tagsInput: note.tags.join(', '), aliasesInput: note.aliases.join(', ') }
+  const domainTags = note.tags.flatMap(tag => readKnowledgeDomainTag(tag) ?? [])
+  return { ...note, domainTags, tagsInput: note.tags.filter(tag => !readKnowledgeDomainTag(tag)).join(', '), aliasesInput: note.aliases.join(', ') }
 }
 type Draft = ReturnType<typeof noteDraft>
 function asInput(note: Draft) {
-  return parseNote({ ...note, tags: textList(note.tagsInput), aliases: textList(note.aliasesInput) })
+  const originalTags = note.tags.filter(tag => !readKnowledgeDomainTag(tag))
+  const customTags = originalTags.join(', ') === note.tagsInput ? originalTags : textList(note.tagsInput)
+  return parseNote({ ...note, tags: [...new Set([...customTags, ...note.domainTags.map(knowledgeDomainTag)])], aliases: textList(note.aliasesInput) })
 }
 function message(error: unknown, fallback: string) { return error instanceof Error ? error.message : fallback }
 
@@ -45,6 +50,7 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
   const [facets, setFacets] = useState<KnowledgeFacet[]>([])
   const [facetError, setFacetError] = useState('')
   const [newKind, setNewKind] = useState<Kind>('note')
+  const [newDomainTags, setNewDomainTags] = useState<KnowledgeDomainId[]>([])
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
@@ -208,6 +214,8 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
   function createPrompt(mode: 'note' | 'folder' | 'delete' | 'duplicate') {
     setNewTitle(mode === 'duplicate' && draft ? draft.title.slice(0, 150) + ' copy' : '')
     setNewKind(kind || 'note')
+    const initialDomain = library && facet?.type === 'catalog' ? knowledgeDomain(facet.value) : undefined
+    setNewDomainTags(initialDomain ? [initialDomain.id] : [])
     setShowCreate(mode)
   }
 
@@ -226,13 +234,14 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
         setDetail(null)
         setDraft(null)
       } else {
-        const note = showCreate === 'duplicate' && draft
-          ? { ...asInput(draft), title: newTitle, aliases: [], state: 'active' }
-          : emptyNote(newTitle, '', newKind, captureState === 'inbox' ? 'inbox' : 'active')
-        if (showCreate !== 'duplicate') {
+        const copy = showCreate === 'duplicate' && draft ? asInput(draft) : null
+        if (showCreate === 'duplicate' && !copy) throw new Error('Check the note properties before duplicating it.')
+        const note = copy ? { ...copy, title: newTitle, aliases: [], state: 'active' } : emptyNote(newTitle, '', newKind, captureState === 'inbox' ? 'inbox' : 'active')
+        if (!copy) {
           if (folder && !library) note.folder_id = folder
           if (library && facet?.type === 'domain') note.domain = facet.value
           if (library && facet?.type === 'tag') note.tags = [facet.value]
+          note.tags.push(...newDomainTags.map(knowledgeDomainTag))
         }
         const result = await writeWorkspace<{ note: Note }>('', { action: 'create', note })
         await openNote(result.note.id)
@@ -383,7 +392,7 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
           const key = facetKey(category.type, category.value)
           return <button type="button" key={key} className="secondary-button" aria-pressed={activeFacet === key} onClick={() => onFacet(category)}>
             <i aria-hidden="true" style={{ background: facetColor(category) }}/>
-            {category.type === 'tag' && '#'}{category.value} <small>{category.count}</small>
+            {facetLabel(category)} <small>{category.count}</small>
           </button>
         })}
         {facetError && <p role="alert">{facetError} <button type="button" className="knowledge-inline" onClick={() => setRetry(value => value + 1)}>Try again</button></p>}
@@ -406,7 +415,7 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
               <button type="button" className="secondary-button" onClick={() => createPrompt('folder')}>New folder</button>
             </details>}
           </div>
-          {!index?.items.length && <p className="knowledge-status muted">No items in this view.</p>}
+          {!index?.items.length && <p className="knowledge-status muted">{library && facet ? `No captures in ${facetLabel(facet)}.` : 'No items in this view.'}</p>}
           {index?.items.map(item => <button type="button" key={item.id} className={'knowledge-row' + (detail?.note.id === item.id ? ' selected' : '')} onClick={() => void openNote(item.id)}>
             <span>{item.title}</span><small>{item.pinned ? 'Pinned · ' : ''}{kindNames[item.kind]}</small><ChevronRight size={13}/>
           </button>)}
@@ -428,6 +437,9 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
             </div>
             <input aria-label="Note title" className="knowledge-title" value={draft.title} maxLength={160} disabled={saving}
               onChange={event => edit('title', event.target.value)}/>
+            <div className="knowledge-editor-tags">
+              <DomainTags value={draft.domainTags} onChange={value => edit('domainTags', value)} disabled={saving}/>
+            </div>
             {preview ? <NotePreview markdown={draft.body} cards={[detail.note, ...detail.related]} names={detail.names} onOpen={id => void openNote(id)}/>
               : <textarea ref={editor} className="knowledge-body" aria-label="Markdown body" placeholder="Write in Markdown. Link another note with [[Note Name]]."
                 value={draft.body} maxLength={noteLimit} disabled={saving} onChange={event => edit('body', event.target.value)}/>}
@@ -444,10 +456,10 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
               <label>Folder<select value={draft.folder_id ?? ''} disabled={saving} onChange={event => edit('folder_id', event.target.value || null)}>
                 <option value="">No folder</option>{index?.folders.map(item => <option key={item.id} value={item.id}>{item.path}</option>)}
               </select></label>
-              <label>Tags<input value={draft.tagsInput} disabled={saving} onChange={event => edit('tagsInput', event.target.value)} placeholder="Comma-separated"/></label>
+              <label>Custom tags<input value={draft.tagsInput} disabled={saving} onChange={event => edit('tagsInput', event.target.value)} placeholder="Comma-separated"/></label>
               <label>Aliases<input value={draft.aliasesInput} disabled={saving} onChange={event => edit('aliasesInput', event.target.value)} placeholder="Comma-separated"/></label>
               <label>Domain<input list="knowledge-domains" value={draft.domain} maxLength={80} disabled={saving} onChange={event => edit('domain', event.target.value)}/></label>
-              <datalist id="knowledge-domains">{Object.keys(knowledgeDomains).map(name => <option value={name} key={name}/>)}</datalist>
+              <datalist id="knowledge-domains">{knowledgeDomains.map(domain => <option value={domain.name} key={domain.id}/>)}</datalist>
               <label className="knowledge-pin"><input type="checkbox" checked={draft.pinned} disabled={saving} onChange={event => edit('pinned', event.target.checked)}/> Pin note</label>
               {draft.kind === 'resource' && <>
                 {([['sourceUrl','Source URL'],['creator','Author or creator'],['locator','Page or section']] as const).map(([key, label]) => <label key={key}>{label}
@@ -529,6 +541,7 @@ export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFac
         {showCreate === 'note' && <label>Capture type<select value={newKind} onChange={event => setNewKind(event.target.value as Kind)}>
           {itemKinds.map(value => <option key={value} value={value}>{kindNames[value]}</option>)}
         </select></label>}
+        {showCreate === 'note' && <DomainTags value={newDomainTags} onChange={setNewDomainTags} disabled={busy}/>}
         {status && <p role="alert">{status}</p>}
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Working…' : showCreate === 'delete' ? 'Permanently delete' : 'Create'}</button>
       </form>

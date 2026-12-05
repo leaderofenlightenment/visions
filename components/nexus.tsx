@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains } from '@/lib/examination'
-import { facetKey, type KnowledgeFacet } from '@/lib/cognitive'
+import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { AccountAccess } from './account-access'
 import { BrandMark } from './brand'
 import { CourseLibrary } from './course-library'
@@ -266,9 +266,10 @@ export function Nexus() {
               {!example && <p role="status">Loading the test graph…</p>}
               {example && <>
                 <label className="nexus-test-filter">Example capture<select value={exampleSelection} onChange={event => setExampleSelection(event.target.value)}>
-                  <option value="">{exampleFacet ? exampleFacet.value : 'Choose a capture'}</option>
+                  <option value="">{exampleFacet ? facetLabel(exampleFacet) : 'Choose a capture'}</option>
                   <option value="core">VISIONS Core</option>
-                  {example.previewData.nodes.filter(node => !exampleFacet || node.domain === exampleFacet.value).map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
+                  {example.previewData.nodes.filter(node => !exampleFacet || captureCategories(node).some(category => category.type === exampleFacet.type && category.value === exampleFacet.value))
+                    .map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
                 </select></label>
                 {example.completedVisionsExample.notes[exampleSelection]?.map(note => <div key={note.label}><h3>{note.label}</h3><p>{note.text}</p></div>)}
               </>}

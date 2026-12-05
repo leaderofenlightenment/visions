@@ -5,6 +5,7 @@ Apply the `cognitive_workspace` migration if the existing Supabase project does 
 ## Write and connect
 
 - Create a note, journal entry, document, or idea in **Notes**. Use **Capture** or **Ctrl/Command + Shift + Enter** to send a note to Inbox. Open **Filters** in Notes to view Inbox, archived notes, folders, or specific capture types.
+- Open **Tag knowledge domains** in the editor, new note dialog, or Quick Capture. Select one or more domains to connect the saved capture to those nodes. Custom tags are available under note properties.
 - Write in Markdown and use **Preview** to check formatting, tables, checklists, code and math. The editor autosaves changes and records revisions. Select a previous version to restore it as a new revision.
 - Use folder paths such as `Research/Reading`, tags, domains, aliases and custom properties to organize notes. Library resources have separate source, creator and locator fields.
 - Type `[[Note Title]]` or use the note picker. Backlinks and outgoing links resolve within the current workspace. Renames reserve the prior titles for the same item and the preview displays the current title. The Markdown source keeps its original spelling for portability.
@@ -13,7 +14,7 @@ Apply the `cognitive_workspace` migration if the existing Supabase project does 
 
 ## Explore and export
 
-The **VISIONS Intelligence Network** stays open beside Notes and Knowledge Domains. Select the Core to open the framework or select Mind, Body, or Soul to open its extension. Outer branches group recent captures by their saved domains or tags. Select a group to filter the library or a capture to open its editor. The graph displays a bounded subset for readability. Use the library to browse the full collection. Reduced motion and lightweight rendering are available in Settings.
+The **VISIONS Intelligence Network** stays open beside Notes and Knowledge Domains. Select the Core to open the framework or select Mind, Body, or Soul to open its extension. The spectral ring shows all 13 knowledge domains. Select a domain to filter the library or a capture node to open its editor. The graph shows a bounded set of recent captures and the library browses the full collection. Reduced motion and lightweight rendering are available in Settings.
 
 Search in **Notes** matches words in titles and contents. **Knowledge Domains** shows saved domains and tags with capture counts. In **Account and settings**, open **Import & export** to import Markdown files or folders, including simple inline front-matter tags, or export workspace JSON. Download an individual note as Markdown and original files from its attachment list.
 

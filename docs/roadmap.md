@@ -25,3 +25,12 @@ See [deployment and verification](deployment.md) for cutover order and the hoste
 - [ ] Integrate life operating system records and the later reflection tools.
 
 See the [audit and implementation plan](cognitive-os-plan.md) and [workspace guide](second-brain.md).
+
+## Artifact Studio
+
+- [x] Add encrypted per-workspace provider connections and private multimedia drafts.
+- [x] Stage writing, art and music from shared inspiration and publish committed artifacts into the existing network.
+- [x] Save explicitly approved writing to the Eden Library.
+- [ ] Verify the hosted migration and real provider calls with staging credentials.
+
+See [Artifact Studio setup](artifact-studio.md).

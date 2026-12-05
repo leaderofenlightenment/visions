@@ -144,9 +144,9 @@ test('keeps the centered core and opens the first unanswered short-path question
   render(<Nexus/>)
   const network = within(screen.getByRole('region', { name: 'VISIONS neural network' }))
   assert.deepEqual(network.getAllByRole('button').filter(button => button.classList.contains('intelligence-node')).map(button => button.getAttribute('aria-label')),
-    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name)])
+    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name), 'Artifact Agent', 'Writing', 'Art', 'Music'])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
-    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Course'])
+    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Artifact Studio', 'Course'])
   await screen.findByText('Protect the morning for writing.')
   assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('value'), '1')
   assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('max'), '63')

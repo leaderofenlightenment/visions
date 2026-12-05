@@ -110,9 +110,9 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   position: relative; flex: 1 0 auto; min-height: 363px; overflow: hidden; display: grid; place-items: center;
   container-type: inline-size; touch-action: pan-y; cursor: grab;
   background:
-    radial-gradient(ellipse at 27% 30%, color-mix(in srgb, var(--theme-a) 9%, transparent), transparent 61%),
-    radial-gradient(ellipse at 74% 72%, color-mix(in srgb, var(--theme-c) 13%, transparent), transparent 60%),
-    radial-gradient(ellipse at 51% 46%, color-mix(in srgb, var(--theme-b) 17%, var(--background)), var(--background) 78%);
+    radial-gradient(ellipse at 27% 30%, color-mix(in srgb, var(--theme-a) 5%, transparent), transparent 61%),
+    radial-gradient(ellipse at 74% 72%, color-mix(in srgb, var(--theme-c) 7%, transparent), transparent 60%),
+    radial-gradient(ellipse at 51% 46%, color-mix(in srgb, var(--theme-b) 9%, #050508), #050508 78%);
 }
 .network-frame:active { cursor: grabbing; }
 .network-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -177,7 +177,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .network-controls > span { color: var(--muted); font: .63rem var(--mono); }
 .network-controls [role=group] { display: flex; gap: 4px; }
 .network-controls button { min-width: 26px; min-height: 25px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--inset); color: var(--text); font-size: .67rem; }
-.network-controls button:hover { border-color: var(--accent-border); }
+.network-controls button[aria-pressed="true"], .network-controls button:hover { border-color: var(--accent-border); }
 .network-frame .intelligence-node:is(:hover, :focus-visible, .is-selected) { z-index: 5; }
 .intelligence-node:is(:hover, :focus-visible, .is-selected) .node-dot { filter: brightness(1.24); outline: 1px solid #f6ebffbd; outline-offset: 4px; }
 .network-tooltip {

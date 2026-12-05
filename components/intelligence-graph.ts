@@ -1,14 +1,15 @@
 import { captureCategories, captureFacets, facetKey, facetLabel, type ItemCard, type KnowledgeFacet } from '@/lib/cognitive'
 import { answerCount, coreFields, domains, type Answers, type Domain } from '@/lib/examination'
 import { knowledgeDomain, type KnowledgeDomainId } from '@/lib/knowledge-domains'
+import { artifactAgentId, studioAgentKey, studioSkillNodes, type ArtifactCard, type CreativeSkill } from '@/lib/studio/types'
 import type { GraphData } from './knowledge/client'
 
 export type GraphPoint = { x: number; y: number; z: number }
 export type IntelligenceNode = GraphPoint & {
-  id: string; label: string; color: string; kind: 'core' | 'extension' | 'domain' | 'capture'
-  extension?: Domain; facet?: KnowledgeFacet; capture?: ItemCard; count?: number
+  id: string; label: string; color: string; kind: 'core' | 'extension' | 'domain' | 'capture' | 'agent' | 'skill' | 'artifact'
+  extension?: Domain; facet?: KnowledgeFacet; capture?: ItemCard; count?: number; skill?: CreativeSkill; artifact?: ArtifactCard
 }
-export type IntelligenceEdge = { from: string; to: string; kind: 'structure' | 'taxonomy' | 'membership' | 'authored' }
+export type IntelligenceEdge = { from: string; to: string; kind: 'structure' | 'taxonomy' | 'membership' | 'authored' | 'lineage' }
 export type IntelligenceGraph = { nodes: IntelligenceNode[]; edges: IntelligenceEdge[] }
 
 const extensionGeometry = {
@@ -114,6 +115,30 @@ export function buildIntelligenceGraph(data: GraphData, answers: Answers, lite: 
       edges.push({ from: `capture:${edge.source_id}`, to: `capture:${edge.target_id}`, kind: 'authored' })
     }
   }
+  const agent: IntelligenceNode = { id: artifactAgentId, label: 'Artifact Agent', kind: 'agent',
+    x: .34, y: -.40, z: .20, color: '#b788fa' }
+  nodes.push(agent)
+  edges.push({ from: 'core', to: agent.id, kind: 'structure' })
+  studioSkillNodes.forEach(({ skill, label, color }, index) => {
+    const id = studioAgentKey(skill)
+    const angle = -.12 - index * .95
+    nodes.push({ id, label, skill, kind: 'skill', color,
+      x: agent.x + Math.cos(angle) * .30, y: agent.y + Math.sin(angle) * .26, z: agent.z - .40 + index * .14 })
+    edges.push({ from: agent.id, to: id, kind: 'structure' })
+  })
+  const visible = new Map(nodes.map(node => [node.id, node]))
+  const artifacts = (data.artifacts ?? []).filter(item => item.status === 'committed').slice(0, lite ? 8 : 18)
+  for (const [index, artifact] of artifacts.entries()) {
+    const id = 'artifact:' + artifact.id
+    const inspiration = (data.lineage ?? []).filter(edge => edge.artifact_id === artifact.id && visible.has(edge.node_key))
+    const sources = inspiration.map(source => visible.get(source.node_key)!)
+    const anchor = sources[0] ?? agent
+    const angle = index * 2.399963 + .88
+    nodes.push({ id, label: artifact.title, artifact, kind: 'artifact', color: '#f3b8ef',
+      x: anchor.x + Math.cos(angle) * .24, y: anchor.y + Math.sin(angle) * .24, z: anchor.z - .16 })
+    edges.push({ from: agent.id, to: id, kind: 'lineage' })
+    for (const source of sources) edges.push({ from: source.id, to: id, kind: 'lineage' })
+  }
   return { nodes: spreadGraph(nodes, edges), edges }
 }
 
@@ -122,8 +147,9 @@ function spreadGraph(nodes: IntelligenceNode[], edges: IntelligenceEdge[]): Inte
   const positions = nodes.map(node => ({ ...node }))
   const velocities = nodes.map(() => ({ x: 0, y: 0, z: 0 }))
   const index = new Map(nodes.map((node, position) => [node.id, position]))
+  const isSmall = (node: IntelligenceNode) => node.kind === 'capture' || node.kind === 'artifact' || node.kind === 'skill'
   const links = edges.map(edge => ({ a: index.get(edge.from)!, b: index.get(edge.to)!,
-    distance: edge.kind === 'structure' ? .53 : edge.kind === 'taxonomy' ? .48 : edge.kind === 'authored' ? .34 : .24 }))
+    distance: edge.kind === 'structure' ? .53 : edge.kind === 'taxonomy' ? .48 : edge.kind === 'authored' || edge.kind === 'lineage' ? .34 : .24 }))
   for (let step = 0; step < 52; step++) {
     for (let a = 0; a < positions.length; a++) {
       for (let b = a + 1; b < positions.length; b++) {
@@ -131,7 +157,7 @@ function spreadGraph(nodes: IntelligenceNode[], edges: IntelligenceEdge[]): Inte
         const dy = positions[b].y - positions[a].y
         const dz = positions[b].z - positions[a].z
         const distance = Math.max(.035, Math.hypot(dx, dy, dz * .55))
-        const spacing = nodes[a].kind === 'capture' || nodes[b].kind === 'capture' ? .20 : .34
+        const spacing = isSmall(nodes[a]) || isSmall(nodes[b]) ? .23 : .36
         const force = Math.max(0, spacing - distance) * -.10 / distance - .00048 / (distance ** 2 + .045)
         velocities[a].x += dx * force; velocities[b].x -= dx * force
         velocities[a].y += dy * force; velocities[b].y -= dy * force
@@ -153,7 +179,7 @@ function spreadGraph(nodes: IntelligenceNode[], edges: IntelligenceEdge[]): Inte
       const position = positions[i]
       const anchor = nodes[i]
       const speed = velocities[i]
-      const weight = anchor.kind === 'capture' ? .024 : .095
+      const weight = anchor.kind === 'capture' || anchor.kind === 'artifact' ? .024 : .095
       speed.x = (speed.x + (anchor.x - position.x) * weight) * .67
       speed.y = (speed.y + (anchor.y - position.y) * weight) * .67
       speed.z = (speed.z + (anchor.z - position.z) * weight) * .67

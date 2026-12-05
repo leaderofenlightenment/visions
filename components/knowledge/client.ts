@@ -1,3 +1,4 @@
+import type { ArtifactCard } from '@/lib/studio/types'
 import type { Edge, FileEntry, Folder, ItemCard, Note } from '@/lib/cognitive'
 
 export type WorkspaceIndex = { workspace: string | null; items: ItemCard[]; folders: Folder[]; more: boolean }
@@ -10,7 +11,11 @@ export type NoteDetail = {
   files: FileEntry[]
   unresolved: string[]
 }
-export type GraphData = { nodes: ItemCard[]; edges: Edge[] }
+export type GraphData = {
+  nodes: ItemCard[]; edges: Edge[]
+  artifacts?: ArtifactCard[]
+  lineage?: { artifact_id: string; node_key: string }[]
+}
 export type GraphExample = { data: GraphData; notes: Readonly<Record<string, readonly { label: string; text: string }[]>> }
 export const workspaceChanged = 'visions-knowledge-changed'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
+import { BookOpen, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
@@ -13,6 +13,8 @@ import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, Fram
 import { NeuralNetwork } from './neural-network'
 import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
 import { useFramework } from './use-framework'
+import { ArtifactStudio } from './studio/workspace'
+import { artifactAgentId, studioAgentKey, type InspirationChoice } from '@/lib/studio/types'
 import { QuickCapture } from './knowledge/capture'
 import { KnowledgeWorkspace } from './knowledge/workspace'
 import { emptyGraph, useKnowledgeGraph } from './knowledge/use-graph'
@@ -30,6 +32,7 @@ const navigation = [
   { id: 'expansions', label: 'Expansions', icon: Layers },
   { id: 'notes', label: 'Notes', icon: NotebookPen },
   { id: 'knowledge-domains', label: 'Knowledge Domains', icon: LibraryBig },
+  { id: 'studio', label: 'Artifact Studio', icon: Sparkles },
   { id: 'course', label: 'Course', icon: BookOpen },
 ] as const
 
@@ -106,6 +109,8 @@ export function Nexus() {
   const [libraryFacet, setLibraryFacet] = useState<KnowledgeFacet>()
   const [requestedNote, setRequestedNote] = useState<{ id: string }>()
   const [selectedNote, setSelectedNote] = useState<string>()
+  const [pickSource, setPickSource] = useState<((source: InspirationChoice) => void) | undefined>()
+  const setNetworkPicker = useCallback((picker?: (source: InspirationChoice) => void) => setPickSource(() => picker), [])
   const [example, setExample] = useState<Awaited<ReturnType<NonNullable<typeof loadExample>>>>()
   const [exampleSelection, setExampleSelection] = useState('core')
   const [exampleFacet, setExampleFacet] = useState<KnowledgeFacet>()
@@ -124,7 +129,7 @@ export function Nexus() {
     : page === 'course' ? 'The Master Creator'
     : expansion?.expansion ?? navigation.find(item => item.id === page)?.label
   const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
-  const networkPage = page === 'dashboard' || Boolean(workspaceView) || testGraph
+  const networkPage = page === 'dashboard' || Boolean(workspaceView) || page === 'studio' || testGraph
   const savedGraph = useKnowledgeGraph(signedIn)
   const graphData = testGraph ? signedIn && example ? example.previewData : emptyGraph : savedGraph.data
   const graphAnswers = testGraph ? signedIn && example ? example.frameworkAnswers : noAnswers : store.answers
@@ -175,6 +180,10 @@ export function Nexus() {
   }
 
   function selectNode(node: IntelligenceNode) {
+    if (page === 'studio' && pickSource && (node.capture || node.facet?.type === 'catalog')) {
+      pickSource({ id: node.id, label: node.label })
+      return
+    }
     if (node.kind === 'core') { openFramework(); return }
     if (node.extension) { navigate('expansions/' + node.extension.toLowerCase()); return }
     if (testGraph) {
@@ -182,6 +191,9 @@ export function Nexus() {
       setExampleSelection(node.capture?.id ?? '')
       return
     }
+    if (node.artifact) { navigate('studio/' + node.artifact.id); return }
+    if (node.skill) { navigate('studio/' + node.skill); return }
+    if (node.kind === 'agent') { navigate('studio'); return }
     if (node.capture) {
       setRequestedNote({ id: node.capture.id })
       navigate('notes')
@@ -202,6 +214,8 @@ export function Nexus() {
   }
 
   const openAccount = () => navigate('account')
+  const studioSelection = expansionSlug === 'writing' || expansionSlug === 'art' || expansionSlug === 'music'
+    ? studioAgentKey(expansionSlug) : !expansionSlug || expansionSlug === 'providers' ? artifactAgentId : 'artifact:' + expansionSlug
   const editing = page === 'framework' || Boolean(expansion)
 
   return <div className={`app-shell simple-nexus ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
@@ -245,12 +259,12 @@ export function Nexus() {
         {page === 'expansions' && (expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
-      <div className={`nexus-network ${workspaceView ? 'has-workspace' : ''}`} hidden={!networkPage}>
+      <div className={`nexus-network ${workspaceView || page === 'studio' ? 'has-workspace' : ''}`} hidden={!networkPage}>
         {networkPage && <div className="nexus-network-stage">
           <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette}
             selected={testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
               : page === 'knowledge-domains' && libraryFacet ? facetKey(libraryFacet.type, libraryFacet.value)
-                : page === 'notes' && selectedNote ? `capture:${selectedNote}` : undefined}/>
+                : page === 'notes' && selectedNote ? `capture:${selectedNote}` : page === 'studio' ? studioSelection : undefined}/>
           {!testGraph && savedGraph.error && <p className="muted" role="status">{savedGraph.error}</p>}
         </div>}
         <div className="nexus-dock">
@@ -288,6 +302,9 @@ export function Nexus() {
             <AppearanceSettings theme={display.theme} colors={display.customColors}
               onChange={(theme, customColors) => updateDisplay({ ...display, theme, customColors })}/>
             <AccountAccess mode={store.mode}/>
+            {signedIn && <section className="panel workspace-surface settings-surface"><h2>Studio connections</h2>
+              <button type="button" className="secondary-button" onClick={() => navigate('studio/providers')}>Manage provider API keys</button>
+            </section>}
             <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
               <label className="settings-option"><span><strong>Reduce motion</strong><small>Pause the movement of the neural mesh.</small></span>
                 <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => updateDisplay({ ...display, reduced: event.target.checked })}/></label>
@@ -301,6 +318,12 @@ export function Nexus() {
             {store.mode === 'loading' ? <p role="status">Opening your workspace…</p>
               : <button className="primary-button" type="button" onClick={openAccount}>Sign in to VISIONS</button>}
           </section>}
+          {page === 'studio' && (signedIn
+            ? <ArtifactStudio route={expansionSlug} captures={graphData.nodes} onNavigate={navigate} onPick={setNetworkPicker}/>
+            : <section className="panel workspace-surface"><h2>Artifact Studio</h2>
+              {store.mode === 'loading' ? <p role="status">Opening your Studio…</p>
+                : <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your Studio</button>}
+            </section>)}
           {signedIn && <KnowledgeWorkspace view={workspaceView} requestedNote={requestedNote} facet={libraryFacet}
             onFacet={setLibraryFacet} onHighlight={setSelectedNote} onSignIn={openAccount}/>}
         </div>

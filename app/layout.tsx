@@ -8,6 +8,7 @@ import '@fontsource/cormorant-garamond/latin-600-italic.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import 'katex/dist/katex.min.css'
 import './globals.css'
+import './studio.css'
 import './knowledge/workspace.css'
 
 export const metadata: Metadata = {

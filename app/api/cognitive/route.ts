@@ -1,6 +1,7 @@
 import { captureFacets, emptyNote, folderPath, isUuid, itemKinds, itemStates, parseNote, relations, type Edge, type ItemCard } from '@/lib/cognitive'
 import { cardColumns, cognitiveAccess, cognitiveError, cognitiveReply, databaseError, edgeColumns, noteColumns } from '@/lib/cognitive-server'
 import { knowledgeDomain, knowledgeDomainNames, knowledgeDomainTag, parseKnowledgeDomainIds } from '@/lib/knowledge-domains'
+import { artifactCards } from '@/lib/studio/server'
 import { jsonBody } from '@/lib/supabase-server'
 
 const pageSize = 40
@@ -61,7 +62,18 @@ async function graph(access: Access, query: URLSearchParams) {
     if (found.error) return cognitiveError('Could not read the graph relationships.', 502)
     edges.push(...(found.data as Edge[]).filter(edge => visible.has(edge.target_id)))
   }
-  return cognitiveReply({ nodes: projected, edges: edges.slice(0, 400) })
+  const captureGraph = { nodes: projected, edges: edges.slice(0, 400) }
+  if (root || domain || relation) return cognitiveReply(captureGraph)
+
+  const artifacts = await db.from('cognitive_artifacts').select(artifactCards).eq('owner_id', owner)
+    .eq('workspace_id', workspace).eq('status', 'committed').order('updated_at', { ascending: false }).order('id').limit(18)
+  if (artifacts.error?.code === 'PGRST205' || artifacts.error?.code === '42P01') return cognitiveReply(captureGraph)
+  if (artifacts.error) return cognitiveError('Could not load network artifacts.', 502)
+  if (!artifacts.data.length) return cognitiveReply(captureGraph)
+  const lineage = await db.from('cognitive_artifact_sources').select('artifact_id,node_key')
+    .eq('owner_id', owner).eq('workspace_id', workspace).in('artifact_id', artifacts.data.map(item => item.id))
+  if (lineage.error) return cognitiveError('Could not load artifact inspiration links.', 502)
+  return cognitiveReply({ ...captureGraph, artifacts: artifacts.data, lineage: lineage.data })
 }
 
 export async function GET(request: Request) {

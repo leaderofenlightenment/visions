@@ -1,7 +1,7 @@
 import type { Palette } from '@/lib/appearance'
 import type { IntelligenceGraph } from './intelligence-graph'
 
-export type GraphCamera = { yaw: number; pitch: number; zoom: number }
+export type GraphCamera = { yaw: number; pitch: number; zoom: number; panX: number; panY: number }
 type ScreenPoint = { x: number; y: number; depth: number; color: string }
 export type LabelSize = { width: number; height: number; radius: number }
 type Placement = 'above' | 'below' | 'left' | 'right'
@@ -72,8 +72,8 @@ export function drawNeuralWeb(
     const depth = node.y * sinX + z * cosX
     const scale = 4.6 / (4.6 - depth)
     return [node.id, {
-      x: width / 2 + (node.x * cosY + node.z * sinY) * spreadX * scale,
-      y: height / 2 + (node.y * cosX - z * sinX) * spreadY * scale,
+      x: width * (.5 + camera.panX) + (node.x * cosY + node.z * sinY) * spreadX * scale,
+      y: height * (.5 + camera.panY) + (node.y * cosX - z * sinX) * spreadY * scale,
       depth, color: node.color,
     }]
   }))
@@ -90,6 +90,7 @@ export function drawNeuralWeb(
     ctx.fillRect(point.x - radius, point.y - radius, radius * 2, radius * 2)
   }
 
+  ctx.globalCompositeOperation = 'screen'
   for (const [index, edge] of graph.edges.entries()) {
     const from = points.get(edge.from)!
     const to = points.get(edge.to)!
@@ -97,16 +98,18 @@ export function drawNeuralWeb(
     const catalog = edge.kind === 'taxonomy' || edge.kind === 'structure'
     const tones = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
     tones.addColorStop(0, from.color)
-    const tint = palette.spectrum[index % palette.spectrum.length]
+    const branchTints = palette.theme === 'aurora' ? ['#38bdf8', '#8b5cf6', '#f04cb5'] : palette.spectrum
+    const tint = branchTints[index % branchTints.length]
     if (catalog) tones.addColorStop(.55, tint)
     tones.addColorStop(1, to.color)
     const dx = to.x - from.x
     const dy = to.y - from.y
     const depth = (from.depth + to.depth) / 2
-    const alpha = highlighted ? .96 : selected ? .17 : catalog ? .61 : .76
-    const bend = (index % 2 === 0 ? 1 : -1) * (.075 + (index % 5) * .024)
+    const lineage = edge.kind === 'lineage'
+    const alpha = highlighted ? .93 : selected ? .15 : lineage ? .74 : catalog ? .50 : .58
+    const bend = Math.sin(index * 2.399963 + 1) * .27
     const flex = Math.sin(time * .64 + index * .77) * .032
-    const strandCount = lite ? 1 : catalog || highlighted ? 5 : 2
+    const strandCount = lite ? 1 : catalog || highlighted ? 3 : 1
 
     ctx.strokeStyle = tones
     ctx.shadowColor = to.color
@@ -115,13 +118,14 @@ export function drawNeuralWeb(
       const curve = bend + flex + offset
       const x1 = from.x + dx * .28 - dy * curve
       const y1 = from.y + dy * .28 + dx * curve
-      const x2 = from.x + dx * .72 - dy * (curve + .06)
-      const y2 = from.y + dy * .72 + dx * (curve + .06)
+      const returnCurve = bend * .55 + flex - offset * .45
+      const x2 = from.x + dx * .74 - dy * returnCurve
+      const y2 = from.y + dy * .74 + dx * returnCurve
       const filament = strandCount > 1 && strand !== Math.floor(strandCount / 2)
       const light = Math.max(.29, alpha + depth * .10)
       ctx.globalAlpha = filament ? light * (selected && !highlighted ? .18 : .28) : alpha
-      ctx.lineWidth = filament ? .57 : highlighted ? 1.75 : catalog ? 1.04 : 1.18
-      ctx.shadowBlur = filament ? 0 : highlighted ? 13 : 6
+      ctx.lineWidth = filament ? .45 : highlighted ? 1.6 : lineage ? 1.13 : .88
+      ctx.shadowBlur = filament ? 0 : highlighted ? 11 : lineage ? 8 : 4
       ctx.beginPath()
       ctx.moveTo(from.x, from.y)
       ctx.bezierCurveTo(x1, y1, x2, y2, to.x, to.y)
@@ -145,6 +149,7 @@ export function drawNeuralWeb(
     }
   }
 
+  ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
   ctx.shadowBlur = 0
   return points

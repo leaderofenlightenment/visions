@@ -1,3 +1,5 @@
+import type { IntelligenceGraph } from './intelligence-graph'
+
 type Vector = { x: number; y: number; z: number }
 type Point = Vector & { hue: number; size: number; junction: boolean }
 type Projected = Point & { scale: number }
@@ -148,4 +150,48 @@ export function drawNeuralScene(
       ctx.stroke()
     }
   }
+}
+
+export function drawIntelligenceLinks(
+  ctx: CanvasRenderingContext2D, graph: IntelligenceGraph, width: number, height: number,
+  time: number, pointerX: number, pointerY: number, selected?: string,
+) {
+  const turnY = Math.sin(time * .25) * .12 + pointerX * .24
+  const turnX = Math.sin(time * .21) * .09 + pointerY * .17
+  const points = new Map(graph.nodes.map(node => {
+    const z = node.z * Math.cos(turnY) - node.x * Math.sin(turnY)
+    const scale = 4.8 / (4.8 - z)
+    return [node.id, {
+      x: width / 2 + (node.x * Math.cos(turnY) + node.z * Math.sin(turnY)) * width * .445 * scale,
+      y: height / 2 + (node.y * Math.cos(turnX) - z * Math.sin(turnX)) * height * .441 * scale,
+      color: node.color, scale,
+    }] as const
+  }))
+
+  for (const edge of graph.edges) {
+    const from = points.get(edge.from)!
+    const to = points.get(edge.to)!
+    const highlighted = selected === edge.from || selected === edge.to
+    const gradient = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
+    gradient.addColorStop(0, from.color)
+    gradient.addColorStop(1, to.color)
+    const strong = edge.kind === 'structure' || highlighted
+    const bend = edge.kind === 'authored' ? .17 : .10
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    ctx.strokeStyle = gradient
+    ctx.globalAlpha = strong ? .83 : edge.kind === 'authored' ? .75 : .29
+    ctx.lineWidth = strong ? 1.85 : edge.kind === 'authored' ? 1.2 : .85
+    ctx.shadowColor = to.color
+    ctx.shadowBlur = strong ? 13 : 0
+    ctx.beginPath()
+    ctx.moveTo(from.x, from.y)
+    ctx.bezierCurveTo(from.x + dx * .33 - dy * bend, from.y + dy * .33 + dx * bend,
+      from.x + dx * .67 - dy * bend, from.y + dy * .67 + dx * bend, to.x, to.y)
+    ctx.stroke()
+  }
+
+  ctx.globalAlpha = 1
+  ctx.shadowBlur = 0
+  return points
 }

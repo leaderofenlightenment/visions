@@ -1,9 +1,5 @@
-import type { Metadata } from 'next'
-import { KnowledgeWorkspace } from '@/components/knowledge/workspace'
-import 'katex/dist/katex.min.css'
-
-export const metadata: Metadata = { title: 'Second Brain | VISIONS Reality Codex' }
+import { redirect } from 'next/navigation'
 
 export default function Knowledge() {
-  return <KnowledgeWorkspace/>
+  redirect('/#notes')
 }

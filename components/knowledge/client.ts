@@ -11,6 +11,8 @@ export type NoteDetail = {
   unresolved: string[]
 }
 export type GraphData = { nodes: ItemCard[]; edges: Edge[] }
+export type GraphExample = { data: GraphData; notes: Readonly<Record<string, readonly { label: string; text: string }[]>> }
+export const workspaceChanged = 'visions-knowledge-changed'
 
 export class WorkspaceError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
@@ -23,8 +25,10 @@ export async function readWorkspace<T>(path: string, init?: RequestInit): Promis
   return body as T
 }
 
-export function writeWorkspace<T>(path: string, value: unknown, method = 'POST') {
-  return readWorkspace<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+export async function writeWorkspace<T>(path: string, value: unknown, method = 'POST') {
+  const result = await readWorkspace<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+  window.dispatchEvent(new Event(workspaceChanged))
+  return result
 }
 
 export function downloadMarkdown(title: string, markdown: string) {

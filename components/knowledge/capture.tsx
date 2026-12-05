@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { Dialog } from '../dialog'
 import { WorkspaceError, writeWorkspace } from './client'
 
-export function QuickCapture({ onCaptured }: { onCaptured?: () => void }) {
+export function QuickCapture() {
   const [open, setOpen] = useState(false)
   const [body, setBody] = useState('')
   const [status, setStatus] = useState('')
@@ -34,7 +33,6 @@ export function QuickCapture({ onCaptured }: { onCaptured?: () => void }) {
       setBody('')
       setNeedsAccess(false)
       setStatus('Saved to your Inbox.')
-      onCaptured?.()
     } catch (error) {
       setNeedsAccess(error instanceof WorkspaceError && [401, 409].includes(error.status))
       setStatus(error instanceof Error ? error.message : 'Could not capture the note.')
@@ -51,7 +49,7 @@ export function QuickCapture({ onCaptured }: { onCaptured?: () => void }) {
         <textarea id="capture-body" data-dialog-focus rows={5} value={body} onChange={event => setBody(event.target.value)} maxLength={100_000} required/>
         <button type="submit" className="primary-button" disabled={busy || !body.trim()}>{busy ? 'Saving…' : 'Save to Inbox'}</button>
         {status && <p role={status === 'Saved to your Inbox.' ? 'status' : 'alert'}>{status}</p>}
-        {needsAccess && <Link href="/knowledge">Open your workspace</Link>}
+        {needsAccess && <a href="#notes" onClick={() => setOpen(false)}>Open Notes</a>}
       </form>
     </Dialog>}
   </>

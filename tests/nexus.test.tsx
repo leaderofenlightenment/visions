@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { after, afterEach, beforeEach, mock, test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import { coreFields, domains, fields, fieldsById, movements } from '../lib/examination'
+import { captureFacets, emptyNote, type Edge, type Note } from '../lib/cognitive'
+import { buildIntelligenceGraph } from '../components/intelligence-graph'
 import { courseMaterials, learnerCourseMaterials } from '../lib/course'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://nexus.test' })
@@ -75,13 +77,26 @@ test('the test graph covers each framework prompt and connects course reflection
   }
 })
 
+test('projects only active captures and their saved relationships around the three extensions', () => {
+  const note = { ...emptyNote('An idea'), id: 'note', revision: 1, updated_at: '', created_at: '', domain: 'Philosophy', tags: ['theology'] }
+  const journal: Note = { ...note, id: 'journal', title: 'A reflection', kind: 'journal' }
+  const archive: Note = { ...note, id: 'archive', state: 'archived' }
+  const edge: Edge = { id: null, source_id: 'note', target_id: 'journal', relation: 'LINKS_TO', origin: 'wiki', source_note: '', verification: '', created_at: '' }
+  const graph = buildIntelligenceGraph({ nodes: [note, journal, archive], edges: [edge, { ...edge, target_id: 'archive' }] }, { [vision]: 'Write.' }, false)
+  assert.equal(graph.nodes.find(node => node.id === 'extension:Mind')?.count, 1)
+  assert.deepEqual(graph.nodes.filter(node => node.kind === 'capture').map(node => node.capture?.id), ['note', 'journal'])
+  assert.ok(graph.edges.some(link => link.from === 'tag:theology' && link.to === 'capture:note' && link.kind === 'membership'))
+  assert.deepEqual(graph.edges.filter(link => link.kind === 'authored'), [{ from: 'capture:note', to: 'capture:journal', kind: 'authored' }])
+})
+
 test('keeps the centered core and opens the first unanswered short-path question', async () => {
   window.localStorage.setItem(deviceKey, JSON.stringify({ [vision]: 'Protect the morning for writing.' }))
   render(<Nexus/>)
   const network = within(screen.getByRole('region', { name: 'VISIONS neural network' }))
-  assert.equal(network.getAllByRole('button').length, 1)
+  assert.deepEqual(network.getAllByRole('button').map(button => button.getAttribute('aria-label')),
+    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension'])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
-    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Course', 'Second Brain'])
+    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Course'])
   await screen.findByText('Protect the morning for writing.')
   assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('value'), '1')
   assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('max'), '63')
@@ -251,6 +266,44 @@ test('creates a private Second Brain workspace and autosaves freeform Markdown',
   assert.deepEqual(writes, [1])
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
   assert.ok(screen.getByRole('heading', { name: 'Draft' }))
+})
+
+test('keeps one network mounted through Notes, a saved tag, and Settings', async () => {
+  const noteId = '23456789-1234-1234-1234-123456789011'
+  let note: Note = { ...emptyNote('Attention journal', 'An evening reflection.', 'journal'), id: noteId,
+    revision: 1, updated_at: '2026-12-05T00:00:00.000Z', created_at: '2026-12-05T00:00:00.000Z', domain: 'Philosophy', tags: ['attention'] }
+  const calls: string[] = []
+  mockFetch(async (path, init) => {
+    calls.push(path)
+    if (path === '/api/framework') return Response.json({ mode: 'account', revision: 1, answers: {} })
+    if (path === '/api/cognitive?view=graph') return Response.json({ nodes: [note], edges: [] })
+    if (path === '/api/cognitive?view=facets') return Response.json({ facets: captureFacets([note]) })
+    if (path.startsWith('/api/cognitive/item')) {
+      if (init?.method === 'POST') {
+        note = { ...note, ...JSON.parse(String(init.body)).note, revision: note.revision + 1 }
+        return Response.json({ note })
+      }
+      return Response.json({ note, edges: [], related: [], names: [], versions: [], files: [], unresolved: [] })
+    }
+    return Response.json({ workspace: 'workspace', items: [note], folders: [], more: false })
+  })
+  render(<Nexus/>)
+  const network = screen.getByRole('region', { name: 'VISIONS neural network' })
+  fireEvent.click(await within(network).findByRole('button', { name: 'Attention journal' }))
+  const notes = await screen.findByRole('region', { name: 'Notes' })
+  const editor = await within(notes).findByRole('textbox', { name: 'Note title' })
+  fireEvent.change(editor, { target: { value: 'Revised attention journal' } })
+  fireEvent.click(within(notes).getByRole('button', { name: 'Save now' }))
+  await within(network).findByRole('button', { name: 'Revised attention journal' })
+  fireEvent.click(within(network).getByRole('button', { name: '#attention' }))
+  const library = await screen.findByRole('region', { name: 'Knowledge Domains' })
+  await waitFor(() => assert.equal(within(library).getByRole('button', { name: '#attention 1' }).getAttribute('aria-pressed'), 'true'))
+  await waitFor(() => assert.ok(calls.includes('/api/cognitive?tag=attention')))
+  assert.equal(screen.getByRole('region', { name: 'VISIONS neural network' }), network)
+  assert.equal(screen.queryByLabelText('Import Markdown files'), null)
+  fireEvent.click(screen.getByRole('link', { name: 'Account and settings' }))
+  assert.ok(await screen.findByLabelText('Import Markdown files'))
+  assert.equal(screen.getByRole('region', { name: 'VISIONS neural network' }), network)
 })
 
 test('quick capture writes to the real inbox operation', async () => {

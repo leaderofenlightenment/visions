@@ -1,6 +1,6 @@
 # Architecture
 
-The Nexus uses Next.js App Router and a client-side framework workspace. A procedural Canvas 2D scene draws the neural network. Its centered native button opens the same framework as the examination action.
+The Nexus uses Next.js App Router and a client-side framework workspace. The Intelligence Network projects a layered scene onto one canvas. Native controls label the Core, the three extensions, knowledge domains, and saved captures. Selecting the central Core opens the framework.
 
 `lib/field-registry.json` defines the seven movements, three domains, framework fields, outcome markers, and expansion fields. It records each expansion's related framework fields and any read-only answer references. `lib/examination.ts` validates writes and provides the shared reading rules. The dashboard, framework, domain summaries, roadmap, and expansions use this registry and the same client state. Only the learner writes an answer. The roadmap uses the exact text the learner wrote, including the first line of each domain's outcome tasks for its next action.
 
@@ -13,9 +13,9 @@ The Course sidebar item is the only course entry point in the Nexus. The catalog
 The remaining Eden endpoints use their existing authorization and are independent of the new free workbook. The unified framework does not send answers to Eden or any other external provider. See [Eden fulfillment](eden.md) and [Deployment and verification](deployment.md).
 
 
-## Second Brain and Semantic Cortex
+## Intelligence Network and private knowledge
 
-The authenticated `/knowledge` workspace extends the existing app. Markdown items carry their own metadata and stable IDs. An atomic PostgreSQL trigger stores history and indexes note names and explicit references. Historical titles resolve to the same note after a rename. The same owner-filtered edge view supplies backlinks, graph traversal and the 3D scene. Browser rendering uses a bounded set of nodes and falls back to an interactive 2D view when WebGL is unavailable.
+Notes and Knowledge Domains open in a dock beside the dashboard graph. Old `/knowledge` links lead to the Notes dock. Markdown items retain their metadata and stable IDs. A PostgreSQL trigger stores history and indexes note names and explicit references, and historical titles resolve after renames. The Intelligence Network reads a bounded set of recent captures and authorized edges. It draws containment from saved domains and tags and authored links from the edge view. Successful workspace writes refresh the graph and library. The library lists owner-scoped domain and tag counts and pages through matching captures.
 
 Supabase Storage uses a separate private bucket and short-lived owner-checked downloads. Workspace content stays outside the course and provider integrations. [Cognitive OS plan](cognitive-os-plan.md) · [Workspace guide](second-brain.md)
 

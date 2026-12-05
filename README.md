@@ -39,4 +39,4 @@ Apply the [migrations](supabase/migrations) in filename order. For an existing S
 
 ## Second Brain
 
-Open **Second Brain** in the dashboard, sign in, and create your private workspace. Start with a Markdown note or use **Capture** to save to Inbox. Semantic Cortex shows the links you add between your own saved items. [Workspace guide](docs/second-brain.md) · [Cognitive OS plan](docs/cognitive-os-plan.md)
+Open **Notes** in the dashboard, sign in, and create your private workspace. Create a note, journal entry, or document, or use **Capture** to save to Inbox. **Knowledge Domains** browses saved captures by domain or tag. The VISIONS Intelligence Network updates as you organize and link your captures. Markdown import and JSON export are in **Account and settings**. [Workspace guide](docs/second-brain.md)

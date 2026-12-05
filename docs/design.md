@@ -1,7 +1,7 @@
 # Nexus design system
 
-Use obsidian surfaces, indigo diffusion, luminous borders, and purple and magenta accents. Keep the triangle-and-circle mark, editorial title, spaced wordmark, and spectral network. The dashboard uses a sparse node-link graph with branching and crossing paths. The centered Core opens the examination. Decorative motion is independent of account or task activity.
+Use obsidian surfaces, indigo diffusion, luminous borders, and purple and magenta accents. Keep the triangle-and-circle mark, editorial title, spaced wordmark, and spectral network. The central Core opens the examination. Mind, Body, and Soul branch directly from it and open their respective extensions. Saved captures cluster around the outside by domain and tag. Use solid glowing nodes and curved connectors for interactive data. Keep decorative particles and motion visibly subdued.
 
-The dashboard places two completion meters below the network and the three domain summaries beside it. The framework uses one section per movement and the same Mind, Body, Soul column order throughout. Narrow screens stack the columns. Core and Full change visibility while retaining answers. Expansions show referenced answers above the working prompts. Roadmap gaps are labelled in plain language.
+The dashboard places completion and domain summaries beside the graph. Notes and Knowledge Domains use the same dock, keeping the graph on screen. Narrow screens stack the graph above the dock. The framework uses one section per movement and the same Mind, Body, Soul column order throughout. Narrow screens stack the columns. Core and Full change visibility while retaining answers. Expansions show referenced answers above the working prompts. Roadmap gaps are labelled in plain language.
 
 Keep keyboard access, visible focus, form labels, and motion and rendering controls. The paid Course catalog sits apart from the examination in the sidebar.

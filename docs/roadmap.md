@@ -17,8 +17,9 @@ See [deployment and verification](deployment.md) for cutover order and the hoste
 
 - [x] Audit the existing application, Supabase ownership policies, paid Course, and Eden adapters.
 - [x] Build the first Second Brain and Semantic Cortex releases with private persistence, Markdown, backlinks, and bounded 3D navigation.
+- [x] Combine the dashboard and knowledge graphs in the VISIONS Intelligence Network, with inline Notes and Knowledge Domains and import in Settings.
 - [ ] Finish rich-text editing, embedded notes and heading navigation, bulk vault attachment import and export, and multi-workspace editing.
-- [ ] Extend the Cortex with expandable clusters, timeline and project modes, and evidence overlays.
+- [ ] Extend the Intelligence Network with expandable clusters, timeline and project modes, and evidence overlays.
 - [ ] Add embedding consent, queued indexing, hybrid search, and reviewable semantic links.
 - [ ] Add shared agent context, Process Through VISIONS, and controlled memory.
 - [ ] Integrate life operating system records and the later reflection tools.

@@ -1,9 +1,6 @@
-'use client'
-
-import { useState } from 'react'
 import { domains, fields, movements, type Domain } from '@/lib/examination'
 import type { Edge, ItemCard, Kind } from '@/lib/cognitive'
-import { Cortex, type GraphExample } from './cortex'
+import type { GraphExample } from './client'
 
 const domainColors = {
   Mind: 'Business & Creative Income',
@@ -11,7 +8,7 @@ const domainColors = {
   Soul: 'Relationships',
 } satisfies Record<Domain, string>
 
-const frameworkAnswers: Record<string, string> = {
+export const frameworkAnswers: Record<string, string> = {
   'V-MIND-1': 'I create practical writing workshops for independent creators who want to teach from experience.',
   'V-MIND-2': 'I write in the morning, teach once a week, and leave one week each month for research and revisions.',
   'V-MIND-3': 'My work helps people turn something they have learned into a useful lesson for someone else.',
@@ -157,11 +154,9 @@ function createExample(): GraphExample {
 
 export const completedVisionsExample = createExample()
 
-export function VisionsTestGraph() {
-  const [root, setRoot] = useState<string>()
-
-  return <section className="visions-test-graph" aria-label="Test graph preview">
-    <p className="examination-introduction">A completed VISIONS framework and sample course reflections. These examples are read-only.</p>
-    <Cortex example={completedVisionsExample} root={root} onRootChange={setRoot}/>
-  </section>
+// The main graph provides the Core and three extensions itself.
+export const previewData = {
+  nodes: completedVisionsExample.data.nodes.filter(node => node.id.includes(':') || node.id === 'course')
+    .map(node => ({ ...node, tags: [], domain: node.id === 'course' ? 'Course reflections' : node.domain })),
+  edges: completedVisionsExample.data.edges,
 }

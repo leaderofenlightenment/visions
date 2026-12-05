@@ -1,31 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import Link from 'next/link'
-import { Archive, BookOpen, ChevronRight, CircleDot, FileText, FolderPlus, Inbox, Lightbulb, Menu, Network, Plus, Search, Upload } from 'lucide-react'
-import { emptyNote, fileTypes, itemKinds, knowledgeDomains, markdownImport, noteLimit, parseNote, relations, textList, type Folder, type ItemCard, type Kind, type Note, type NoteInput } from '@/lib/cognitive'
-import { BrandMark } from '../brand'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { ChevronRight, Plus } from 'lucide-react'
+import { emptyNote, facetKey, fileTypes, itemKinds, knowledgeDomains, markdownImport, noteLimit, parseNote, relations, textList, type Folder, type ItemCard, type Kind, type KnowledgeFacet, type Note, type NoteInput } from '@/lib/cognitive'
+import { facetColor } from '../intelligence-graph'
 import { Dialog } from '../dialog'
-import { QuickCapture } from './capture'
-import { downloadMarkdown, readWorkspace, WorkspaceError, writeWorkspace, type NoteDetail, type WorkspaceIndex } from './client'
-import { Cortex } from './cortex'
+import { downloadMarkdown, readWorkspace, workspaceChanged, WorkspaceError, writeWorkspace, type NoteDetail, type WorkspaceIndex } from './client'
 import { NotePreview } from './note-preview'
 
-const views = [
-  { id: 'inbox', name: 'Inbox', icon: Inbox }, { id: 'notes', name: 'Notes', icon: FileText },
-  { id: 'library', name: 'Knowledge Library', icon: BookOpen }, { id: 'journal', name: 'Journal', icon: FileText },
-  { id: 'ideas', name: 'Ideas', icon: Lightbulb }, { id: 'archive', name: 'Archive', icon: Archive },
-  { id: 'cortex', name: 'Semantic Cortex', icon: Network }, { id: 'search', name: 'Universal Search', icon: Search },
-  { id: 'transfer', name: 'Import & Export', icon: Upload },
-] as const
-const kinds: Partial<Record<string, Kind>> = { notes: 'note', library: 'resource', journal: 'journal', ideas: 'idea' }
 const emptyIndex: WorkspaceIndex = { workspace: null, folders: [], items: [], more: false }
-const readView = () => window.location.hash.slice(1)
-const initialView = () => 'notes'
-function observeView(listener: () => void) {
-  window.addEventListener('hashchange', listener)
-  return () => window.removeEventListener('hashchange', listener)
-}
+const kindNames = { note: 'Note', journal: 'Journal', resource: 'Document', idea: 'Idea' } satisfies Record<Kind, string>
+const noop = () => {}
 
 function noteDraft(note: NoteInput) {
   return { ...note, tagsInput: note.tags.join(', '), aliasesInput: note.aliases.join(', ') }
@@ -36,11 +21,16 @@ function asInput(note: Draft) {
 }
 function message(error: unknown, fallback: string) { return error instanceof Error ? error.message : fallback }
 
-export function KnowledgeWorkspace() {
-  const location = useSyncExternalStore(observeView, readView, initialView)
-  const view = views.find(item => item.id === location) ?? views[1]
-  const graphView = view.id === 'cortex'
-  const transferView = view.id === 'transfer'
+export function KnowledgeWorkspace({ view = 'notes', requestedNote, facet, onFacet = noop, onHighlight = noop, onSignIn = noop }: {
+  view?: 'notes' | 'library' | 'transfer' | null
+  requestedNote?: { id: string }
+  facet?: KnowledgeFacet
+  onFacet?: (facet?: KnowledgeFacet) => void
+  onHighlight?: (id: string) => void
+  onSignIn?: () => void
+} = {}) {
+  const library = view === 'library'
+  const transferView = view === 'transfer'
   const [index, setIndex] = useState<WorkspaceIndex | null>(null)
   const [accessError, setAccessError] = useState<{ text: string; status: number } | null>(null)
   const [detail, setDetail] = useState<NoteDetail | null>(null)
@@ -49,13 +39,16 @@ export function KnowledgeWorkspace() {
   const [tag, setTag] = useState('')
   const [query, setQuery] = useState('')
   const [refresh, setRefresh] = useState(0)
+  const [retry, setRetry] = useState(0)
+  const [kind, setKind] = useState<Kind | ''>('')
+  const [captureState, setCaptureState] = useState('')
+  const [facets, setFacets] = useState<KnowledgeFacet[]>([])
+  const [facetError, setFacetError] = useState('')
+  const [newKind, setNewKind] = useState<Kind>('note')
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
   const [saveError, setSaveError] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [palette, setPalette] = useState(false)
-  const [focusMode, setFocusMode] = useState(false)
   const [preview, setPreview] = useState(false)
   const [showCreate, setShowCreate] = useState<'note' | 'folder' | 'delete' | 'duplicate' | null>(null)
   const [newTitle, setNewTitle] = useState('')
@@ -65,7 +58,6 @@ export function KnowledgeWorkspace() {
   const [properties, setProperties] = useState<string | null>(null)
   const [relation, setRelation] = useState('RELATES_TO')
   const [sourceNote, setSourceNote] = useState('')
-  const [localRoot, setLocalRoot] = useState<string | undefined>()
   const editRequest = useRef<AbortController | null>(null)
   const saveRequest = useRef<Promise<boolean> | null>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
@@ -73,14 +65,9 @@ export function KnowledgeWorkspace() {
   const ready = Boolean(index?.workspace)
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.shiftKey) {
-        event.preventDefault()
-        setPalette(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const invalidate = () => setRefresh(value => value + 1)
+    window.addEventListener(workspaceChanged, invalidate)
+    return () => window.removeEventListener(workspaceChanged, invalidate)
   }, [])
 
   useEffect(() => {
@@ -91,15 +78,18 @@ export function KnowledgeWorkspace() {
   }, [dirty])
 
   const listQuery = new URLSearchParams()
-  if (kinds[view.id]) { listQuery.set('kind', kinds[view.id]!); listQuery.set('state', 'active') }
-  if (view.id === 'inbox') listQuery.set('state', 'inbox')
-  if (view.id === 'archive') listQuery.set('state', 'archived')
-  if (folder) listQuery.set('folder', folder)
-  if (tag.trim()) listQuery.set('tag', tag.trim())
-  if (query.trim()) listQuery.set('q', query.trim())
-  const listPath = '?' + listQuery.toString()
+  if (view === 'notes') {
+    if (kind) listQuery.set('kind', kind)
+    if (captureState) listQuery.set('state', captureState)
+    if (folder) listQuery.set('folder', folder)
+    if (tag.trim()) listQuery.set('tag', tag.trim())
+  }
+  if (library && facet) listQuery.set(facet.type, facet.value)
+  if (!transferView && query.trim()) listQuery.set('q', query.trim())
+  const listPath = view ? '?' + listQuery.toString() : null
 
   useEffect(() => {
+    if (!listPath) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       void readWorkspace<WorkspaceIndex>(listPath, { signal: controller.signal }).then(data => {
@@ -110,9 +100,20 @@ export function KnowledgeWorkspace() {
           setIndex(emptyIndex)
         }
       })
-    }, 180)
+    }, 150)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [listPath, refresh])
+  }, [listPath, refresh, retry])
+
+  useEffect(() => {
+    if (!library || !ready) return
+    const controller = new AbortController()
+    void readWorkspace<{ facets: KnowledgeFacet[] }>('?view=facets', { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) { setFacets(data.facets); setFacetError('') }
+    }).catch(error => {
+      if (!controller.signal.aborted) setFacetError(message(error, 'Could not load knowledge domains.'))
+    })
+    return () => controller.abort()
+  }, [library, ready, refresh, retry])
 
   useEffect(() => {
     if (!ready || !linkQuery.trim()) return
@@ -126,7 +127,7 @@ export function KnowledgeWorkspace() {
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [ready, linkQuery])
 
-  const save = useCallback(async () => {
+  async function save() {
     if (!dirty || !draft || !detail) return true
     if (saveRequest.current) return saveRequest.current
     const note = asInput(draft)
@@ -138,7 +139,6 @@ export function KnowledgeWorkspace() {
         const result = await writeWorkspace<{ note: Note }>('/item', { action: 'save', id: detail.note.id, revision: detail.note.revision, note })
         setDraft(edit => edit === draft ? noteDraft(result.note) : edit)
         setDetail(existing => existing?.note.id === result.note.id ? { ...existing, note: result.note } : existing)
-        setRefresh(value => value + 1)
         try {
           const updated = await readWorkspace<NoteDetail>('/item?id=' + result.note.id)
           setDetail(existing => existing?.note.id === updated.note.id ? updated : existing)
@@ -151,13 +151,15 @@ export function KnowledgeWorkspace() {
     })()
     saveRequest.current = work
     return work
-  }, [detail, dirty, draft])
+  }
 
+  const autoSave = useEffectEvent(() => { void save() })
+  const draftRevision = detail?.note.revision
   useEffect(() => {
     if (!dirty || saveError) return
-    const timer = window.setTimeout(() => { void save() }, 850)
+    const timer = window.setTimeout(autoSave, 850)
     return () => window.clearTimeout(timer)
-  }, [dirty, save, saveError])
+  }, [dirty, draft, draftRevision, saveError])
 
   function edit<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft(current => current ? { ...current, [key]: value } : current)
@@ -165,7 +167,7 @@ export function KnowledgeWorkspace() {
   }
 
   async function openNote(id: string) {
-    if (id === detail?.note.id && !showCreate) { if (view.id === 'cortex') window.location.hash = 'notes'; return }
+    if (id === detail?.note.id && !showCreate) return
     if (!await save()) return
     editRequest.current?.abort()
     const controller = new AbortController()
@@ -181,33 +183,31 @@ export function KnowledgeWorkspace() {
       setTarget('')
       setLinkQuery('')
       setProperties(null)
-      setLocalRoot(undefined)
-      if (view.id === 'cortex') window.location.hash = 'notes'
+      onHighlight(id)
     } catch (error) {
       if (!controller.signal.aborted) setStatus(message(error, 'Could not open that note.'))
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
 
-  function navigate(id: string) {
-    setMenuOpen(false)
-    setPalette(false)
-    setFolder('')
-    setTag('')
-    setQuery('')
-    setStatus('')
-    if (id === 'cortex') setLocalRoot(undefined)
-    window.location.hash = id
-  }
+  const openRequestedNote = useEffectEvent((id: string) => { void openNote(id) })
+  useEffect(() => {
+    if (!requestedNote) return
+    const timer = window.setTimeout(() => openRequestedNote(requestedNote.id), 0)
+    return () => window.clearTimeout(timer)
+  }, [requestedNote])
+
+  useEffect(() => () => editRequest.current?.abort(), [])
 
   async function createWorkspace() {
     setBusy(true)
-    try { await writeWorkspace('', { action: 'workspace' }); setRefresh(value => value + 1); setStatus('Your private workspace is ready.') }
+    try { await writeWorkspace('', { action: 'workspace' }); setStatus('Your private workspace is ready.') }
     catch (error) { setStatus(message(error, 'Could not create a workspace.')) }
     finally { setBusy(false) }
   }
 
   function createPrompt(mode: 'note' | 'folder' | 'delete' | 'duplicate') {
     setNewTitle(mode === 'duplicate' && draft ? draft.title.slice(0, 150) + ' copy' : '')
+    setNewKind(kind || 'note')
     setShowCreate(mode)
   }
 
@@ -228,13 +228,15 @@ export function KnowledgeWorkspace() {
       } else {
         const note = showCreate === 'duplicate' && draft
           ? { ...asInput(draft), title: newTitle, aliases: [], state: 'active' }
-          : emptyNote(newTitle, '', kinds[view.id] ?? 'note', view.id === 'inbox' ? 'inbox' : 'active')
-        if (folder && showCreate !== 'duplicate') note.folder_id = folder
+          : emptyNote(newTitle, '', newKind, captureState === 'inbox' ? 'inbox' : 'active')
+        if (showCreate !== 'duplicate') {
+          if (folder && !library) note.folder_id = folder
+          if (library && facet?.type === 'domain') note.domain = facet.value
+          if (library && facet?.type === 'tag') note.tags = [facet.value]
+        }
         const result = await writeWorkspace<{ note: Note }>('', { action: 'create', note })
         await openNote(result.note.id)
-        if (transferView || graphView || view.id === 'archive') navigate('notes')
       }
-      setRefresh(value => value + 1)
       setShowCreate(null)
     } catch (error) { setStatus(message(error, 'Could not complete that action.')) }
     finally { setBusy(false) }
@@ -273,7 +275,6 @@ export function KnowledgeWorkspace() {
       } catch { failed++ }
     }
     setBusy(false)
-    setRefresh(value => value + 1)
     setStatus('Imported ' + imported + (failed ? '. Could not import ' + failed + ' file(s). Check for duplicate titles or file size limits.' : ' Markdown notes.'))
   }
 
@@ -309,7 +310,6 @@ export function KnowledgeWorkspace() {
       await writeWorkspace('', { action: 'connect', source: detail.note.id, target, relation, sourceNote })
       const next = await readWorkspace<NoteDetail>('/item?id=' + detail.note.id)
       setDetail(next)
-      setRefresh(value => value + 1)
       setSourceNote('')
     } catch (error) { setStatus(message(error, 'Could not save the relationship.')) }
     finally { setBusy(false) }
@@ -321,12 +321,11 @@ export function KnowledgeWorkspace() {
       await writeWorkspace('', { action: 'disconnect', id })
       const next = await readWorkspace<NoteDetail>('/item?id=' + detail.note.id)
       setDetail(value => value?.note.id === next.note.id ? next : value)
-      setRefresh(value => value + 1)
     } catch (error) { setStatus(message(error, 'Could not remove the relationship.')) }
   }
 
   async function loadMore() {
-    if (!index?.more || busy) return
+    if (!index?.more || !listPath || busy) return
     setBusy(true)
     try {
       const next = await readWorkspace<WorkspaceIndex>(listPath + '&offset=' + index.items.length)
@@ -350,55 +349,27 @@ export function KnowledgeWorkspace() {
 
   const candidates = (linkQuery.trim() ? linkResults : index?.items ?? []).filter(item => item.id !== detail?.note.id && item.state !== 'archived')
   const titleOf = (id: string) => detail?.related.find(item => item.id === id)?.title ?? 'Linked item'
-  const currentKind = kinds[view.id]
+  if (!view) return null
 
-  return <div className={'knowledge-shell' + (focusMode ? ' writing-focus' : '')}>
-    <a className="skip-link" href="#knowledge-main">Skip to workspace</a>
-    <header className="knowledge-top">
-      <button className="icon-button knowledge-menu" type="button" aria-label="Toggle knowledge navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><Menu size={20}/></button>
-      <Link href="/" className="brand" aria-label="VISIONS overview"><BrandMark size={34}/><span><strong>VISIONS</strong><small>REALITY CODEX</small></span></Link>
-      <div className="knowledge-top-actions">
-        <button type="button" className="secondary-button knowledge-command" onClick={() => setPalette(true)}><Search size={16}/> <span>Search</span><kbd>⌘ K</kbd></button>
-        <QuickCapture onCaptured={() => setRefresh(value => value + 1)}/>
-      </div>
-    </header>
-    <aside className={'knowledge-nav' + (menuOpen ? ' is-open' : '')}>
-      <Link href="/" className="nav-link"><CircleDot size={16}/> VISIONS Core</Link>
-      <p className="knowledge-group">Second Brain</p>
-      <nav aria-label="Second Brain">
-        {views.map(({ id, icon: Icon, name }) => <a href={'#' + id} aria-current={view.id === id ? 'page' : undefined} className={'nav-link' + (view.id === id ? ' active' : '')} key={id}
-          onClick={event => { event.preventDefault(); navigate(id) }}><Icon size={16} aria-hidden="true"/> {name}</a>)}
-      </nav>
-      {ready && <>
-        <p className="knowledge-group">Folders</p>
-        <button className="nav-link knowledge-folder" type="button" onClick={() => { setFolder(''); if (graphView || transferView) navigate('notes') }}>All folders</button>
-        {index?.folders.map(item => <button className={'nav-link knowledge-folder' + (folder === item.id ? ' active' : '')}
-          key={item.id} type="button" onClick={() => {
-            if (graphView || transferView) navigate('notes')
-            setFolder(item.id); setMenuOpen(false)
-          }}>{item.path}</button>)}
-        <button className="nav-link knowledge-folder" type="button" onClick={() => createPrompt('folder')}><FolderPlus size={16}/> New folder</button>
-      </>}
-    </aside>
-    <main id="knowledge-main" className="knowledge-main">
-      <div className="knowledge-head">
-        <div><p>PRIVATE WORKSPACE</p><h1>{view.name}</h1></div>
-        {ready && <button type="button" className="primary-button" onClick={() => createPrompt('note')}><Plus size={16}/> {currentKind === 'resource' ? 'Add resource' : 'New note'}</button>}
-      </div>
+  const activeFacet = facet ? facetKey(facet.type, facet.value) : ''
+  return <section className="knowledge-dock" aria-label={transferView ? 'Import and export' : library ? 'Knowledge Domains' : 'Notes'}>
+    <div className="knowledge-head">
+      <h2>{transferView ? 'Import & export' : library ? 'Knowledge Domains' : 'Notes'}</h2>
+      {ready && !transferView && <button type="button" className="primary-button" onClick={() => createPrompt('note')}><Plus size={16}/> New note</button>}
+    </div>
       {status && <p className="knowledge-status" role="status">{status}</p>}
       {!index && <p role="status">Opening your workspace…</p>}
       {accessError && <section className="panel workspace-surface">
         <p role="alert">{accessError.text}</p>
-        {accessError.status === 401 ? <Link href="/#account" className="primary-button">Sign in to VISIONS</Link>
-        : <button className="secondary-button" type="button" onClick={() => setRefresh(value => value + 1)}>Try again</button>}
+        {accessError.status === 401 ? <button type="button" className="primary-button" onClick={onSignIn}>Sign in to VISIONS</button>
+        : <button className="secondary-button" type="button" onClick={() => setRetry(value => value + 1)}>Try again</button>}
       </section>}
       {index && !ready && !accessError && <section className="panel workspace-surface">
-        <h2>Your Second Brain</h2><p>Keep notes, sources, ideas, and reflections in a private workspace.</p>
+        <h3>Private workspace</h3><p>Create a workspace to save your notes and see them in the VISIONS network.</p>
         <button type="button" className="primary-button" onClick={() => void createWorkspace()} disabled={busy}>Create private workspace</button>
       </section>}
-      {ready && graphView && <Cortex root={localRoot} onRootChange={setLocalRoot} onOpen={id => void openNote(id)} refresh={refresh}/>}
       {ready && transferView && <section className="panel workspace-surface knowledge-transfer">
-        <h2>Markdown and JSON</h2>
+        <h3>Markdown and JSON</h3>
         <label>Import Markdown files<input type="file" multiple accept=".md,text/markdown" disabled={busy}
           onChange={event => { void importNotes(event.target.files); event.target.value = '' }}/></label>
         <label>Import a Markdown folder<input type="file" disabled={busy} multiple ref={field => field?.setAttribute('webkitdirectory', '')}
@@ -406,19 +377,42 @@ export function KnowledgeWorkspace() {
         <p>Markdown links are resolved when their target notes are imported. Folder imports keep nested Markdown paths.</p>
         <a className="secondary-button" href="/api/cognitive/export" download>Export workspace JSON</a>
       </section>}
-      {ready && !graphView && !transferView && <div className="knowledge-columns">
+      {ready && library && <div className="knowledge-facets">
+        <button type="button" className="secondary-button" aria-pressed={!facet} onClick={() => onFacet()}>All captures</button>
+        {facets.map(category => {
+          const key = facetKey(category.type, category.value)
+          return <button type="button" key={key} className="secondary-button" aria-pressed={activeFacet === key} onClick={() => onFacet(category)}>
+            <i aria-hidden="true" style={{ background: facetColor(category) }}/>
+            {category.type === 'tag' && '#'}{category.value} <small>{category.count}</small>
+          </button>
+        })}
+        {facetError && <p role="alert">{facetError} <button type="button" className="knowledge-inline" onClick={() => setRetry(value => value + 1)}>Try again</button></p>}
+      </div>}
+      {ready && !transferView && <div className="knowledge-columns">
         <section className="panel knowledge-index" aria-label="Workspace files">
           <div className="knowledge-filters">
-            <label>Find notes<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search titles and contents" maxLength={180}/></label>
-            <label>Tag<input value={tag} onChange={event => setTag(event.target.value)} placeholder="Filter by tag" maxLength={48}/></label>
+            <label>Search captures<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search titles and contents" maxLength={180}/></label>
+            {!library && <details className="knowledge-list-filters"><summary>Filters</summary>
+              <label>Type<select value={kind} onChange={event => setKind(event.target.value as Kind | '')}>
+                <option value="">All types</option>{itemKinds.map(value => <option key={value} value={value}>{kindNames[value]}</option>)}
+              </select></label>
+              <label>Status<select value={captureState} onChange={event => setCaptureState(event.target.value)}>
+                <option value="">Current captures</option><option value="inbox">Inbox</option><option value="archived">Archive</option>
+              </select></label>
+              <label>Folder<select value={folder} onChange={event => setFolder(event.target.value)}>
+                <option value="">All folders</option>{index?.folders.map(item => <option key={item.id} value={item.id}>{item.path}</option>)}
+              </select></label>
+              <label>Tag<input value={tag} onChange={event => setTag(event.target.value)} placeholder="Filter by tag" maxLength={48}/></label>
+              <button type="button" className="secondary-button" onClick={() => createPrompt('folder')}>New folder</button>
+            </details>}
           </div>
           {!index?.items.length && <p className="knowledge-status muted">No items in this view.</p>}
           {index?.items.map(item => <button type="button" key={item.id} className={'knowledge-row' + (detail?.note.id === item.id ? ' selected' : '')} onClick={() => void openNote(item.id)}>
-            <span>{item.title}</span><small>{item.pinned ? 'Pinned · ' : ''}{item.kind}</small><ChevronRight size={13}/>
+            <span>{item.title}</span><small>{item.pinned ? 'Pinned · ' : ''}{kindNames[item.kind]}</small><ChevronRight size={13}/>
           </button>)}
           {index?.more && <button type="button" className="secondary-button" disabled={busy} onClick={() => void loadMore()}>Load more</button>}
         </section>
-        {draft && detail ? <>
+        {draft && detail && <>
           <section className="panel knowledge-editor" aria-label="Note editor">
             <div className="knowledge-editor-bar">
               <div>
@@ -431,7 +425,6 @@ export function KnowledgeWorkspace() {
                 <button type="button" className="knowledge-inline" aria-label="Checklist" disabled={saving} onClick={() => insertText('\n- [ ] ', '\n', 'Item')}>☐</button>
                 <button type="button" className="knowledge-inline" aria-label="Code block" disabled={saving} onClick={() => insertText('\n```\n', '\n```\n', 'code')}>{'</>'}</button>
               </div>
-              <button type="button" className="secondary-button" aria-pressed={focusMode} onClick={() => setFocusMode(value => !value)}>{focusMode ? 'Exit focus' : 'Focus'}</button>
             </div>
             <input aria-label="Note title" className="knowledge-title" value={draft.title} maxLength={160} disabled={saving}
               onChange={event => edit('title', event.target.value)}/>
@@ -447,7 +440,7 @@ export function KnowledgeWorkspace() {
           <aside className="knowledge-context" aria-label="Note context">
             <section className="panel workspace-surface">
               <h2>Properties</h2>
-              <label>Kind<select value={draft.kind} disabled={saving} onChange={event => edit('kind', event.target.value as Kind)}>{itemKinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
+              <label>Kind<select value={draft.kind} disabled={saving} onChange={event => edit('kind', event.target.value as Kind)}>{itemKinds.map(kind => <option key={kind} value={kind}>{kindNames[kind]}</option>)}</select></label>
               <label>Folder<select value={draft.folder_id ?? ''} disabled={saving} onChange={event => edit('folder_id', event.target.value || null)}>
                 <option value="">No folder</option>{index?.folders.map(item => <option key={item.id} value={item.id}>{item.path}</option>)}
               </select></label>
@@ -485,9 +478,6 @@ export function KnowledgeWorkspace() {
             </section>
             <section className="panel workspace-surface">
               <h2>Connections</h2>
-              <button type="button" className="secondary-button" disabled={busy} onClick={async () => {
-                if (await save()) { navigate('cortex'); setLocalRoot(detail.note.id) }
-              }}>Open local graph</button>
               <h3>Backlinks</h3>
               {detail.edges.filter(edge => edge.target_id === detail.note.id).map((edge, i) => <button type="button" className="knowledge-inline" key={edge.source_id + i}
                 onClick={() => void openNote(edge.source_id)}>{titleOf(edge.source_id)} <small>{edge.relation}</small></button>)}
@@ -528,24 +518,20 @@ export function KnowledgeWorkspace() {
               </div>)}
             </section>
           </aside>
-        </> : <section className="panel workspace-surface knowledge-welcome">
-          <h2>{busy ? 'Opening note…' : 'Open a note'}</h2>
-          <p>Write freely, then connect a thought to another note with <code>[[Note Name]]</code>.</p>
-        </section>}
+        </>}
       </div>}
-    </main>
-    {palette && <Dialog title="Find a workspace view" onClose={() => setPalette(false)}>
-      <div className="palette-results">{views.map(item => <button key={item.id} type="button" onClick={() => navigate(item.id)}>{item.name}</button>)}</div>
-    </Dialog>}
     {showCreate && <Dialog title={showCreate === 'folder' ? 'Create a folder' : showCreate === 'delete' ? 'Delete archived note' : showCreate === 'duplicate' ? 'Duplicate note' : 'Create a note'}
       onClose={() => setShowCreate(null)}>
       <form className="personal-form" onSubmit={create}>
         {showCreate === 'delete' ? <p>Permanently delete this note, its versions, and its relationships?</p>
           : <label>{showCreate === 'folder' ? 'Folder path' : 'Title'}<input data-dialog-focus value={newTitle} onChange={event => setNewTitle(event.target.value)}
             placeholder={showCreate === 'folder' ? 'Research / Reading' : 'Untitled'} maxLength={showCreate === 'folder' ? 250 : 160} required/></label>}
+        {showCreate === 'note' && <label>Capture type<select value={newKind} onChange={event => setNewKind(event.target.value as Kind)}>
+          {itemKinds.map(value => <option key={value} value={value}>{kindNames[value]}</option>)}
+        </select></label>}
         {status && <p role="alert">{status}</p>}
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Working…' : showCreate === 'delete' ? 'Permanently delete' : 'Create'}</button>
       </form>
     </Dialog>}
-  </div>
+  </section>
 }

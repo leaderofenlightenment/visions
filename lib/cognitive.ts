@@ -44,6 +44,7 @@ export type NoteInput = {
 export type Note = NoteInput & { id: string; revision: number; created_at: string; updated_at: string }
 export type ItemCard = Pick<Note, 'id' | 'title' | 'kind' | 'state' | 'tags' | 'domain' | 'pinned' | 'folder_id' | 'updated_at'>
 export type Folder = { id: string; path: string }
+export type KnowledgeFacet = { type: 'domain' | 'tag'; value: string; count: number }
 export type FileEntry = { id: string; filename: string; mime_type: string; bytes: number }
 export type Edge = {
   id: string | null; source_id: string; target_id: string; relation: string; origin: 'wiki' | 'user'
@@ -114,7 +115,21 @@ export function markdownImport(filename: string, body: string) {
   return note
 }
 
-export function graphColor(node: ItemCard) {
-  return knowledgeDomains[node.domain as keyof typeof knowledgeDomains] ??
-    ({ note: '#c79cff', resource: '#82dcf0', journal: '#f6accc', idea: '#ffc58f' })[node.kind]
+export function facetKey(type: KnowledgeFacet['type'], value: string) {
+  return `${type}:${value}`
+}
+
+export function captureFacets(captures: Pick<ItemCard, 'domain' | 'tags'>[]): KnowledgeFacet[] {
+  const counts = new Map<string, KnowledgeFacet>()
+  function count(type: KnowledgeFacet['type'], value: string) {
+    const key = facetKey(type, value)
+    const current = counts.get(key)
+    if (current) current.count++
+    else counts.set(key, { type, value, count: 1 })
+  }
+  for (const capture of captures) {
+    if (capture.domain) count('domain', capture.domain)
+    for (const tag of new Set(capture.tags)) count('tag', tag)
+  }
+  return [...counts.values()].sort((a, b) => a.type.localeCompare(b.type) || a.value.localeCompare(b.value))
 }

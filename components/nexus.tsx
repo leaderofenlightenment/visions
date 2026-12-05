@@ -1,23 +1,22 @@
 'use client'
 
-import Link from 'next/link'
-import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains } from '@/lib/examination'
+import { facetKey, type KnowledgeFacet } from '@/lib/cognitive'
 import { AccountAccess } from './account-access'
 import { BrandMark } from './brand'
 import { CourseLibrary } from './course-library'
 import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, SaveAnswers } from './framework-workspace'
 import { NeuralNetwork } from './neural-network'
+import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
 import { useFramework } from './use-framework'
 import { QuickCapture } from './knowledge/capture'
+import { KnowledgeWorkspace } from './knowledge/workspace'
+import { emptyGraph, useKnowledgeGraph } from './knowledge/use-graph'
 
-const VisionsTestGraph = process.env.NODE_ENV === 'development'
-  ? dynamic(() => import('./knowledge/visions-test-graph').then(module => module.VisionsTestGraph), {
-    ssr: false, loading: () => <p role="status">Loading the test graph…</p>,
-  })
-  : null
+const loadExample = process.env.NODE_ENV === 'development' ? () => import('./knowledge/visions-test-graph') : null
+const noAnswers = {}
 
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -27,13 +26,15 @@ const navigation = [
   { id: 'soul', label: 'Soul', icon: Heart },
   { id: 'roadmap', label: 'Roadmap', icon: MapIcon },
   { id: 'expansions', label: 'Expansions', icon: Layers },
+  { id: 'notes', label: 'Notes', icon: NotebookPen },
+  { id: 'knowledge-domains', label: 'Knowledge Domains', icon: LibraryBig },
   { id: 'course', label: 'Course', icon: BookOpen },
 ] as const
 
 const redirects = new Map(Object.entries({
   core: 'framework', guide: 'framework', codex: 'framework', agents: 'framework',
   lifestyle: 'body', business: 'mind', relationships: 'soul', content: 'mind', projects: 'mind',
-  settings: 'account', plans: 'course',
+  settings: 'account', plans: 'course', cortex: 'dashboard', library: 'knowledge-domains', journal: 'notes',
 }))
 
 function subscribe(onChange: () => void) {
@@ -95,12 +96,19 @@ export function Nexus() {
   const mobileRender = useSyncExternalStore(smallScreen.listen, smallScreen.read, off)
   const display = preferencesOf(useSyncExternalStore(subscribePreferences, readPreferences, emptyPreferences))
   const [displayError, setDisplayError] = useState('')
+  const [libraryFacet, setLibraryFacet] = useState<KnowledgeFacet>()
+  const [requestedNote, setRequestedNote] = useState<{ id: string }>()
+  const [selectedNote, setSelectedNote] = useState<string>()
+  const [example, setExample] = useState<Awaited<ReturnType<NonNullable<typeof loadExample>>>>()
+  const [exampleSelection, setExampleSelection] = useState('core')
+  const [exampleFacet, setExampleFacet] = useState<KnowledgeFacet>()
   const reduced = systemReduced || display.reduced === true
   const lite = display.lite ?? mobileRender
 
   const destination = redirects.get(hash) ?? hash
   const [area, expansionSlug] = destination.split('/')
-  const testGraph = Boolean(VisionsTestGraph) && area === 'test-graph'
+  const signedIn = store.mode === 'account'
+  const testGraph = Boolean(loadExample) && area === 'test-graph'
   const page = testGraph || area === 'account' || navigation.some(item => item.id === area) ? area : 'dashboard'
   const domain = domains.find(item => item.name.toLowerCase() === page)
   const expansion = page === 'expansions' ? domains.find(item => item.name.toLowerCase() === expansionSlug) : undefined
@@ -108,6 +116,29 @@ export function Nexus() {
     : page === 'account' ? 'Account and settings'
     : page === 'course' ? 'The Master Creator'
     : expansion?.expansion ?? navigation.find(item => item.id === page)?.label
+  const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
+  const networkPage = page === 'dashboard' || Boolean(workspaceView) || testGraph
+  const savedGraph = useKnowledgeGraph(signedIn)
+  const graphData = testGraph ? signedIn && example ? example.previewData : emptyGraph : savedGraph.data
+  const graphAnswers = testGraph ? signedIn && example ? example.frameworkAnswers : noAnswers : store.answers
+  const graph = useMemo(() => buildIntelligenceGraph(graphData, graphAnswers, lite), [graphData, graphAnswers, lite])
+
+  useEffect(() => {
+    if (!loadExample || !testGraph || !signedIn) return
+    let active = true
+    void loadExample().then(module => { if (active) setExample(module) })
+    return () => { active = false }
+  }, [testGraph, signedIn])
+
+  useEffect(() => {
+    function clearSelection() {
+      setRequestedNote(undefined)
+      setSelectedNote(undefined)
+      setLibraryFacet(undefined)
+    }
+    window.addEventListener('visions-account', clearSelection)
+    return () => window.removeEventListener('visions-account', clearSelection)
+  }, [])
 
   useEffect(() => {
     if (destination === hash) return
@@ -136,6 +167,23 @@ export function Nexus() {
     navigate('framework')
   }
 
+  function selectNode(node: IntelligenceNode) {
+    if (node.kind === 'core') { openFramework(); return }
+    if (node.extension) { navigate('expansions/' + node.extension.toLowerCase()); return }
+    if (testGraph) {
+      setExampleFacet(node.facet)
+      setExampleSelection(node.capture?.id ?? '')
+      return
+    }
+    if (node.capture) {
+      setRequestedNote({ id: node.capture.id })
+      navigate('notes')
+    } else {
+      setLibraryFacet(node.facet)
+      navigate(node.facet ? 'knowledge-domains' : 'notes')
+    }
+  }
+
   function updateDisplay(preferences: typeof display) {
     try {
       const existing = JSON.parse(readPreferences())
@@ -158,7 +206,8 @@ export function Nexus() {
       </a>
       <div className="nexus-header-actions">
         <QuickCapture/>
-        <a className="icon-button" href="#account" aria-label="Account and settings" title="Account and settings"><Settings2 size={19}/></a>
+        <a className="icon-button" href="#account" aria-label="Account and settings" title="Account and settings"
+          onClick={event => { event.preventDefault(); openAccount() }}><Settings2 size={19}/></a>
       </div>
     </header>
     <aside className={`sidebar ${menuOpen ? 'is-open' : ''}`} id="app-navigation">
@@ -168,27 +217,15 @@ export function Nexus() {
           onClick={event => { event.preventDefault(); navigate(id) }}>
           <Icon size={17} aria-hidden="true"/> {label}
         </a>)}
-        <Link href="/knowledge" className="nav-link"><NotebookPen size={17} aria-hidden="true"/> Second Brain</Link>
       </nav>
     </aside>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
-      {page === 'dashboard' ? <>
+      {networkPage ? (
         <div className="intro"><div>
           <h1>VISIONS <em>Reality Codex</em></h1>
           <p>Ancient wisdom. Modern intelligence.</p>
         </div></div>
-        <p className="examination-introduction">Seven letters, three domains, one examination of a whole life.</p>
-        <div className="nexus-overview">
-          <div className="examination-hero">
-            <NeuralNetwork onOpen={openFramework} reduced={reduced} lite={lite}/>
-            <Completion answers={store.answers}/>
-            <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
-            {VisionsTestGraph && store.mode === 'account' && <a className="secondary-button" href="#test-graph">Open test graph</a>}
-            {store.error && <p role="alert">{store.error}</p>}
-          </div>
-          <DomainCards answers={store.answers}/>
-        </div>
-      </> : <>
+      ) : <>
         <div className="intro inner-intro"><div><h1>{heading}</h1></div></div>
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
         {page === 'framework' && <>
@@ -196,26 +233,67 @@ export function Nexus() {
           <ExpansionCards/>
         </>}
         {domain && <DomainSummary domain={domain.name} answers={store.answers}/>}
-        {testGraph && VisionsTestGraph && <>
-          {store.mode === 'account' && <VisionsTestGraph/>}
-          {store.mode === 'loading' && <p role="status">Checking VISIONS sign-in…</p>}
-          {store.mode === 'failed' && <p role="alert">{store.error}</p>}
-          {(store.mode === 'signed-out' || store.mode === 'device') && <a className="primary-button" href="#account">Sign in to open the test graph</a>}
-        </>}
         {page === 'roadmap' && <Roadmap answers={store.answers}/>}
         {page === 'expansions' && (expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
-        {page === 'account' && <div className="nexus-stack">
-          <AccountAccess mode={store.mode}/>
-          <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
-            <label className="settings-option"><span><strong>Reduce motion</strong><small>Pause the movement of the neural mesh.</small></span>
-              <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => updateDisplay({ ...display, reduced: event.target.checked })}/></label>
-            <label className="settings-option"><span><strong>Lightweight network</strong><small>Use a static scene with fewer particles.</small></span>
-              <input type="checkbox" checked={lite} onChange={event => updateDisplay({ ...display, lite: event.target.checked })}/></label>
-            {displayError && <p role="alert">{displayError}</p>}
-          </section>
-        </div>}
       </>}
+      <div className={`nexus-network ${workspaceView ? 'has-workspace' : ''}`} hidden={!networkPage}>
+        {networkPage && <div className="nexus-network-stage">
+          <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite}
+            selected={testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
+              : page === 'knowledge-domains' && libraryFacet ? facetKey(libraryFacet.type, libraryFacet.value)
+                : page === 'notes' && selectedNote ? `capture:${selectedNote}` : undefined}/>
+          {!testGraph && savedGraph.error && <p className="muted" role="status">{savedGraph.error}</p>}
+        </div>}
+        <div className="nexus-dock">
+          {page === 'dashboard' && <>
+            <section className="panel workspace-surface nexus-framework-status" aria-label="Framework progress">
+              <h2>Framework</h2>
+              <Completion answers={store.answers}/>
+              <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
+              {loadExample && signedIn && <a className="secondary-button" href="#test-graph">Open test graph</a>}
+              {store.error && <p role="alert">{store.error}</p>}
+            </section>
+            <DomainCards answers={store.answers}/>
+          </>}
+          {testGraph && <section className="panel workspace-surface" aria-label="Test graph preview">
+            <h2>VISIONS test graph</h2>
+            {store.mode === 'loading' && <p role="status">Checking VISIONS sign-in…</p>}
+            {store.mode === 'failed' && <p role="alert">{store.error}</p>}
+            {(store.mode === 'signed-out' || store.mode === 'device') && <a className="primary-button" href="#account">Sign in to open the test graph</a>}
+            {signedIn && <>
+              <p className="muted">Sample framework answers and course reflections.</p>
+              {!example && <p role="status">Loading the test graph…</p>}
+              {example && <>
+                <label className="nexus-test-filter">Example capture<select value={exampleSelection} onChange={event => setExampleSelection(event.target.value)}>
+                  <option value="">{exampleFacet ? exampleFacet.value : 'Choose a capture'}</option>
+                  <option value="core">VISIONS Core</option>
+                  {example.previewData.nodes.filter(node => !exampleFacet || node.domain === exampleFacet.value).map(node => <option key={node.id} value={node.id}>{node.title}</option>)}
+                </select></label>
+                {example.completedVisionsExample.notes[exampleSelection]?.map(note => <div key={note.label}><h3>{note.label}</h3><p>{note.text}</p></div>)}
+              </>}
+            </>}
+            <a className="secondary-button" href="#dashboard">Back to dashboard</a>
+          </section>}
+          {page === 'account' && <>
+            <AccountAccess mode={store.mode}/>
+            <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
+              <label className="settings-option"><span><strong>Reduce motion</strong><small>Pause the movement of the neural mesh.</small></span>
+                <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => updateDisplay({ ...display, reduced: event.target.checked })}/></label>
+              <label className="settings-option"><span><strong>Lightweight network</strong><small>Use a static scene with fewer particles.</small></span>
+                <input type="checkbox" checked={lite} onChange={event => updateDisplay({ ...display, lite: event.target.checked })}/></label>
+              {displayError && <p role="alert">{displayError}</p>}
+            </section>
+          </>}
+          {workspaceView && !signedIn && workspaceView !== 'transfer' && <section className="panel workspace-surface">
+            <h2>{heading}</h2>
+            {store.mode === 'loading' ? <p role="status">Opening your workspace…</p>
+              : <button className="primary-button" type="button" onClick={openAccount}>Sign in to VISIONS</button>}
+          </section>}
+          {signedIn && <KnowledgeWorkspace view={workspaceView} requestedNote={requestedNote} facet={libraryFacet}
+            onFacet={setLibraryFacet} onHighlight={setSelectedNote} onSignIn={openAccount}/>}
+        </div>
+      </div>
       <footer className="footer"><span>VISIONS REALITY CODEX</span><span>Technology in service of the human person.</span></footer>
     </main>
   </div>

@@ -1,4 +1,4 @@
-import { emptyNote, folderPath, isUuid, itemKinds, itemStates, parseNote, relations, type Edge, type ItemCard } from '@/lib/cognitive'
+import { captureFacets, emptyNote, folderPath, isUuid, itemKinds, itemStates, parseNote, relations, type Edge, type ItemCard } from '@/lib/cognitive'
 import { cardColumns, cognitiveAccess, cognitiveError, cognitiveReply, databaseError, edgeColumns, noteColumns } from '@/lib/cognitive-server'
 import { jsonBody } from '@/lib/supabase-server'
 
@@ -69,6 +69,23 @@ export async function GET(request: Request) {
   const { db, owner, workspace } = access
   const query = new URL(request.url).searchParams
   if (query.get('view') === 'graph') return graph(access, query)
+  if (query.get('view') === 'facets') {
+    const captures: Pick<ItemCard, 'domain' | 'tags'>[] = []
+    if (workspace) {
+      // Page by stable ID so a recently edited capture does not move between batches.
+      let after: string | undefined
+      const batchSize = 500
+      do {
+        const batch = db.from('cognitive_items').select('id,domain,tags').eq('owner_id', owner)
+          .eq('workspace_id', workspace).neq('state', 'archived').order('id').limit(batchSize)
+        const result = await (after ? batch.gt('id', after) : batch)
+        if (result.error) return cognitiveError('Could not load knowledge domains.', 502)
+        captures.push(...result.data)
+        after = result.data.length === batchSize ? result.data.at(-1)?.id : undefined
+      } while (after)
+    }
+    return cognitiveReply({ facets: captureFacets(captures) })
+  }
   if (!workspace) return cognitiveReply({ workspace: null, items: [], folders: [], more: false })
 
   const kind = query.get('kind')
@@ -76,8 +93,9 @@ export async function GET(request: Request) {
   const search = query.get('q')?.trim() ?? ''
   const folder = query.get('folder')
   const tag = query.get('tag')?.trim()
+  const domain = query.get('domain')?.trim()
   const offset = Number(query.get('offset') ?? '0')
-  if (!Number.isInteger(offset) || offset < 0 || offset > 10_000 || search.length > 180 || (tag && tag.length > 48)
+  if (!Number.isInteger(offset) || offset < 0 || offset > 10_000 || search.length > 180 || (tag && tag.length > 48) || (domain && domain.length > 80)
     || (folder && !isUuid(folder)) || (kind && !itemKinds.some(value => value === kind))
     || (state && !itemStates.some(value => value === state))) return cognitiveError('Invalid search filters.', 400)
 
@@ -87,7 +105,8 @@ export async function GET(request: Request) {
   else list.neq('state', 'archived')
   if (kind) list.eq('kind', kind)
   if (folder) list.eq('folder_id', folder)
-  if (tag) list.contains('tags', [tag])
+  if (domain) list.eq('domain', domain)
+  if (tag) list.filter('tags', 'cs', `{"${tag.replace(/["\\]/g, '\\$&')}"}`)
   if (search) list.textSearch('search_vector', search, { type: 'websearch', config: 'simple' })
 
   const [result, folders] = await Promise.all([

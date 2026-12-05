@@ -105,10 +105,11 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       onPointerLeave={() => { pointer.current = { x: 0, y: 0 } }}>
       <canvas ref={canvas} aria-hidden="true"/>
       {graph.nodes.map(node => {
+        // Node and browser trig can differ by a few ulps. Serialize stable fallback positions for hydration.
         const style = {
           '--node-color': node.color,
-          '--node-x': `${50 + node.x * 30.2}%`,
-          '--node-y': `${50 + node.y * 35.7}%`,
+          '--node-x': `${(50 + node.x * 30.2).toFixed(3)}%`,
+          '--node-y': `${(50 + node.y * 35.7).toFixed(3)}%`,
         } as CSSProperties
         return <button key={node.id} ref={element => {
           if (element) buttons.current.set(node.id, element)

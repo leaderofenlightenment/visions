@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, afterEach, beforeEach, mock, test } from 'node:test'
 import { JSDOM } from 'jsdom'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { coreFields, domains, fields, fieldsById, movements } from '../lib/examination'
 import { captureFacets, emptyNote, type Edge, type Note } from '../lib/cognitive'
 import { buildIntelligenceGraph } from '../components/intelligence-graph'
+import { NeuralNetwork } from '../components/neural-network'
 import { knowledgeDomains } from '../lib/knowledge-domains'
 import { courseMaterials, learnerCourseMaterials } from '../lib/course'
 
@@ -90,6 +92,20 @@ test('projects only active captures and their saved relationships around the thr
   assert.ok(graph.edges.some(link => link.from === 'catalog:theology-spirituality' && link.to === 'capture:note' && link.kind === 'membership'))
   assert.ok(graph.edges.some(link => link.from === 'catalog:philosophy' && link.to === 'capture:note' && link.kind === 'membership'))
   assert.deepEqual(graph.edges.filter(link => link.kind === 'authored'), [{ from: 'capture:note', to: 'capture:journal', kind: 'authored' }])
+})
+
+test('renders identical initial node styles when trig coordinates differ at floating-point precision', () => {
+  const graph = buildIntelligenceGraph({ nodes: [], edges: [] }, {}, false)
+  const adjusted = { ...graph, nodes: graph.nodes.map(node => node.id === 'catalog:business-income'
+    ? { ...node, x: node.x + Number.EPSILON, y: node.y - Number.EPSILON } : node) }
+  function style(snapshot: typeof graph) {
+    const markup = renderToStaticMarkup(<NeuralNetwork graph={snapshot} onSelect={() => {}} reduced={false} lite={false}/>)
+    const node = [...JSDOM.fragment(markup).querySelectorAll('button')].find(button => button.getAttribute('aria-label') === 'Business & Creative Income')
+    return node?.getAttribute('style')
+  }
+  const serverStyle = style(graph)
+  assert.ok(serverStyle)
+  assert.equal(style(adjusted), serverStyle)
 })
 
 test('keeps the centered core and opens the first unanswered short-path question', async () => {

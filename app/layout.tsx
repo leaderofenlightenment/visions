@@ -7,6 +7,7 @@ import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-600-italic.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './globals.css'
+import './knowledge/workspace.css'
 
 export const metadata: Metadata = {
   title: 'The Nexus | VISIONS Reality Codex',

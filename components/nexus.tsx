@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains } from '@/lib/examination'
@@ -11,6 +12,12 @@ import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, Fram
 import { NeuralNetwork } from './neural-network'
 import { useFramework } from './use-framework'
 import { QuickCapture } from './knowledge/capture'
+
+const VisionsTestGraph = process.env.NODE_ENV === 'development'
+  ? dynamic(() => import('./knowledge/visions-test-graph').then(module => module.VisionsTestGraph), {
+    ssr: false, loading: () => <p role="status">Loading the test graph…</p>,
+  })
+  : null
 
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -93,10 +100,12 @@ export function Nexus() {
 
   const destination = redirects.get(hash) ?? hash
   const [area, expansionSlug] = destination.split('/')
-  const page = area === 'account' || navigation.some(item => item.id === area) ? area : 'dashboard'
+  const testGraph = Boolean(VisionsTestGraph) && area === 'test-graph'
+  const page = testGraph || area === 'account' || navigation.some(item => item.id === area) ? area : 'dashboard'
   const domain = domains.find(item => item.name.toLowerCase() === page)
   const expansion = page === 'expansions' ? domains.find(item => item.name.toLowerCase() === expansionSlug) : undefined
-  const heading = page === 'account' ? 'Account and settings'
+  const heading = testGraph ? 'VISIONS test graph'
+    : page === 'account' ? 'Account and settings'
     : page === 'course' ? 'The Master Creator'
     : expansion?.expansion ?? navigation.find(item => item.id === page)?.label
 
@@ -174,6 +183,7 @@ export function Nexus() {
             <NeuralNetwork onOpen={openFramework} reduced={reduced} lite={lite}/>
             <Completion answers={store.answers}/>
             <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
+            {VisionsTestGraph && store.mode === 'account' && <a className="secondary-button" href="#test-graph">Open test graph</a>}
             {store.error && <p role="alert">{store.error}</p>}
           </div>
           <DomainCards answers={store.answers}/>
@@ -186,6 +196,12 @@ export function Nexus() {
           <ExpansionCards/>
         </>}
         {domain && <DomainSummary domain={domain.name} answers={store.answers}/>}
+        {testGraph && VisionsTestGraph && <>
+          {store.mode === 'account' && <VisionsTestGraph/>}
+          {store.mode === 'loading' && <p role="status">Checking VISIONS sign-in…</p>}
+          {store.mode === 'failed' && <p role="alert">{store.error}</p>}
+          {(store.mode === 'signed-out' || store.mode === 'device') && <a className="primary-button" href="#account">Sign in to open the test graph</a>}
+        </>}
         {page === 'roadmap' && <Roadmap answers={store.answers}/>}
         {page === 'expansions' && (expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}

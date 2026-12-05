@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, afterEach, beforeEach, mock, test } from 'node:test'
 import { JSDOM } from 'jsdom'
-import { coreFields, domains, fieldsById } from '../lib/examination'
+import { coreFields, domains, fields, fieldsById, movements } from '../lib/examination'
 import { courseMaterials, learnerCourseMaterials } from '../lib/course'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://nexus.test' })
@@ -28,6 +28,7 @@ window.HTMLDialogElement.prototype.close ??= function () { this.open = false }
 
 const { cleanup, fireEvent, render, screen, within, waitFor, act } = await import('@testing-library/react')
 const { Nexus } = await import('../components/nexus')
+const { completedVisionsExample } = await import('../components/knowledge/visions-test-graph')
 
 type Fetch = (path: string, init?: RequestInit) => Promise<Response>
 const device: Fetch = async path => Response.json(path === '/api/framework' ? { mode: 'device' } : { error: 'Sign in to read the course in VISIONS.' }, { status: path === '/api/framework' ? 200 : 401 })
@@ -55,6 +56,24 @@ function mockFetch(implementation: Fetch) {
 function navigate(name: string) {
   fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name }))
 }
+
+test('the test graph covers each framework prompt and connects course reflections to all three domains', () => {
+  const { data, notes } = completedVisionsExample
+  const ids = new Set(data.nodes.map(node => node.id))
+  assert.equal(ids.size, data.nodes.length)
+  assert.ok(data.edges.every(edge => ids.has(edge.source_id) && ids.has(edge.target_id)))
+  for (const { name } of domains) {
+    const key = name.toLowerCase()
+    for (const movement of movements) {
+      const answers = notes[`${key}:${movement.code}`]
+      const prompts = fields.filter(field => field.domain === name && field.movement === movement.code && field.type !== 'expansion')
+      assert.deepEqual(answers.map(answer => answer.label), prompts.map(field => field.prompt))
+      assert.ok(answers.every(answer => answer.text?.trim()))
+    }
+    assert.ok(data.edges.some(edge => edge.source_id === `${key}:worksheet` && edge.target_id === 'course'))
+    assert.ok(data.edges.some(edge => edge.source_id === `${key}:practice` && edge.target_id === `${key}:worksheet`))
+  }
+})
 
 test('keeps the centered core and opens the first unanswered short-path question', async () => {
   window.localStorage.setItem(deviceKey, JSON.stringify({ [vision]: 'Protect the morning for writing.' }))

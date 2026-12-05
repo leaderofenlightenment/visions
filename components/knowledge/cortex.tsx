@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
 import { Maximize2, Network } from 'lucide-react'
 import { graphColor, knowledgeDomains, relations } from '@/lib/cognitive'
@@ -16,11 +16,16 @@ function subscribeMotion(listener: () => void) {
 }
 const readMotion = () => window.matchMedia(motionQuery).matches
 
-export function Cortex({ root, onRootChange, onOpen, refresh }: {
-  root?: string; onRootChange: (value?: string) => void; onOpen: (id: string) => void; refresh: number
+export type GraphExample = {
+  data: GraphData
+  notes: Readonly<Record<string, readonly { label: string; text: string }[]>>
+}
+
+export function Cortex({ root, onRootChange, onOpen, refresh = 0, example }: {
+  root?: string; onRootChange: (value?: string) => void; onOpen?: (id: string) => void; refresh?: number; example?: GraphExample
 }) {
-  const [data, setData] = useState<GraphData | null>(null)
-  const [selected, setSelected] = useState<string | null>(root ?? null)
+  const [workspaceData, setWorkspaceData] = useState<GraphData | null>(null)
+  const [selected, setSelected] = useState<string | null>(root ?? example?.data.nodes[0]?.id ?? null)
   const [error, setError] = useState('')
   const [domain, setDomain] = useState('')
   const [relation, setRelation] = useState('')
@@ -38,25 +43,30 @@ export function Cortex({ root, onRootChange, onOpen, refresh }: {
   const select = useCallback((id: string) => setSelected(id), [])
 
   useEffect(() => {
+    if (example) return
     const query = new URLSearchParams({ view: 'graph', depth: String(depth) })
     if (root) query.set('root', root)
     if (domain) query.set('domain', domain)
     if (relation) query.set('relation', relation)
     const pending = new AbortController()
     void readWorkspace<GraphData>('?' + query, { signal: pending.signal }).then(next => {
-      if (!pending.signal.aborted) { setData(next); setError('') }
+      if (!pending.signal.aborted) { setWorkspaceData(next); setError('') }
     }).catch(error => {
       if (!pending.signal.aborted) {
-        setData(blank)
+        setWorkspaceData(blank)
         setError(error instanceof Error ? error.message : 'Could not load the graph.')
       }
     })
     return () => pending.abort()
-  }, [root, depth, domain, relation, refresh])
+  }, [root, depth, domain, relation, refresh, example])
+
+  const exampleData = useMemo(() => example && filterExampleGraph(example.data, root, depth, domain, relation), [example, root, depth, domain, relation])
+  const data = exampleData ?? workspaceData
 
   const item = data?.nodes.find(node => node.id === selected)
   const names = new Map(data?.nodes.map(node => [node.id, node.title]))
-  const visibleDomains = Array.from(new Set([...Object.keys(knowledgeDomains), ...(data?.nodes.map(node => node.domain).filter(Boolean) ?? [])])).sort()
+  const domainNames = example ? example.data.nodes.map(node => node.domain) : [...Object.keys(knowledgeDomains), ...(data?.nodes.map(node => node.domain) ?? [])]
+  const visibleDomains = [...new Set(domainNames.filter(Boolean))].sort()
   const matches = data?.nodes.filter(node => node.title.toLowerCase().includes(needle.trim().toLowerCase())) ?? []
 
   return <section aria-label="Semantic Cortex" className="cortex">
@@ -74,7 +84,7 @@ export function Cortex({ root, onRootChange, onOpen, refresh }: {
     </div>
     <div className="cortex-layout">
       <div className="cortex-stage" ref={stage}>
-        <div className="cortex-stage-label"><span><Network size={15}/> {root ? 'Local graph' : 'Global graph'}</span>
+        <div className="cortex-stage-label"><span><Network size={15}/> {example ? 'Simulated completion' : root ? 'Local graph' : 'Global graph'}</span>
           {typeof document !== 'undefined' && document.fullscreenEnabled && <button className="icon-button" aria-label="Toggle fullscreen graph" type="button" onClick={() => {
             if (document.fullscreenElement) void document.exitFullscreen()
             else void stage.current?.requestFullscreen()
@@ -82,7 +92,7 @@ export function Cortex({ root, onRootChange, onOpen, refresh }: {
         </div>
         {error && <p className="cortex-message" role="alert">{error}</p>}
         {!data && <p className="cortex-message" role="status">Loading your graph…</p>}
-        {data && !data.nodes.length && !error && <p className="cortex-message">Your saved items appear here. Link two notes to draw a connection.</p>}
+        {data && !data.nodes.length && !error && <p className="cortex-message">{example ? 'No examples match these filters.' : 'Your saved items appear here. Link two notes to draw a connection.'}</p>}
         {data && data.nodes.length > 0 && (flat || !webgl
           ? <FlatGraph data={data} selected={selected} select={select} opacity={opacity} scale={scale}/>
           : <ThreeCortex data={data} selected={selected} onSelect={select} onUnavailable={unavailable}
@@ -99,9 +109,11 @@ export function Cortex({ root, onRootChange, onOpen, refresh }: {
         {item && <>
           <h2>{item.title}</h2>
           <p>{item.kind} {item.domain && ' · ' + item.domain}</p>
-          <p className="muted">Edited {new Date(item.updated_at).toLocaleDateString()}</p>
+          {example ? example.notes[item.id]?.map(({ label, text }) => <div className="cortex-example-answer" key={label}>
+            <h3>{label}</h3><p>{text}</p>
+          </div>) : <p className="muted">Edited {new Date(item.updated_at).toLocaleDateString()}</p>}
           <div className="knowledge-actions">
-            <button className="primary-button" type="button" onClick={() => onOpen(item.id)}>Open item</button>
+            {onOpen && <button className="primary-button" type="button" onClick={() => onOpen(item.id)}>Open item</button>}
             {root !== item.id && <button className="secondary-button" type="button" onClick={() => onRootChange(item.id)}>Local graph</button>}
           </div>
           <h3>Connected items</h3>
@@ -109,7 +121,7 @@ export function Cortex({ root, onRootChange, onOpen, refresh }: {
             const neighbor = edge.source_id === item.id ? edge.target_id : edge.source_id
             return <div className="cortex-relationship" key={neighbor + i}>
               <button className="knowledge-inline" type="button" onClick={() => select(neighbor)}>{names.get(neighbor)}</button>
-              <small>{edge.relation} · {edge.origin === 'wiki' ? 'Wiki link' : 'User authored'}</small>
+              <small>{edge.relation} · {example ? 'Example relationship' : edge.origin === 'wiki' ? 'Wiki link' : 'User authored'}</small>
               {edge.source_note && <p>{edge.source_note}</p>}
             </div>
           })}
@@ -122,6 +134,22 @@ export function Cortex({ root, onRootChange, onOpen, refresh }: {
       </aside>
     </div>
   </section>
+}
+
+function filterExampleGraph(data: GraphData, root: string | undefined, depth: number, domain: string, relation: string): GraphData {
+  if (!root && !domain && !relation) return data
+  const edges = data.edges.filter(edge => !relation || edge.relation === relation)
+  const reachable = new Set(root ? [root] : data.nodes.map(node => node.id))
+  for (let distance = 0; root && distance < depth; distance++) {
+    const current = new Set(reachable)
+    for (const edge of edges) {
+      if (current.has(edge.source_id)) reachable.add(edge.target_id)
+      if (current.has(edge.target_id)) reachable.add(edge.source_id)
+    }
+  }
+  const nodes = data.nodes.filter(node => reachable.has(node.id) && (!domain || node.domain === domain))
+  const visible = new Set(nodes.map(node => node.id))
+  return { nodes, edges: edges.filter(edge => visible.has(edge.source_id) && visible.has(edge.target_id)) }
 }
 
 function FlatGraph({ data, selected, select, opacity, scale }: {

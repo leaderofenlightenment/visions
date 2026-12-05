@@ -39,8 +39,9 @@
 .knowledge-index { padding: 8px; display: grid; align-content: start; gap: 5px; max-height: 79vh; overflow-y: auto; }
 .knowledge-filters, .knowledge-context, .knowledge-context section, .knowledge-link-form { display: grid; gap: 8px; min-width: 0; }
 .knowledge-filters { padding: 4px 3px 8px; }
-.knowledge-shell label { display: grid; gap: 4px; color: #d9c7ea; font-size: .79rem; }
-.knowledge-shell label input:not([type=checkbox]), .knowledge-shell select, .knowledge-shell textarea {
+.knowledge-shell label, .visions-test-graph label { display: grid; gap: 4px; color: #d9c7ea; font-size: .79rem; }
+.knowledge-shell label input:not([type=checkbox]), .knowledge-shell select, .knowledge-shell textarea,
+.visions-test-graph label input, .visions-test-graph select {
   width: 100%; max-width: 100%; min-width: 0; color: #f6edf9; padding: 7px 8px;
   border: 1px solid #604874; border-radius: 6px; background: #0e0a17; font: inherit;
 }
@@ -110,6 +111,8 @@
 .cortex-flat circle:focus-visible { stroke: white; stroke-width: 2px; }
 .cortex-inspector { display: grid; align-content: start; gap: 10px; min-width: 0; }
 .cortex-inspector p { margin: 0; font-size: .81rem; overflow-wrap: anywhere; }
+.cortex-example-answer h3 { margin: 0 0 4px; }
+.cortex-example-answer p { white-space: pre-line; }
 .cortex-inspector details label { margin-top: 8px; }
 .cortex-results { display: grid; max-height: 190px; overflow: auto; }
 .cortex-results button { display: flex; align-items: center; gap: 6px; }

@@ -76,8 +76,6 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   display: flex; align-items: center; min-height: 36px; padding: 0 11px; border-bottom: 1px solid #2e2344;
   font: .61rem var(--mono); letter-spacing: .08em; color: #d8c4ef;
 }
-.network-heading span { display: flex; align-items: center; gap: 6px; }
-.network-heading svg { color: #b69ae0; }
 .network-heading small { margin-inline-start: auto; padding-inline-start: 8px; color: #aa97c5; text-align: end; }
 .network-frame {
   position: relative; flex: 1 0 auto; min-height: 363px; overflow: hidden; display: grid; place-items: center;
@@ -89,54 +87,43 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
     #080612;
 }
 .network-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.core-orb {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  width: clamp(105px, 10vw, 158px); aspect-ratio: 1; padding: 8px; color: #fff5ff; cursor: pointer;
-  border-radius: 50%; border: 1px solid #e0c3ff;
-  background:
-    radial-gradient(ellipse at 20% 96%, #234e8caa, transparent 56%),
-    radial-gradient(ellipse at 88% 16%, #97457386, transparent 57%), #110d26;
-  box-shadow: 0 0 22px #a366ff9e, 0 0 48px #6b3ad77a, inset 0 0 20px #b382f97a;
-  transition: filter .2s, scale .2s, box-shadow .2s;
-}
-.core-orb::after { content: ""; position: absolute; inset: -6px; border: 1px solid #a77cec90; border-radius: 50%; pointer-events: none; }
-.core-orb > svg { filter: drop-shadow(0 0 7px #a773fe); }
-.core-orb strong { font: 500 clamp(.84rem, 1.04vw, 1rem)/1 "Space Grotesk", sans-serif; letter-spacing: .24em; padding-left: .24em; }
-.core-orb small { color: #dcc3ff; font: .52rem var(--mono); letter-spacing: .16em; }
-.core-orb:hover, .core-orb:focus-visible { scale: 1.055; filter: brightness(1.12); }
 .network-frame .intelligence-node {
+  --node-size: 7px;
   position: absolute; inset: var(--node-y) auto auto var(--node-x); translate: -50% -50%;
-  display: grid; place-content: center; justify-items: center; z-index: 1;
+  display: grid; place-items: center; z-index: 1;
+  width: max(24px, var(--node-size)); height: max(24px, var(--node-size));
+  padding: 0; border: 0; border-radius: 50%; background: transparent;
 }
-.network-frame .node-core { width: clamp(100px, 10vw, 148px); z-index: 4; }
-.intelligence-node:not(.node-core) { color: #fff6ff; }
-.node-extension {
-  width: clamp(57px, 6vw, 79px); aspect-ratio: 1; gap: 3px; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--node-color), white 20%);
-  background: radial-gradient(circle at 48% 22%, color-mix(in srgb, var(--node-color) 33%, #171025), #100a1f 67%);
-  box-shadow: 0 0 17px color-mix(in srgb, var(--node-color) 43%, transparent), inset 0 0 16px color-mix(in srgb, var(--node-color) 35%, transparent);
+.network-frame .node-core { --node-size: clamp(39px, 4.3vw, 63px); z-index: 4; }
+.network-frame .node-extension { --node-size: clamp(19px, 2.1vw, 31px); z-index: 3; }
+.network-frame .node-domain { --node-size: 12px; z-index: 2; }
+.node-dot {
+  width: var(--node-size); height: var(--node-size); border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fffbff 0%, color-mix(in srgb, var(--node-color), white 35%) 20%,
+    var(--node-color) 48%, color-mix(in srgb, var(--node-color) 28%, #130d2b) 88%);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--node-color) 78%, transparent),
+    0 0 15px color-mix(in srgb, var(--node-color) 51%, transparent);
 }
-.node-extension svg { color: var(--node-color); }
-.node-extension strong { font-size: .7rem; font-weight: 600; }
-.node-extension small { color: #d8cde7; font: .52rem var(--mono); }
-.node-domain, .node-capture { padding: 0; border: 0; background: transparent; }
-.network-frame .node-domain { width: 34px; height: 34px; z-index: 2; }
-.node-capture { width: 24px; height: 24px; }
-.node-domain i, .node-capture i {
-  display: block; width: 12px; height: 12px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 33%, #fff 0%, var(--node-color) 54%, #342048);
-  box-shadow: 0 0 3px var(--node-color), 0 0 14px var(--node-color);
+.node-core .node-dot {
+  background: radial-gradient(circle at 35% 28%, #fff8ff 0%, #dbc4ff 13%, #a578ed 35%, #6728ab 64%, #29205a 84%, #093b6a 100%);
+  box-shadow: 0 0 16px #bf8affc2, 0 0 33px #8c53eabc, 0 0 62px #5832ac94, inset -3px -5px 12px #6bbbef68;
 }
-.node-domain i { outline: 1px solid color-mix(in srgb, var(--node-color) 60%, transparent); outline-offset: 3px; }
-.node-capture i { width: 7px; height: 7px; }
-.node-domain span {
-  position: absolute; top: calc(50% + 12px); left: 50%; translate: -50%; pointer-events: none;
-  max-width: clamp(64px, 10vw, 138px); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
-  padding: 3px 5px; border: 1px solid color-mix(in srgb, var(--node-color) 25%, transparent); border-radius: 4px;
-  background: #0c081bec; color: #efe1fc; font: .56rem var(--mono);
+.node-extension .node-dot {
+  box-shadow: 0 0 7px color-mix(in srgb, var(--node-color) 86%, transparent),
+    0 0 22px color-mix(in srgb, var(--node-color) 55%, transparent);
 }
-.network-frame .intelligence-node:is(:hover, :focus-visible, .is-selected) { filter: brightness(1.25); z-index: 5; }
-.node-capture.is-selected i { outline: 1px solid #fff; outline-offset: 4px; }
+.node-label {
+  position: absolute; top: calc(50% + var(--node-size) / 2 + 6px); left: 50%; translate: -50% 0;
+  pointer-events: none; max-width: clamp(66px, 10vw, 143px); white-space: nowrap;
+  text-overflow: ellipsis; overflow: hidden;
+  color: #e4d5f2; font: .64rem/1.3 var(--mono);
+  text-shadow: 0 0 5px #090615, 0 1px 4px #090615, 0 2px 7px #090615;
+}
+.node-core .node-label, .node-extension .node-label { overflow: visible; color: #fff2ff; }
+.node-core .node-label { font: 500 .78rem/1.2 "Space Grotesk", sans-serif; letter-spacing: .15em; text-transform: uppercase; }
+.node-extension .node-label { font: 500 .76rem/1.2 Inter, sans-serif; }
+.network-frame .intelligence-node:is(:hover, :focus-visible, .is-selected) { z-index: 5; }
+.intelligence-node:is(:hover, :focus-visible, .is-selected) .node-dot { filter: brightness(1.24); outline: 1px solid #f6ebffbd; outline-offset: 4px; }
 .network-tooltip {
   position: absolute; inset: auto 10px 8px; text-align: center; pointer-events: none; z-index: 6;
   padding: 6px; border-radius: 4px; background: #0e081deb; color: #f2e9ff; font-size: .76rem;
@@ -460,10 +447,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   .nexus-network-stage .network-frame { min-height: clamp(300px, 60vw, 510px); }
 }
 @media (max-width: 560px) {
-  .node-extension { gap: 2px; }
-  .node-extension svg { width: 16px; height: 16px; }
-  .node-extension small { font-size: .47rem; }
-  .network-frame .node-core > svg { width: 40px; height: 40px; }
+  .node-domain .node-label { font-size: .57rem; }
 }
 .examination-completion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; justify-self: stretch; }
 .examination-completion > div { display: grid; gap: 5px; }

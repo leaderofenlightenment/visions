@@ -1,12 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Brain, Heart, Leaf, Waypoints } from 'lucide-react'
-import { BrandMark } from './brand'
 import { buildNeuralScene, drawIntelligenceLinks, drawNeuralScene } from './neural-scene'
 import type { IntelligenceGraph, IntelligenceNode } from './intelligence-graph'
-
-const extensionIcons = { Mind: Brain, Body: Leaf, Soul: Heart }
 
 export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
   graph: IntelligenceGraph
@@ -90,9 +86,11 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
 
   const captures = graph.nodes.filter(node => node.kind === 'capture').length
   const active = graph.nodes.find(node => node.id === hovered)
+  const annotation = active?.kind === 'extension' ? `${active.label} · ${active.count} of 7 core fields answered`
+    : active?.kind === 'capture' || active?.kind === 'domain' ? active.label : null
 
   return <section className="network-panel" aria-label="VISIONS neural network">
-    <div className="network-heading"><span><Waypoints size={14}/> VISIONS INTELLIGENCE NETWORK</span>
+    <div className="network-heading"><span>VISIONS INTELLIGENCE NETWORK</span>
       <small>{captures > 0 ? `${captures} ${captures === 1 ? 'capture' : 'captures'} shown` : 'Mind · Body · Soul'}</small>
     </div>
     <div className="network-frame" ref={frame}
@@ -104,7 +102,6 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       onPointerLeave={() => { pointer.current = { x: 0, y: 0 } }}>
       <canvas ref={canvas} aria-hidden="true"/>
       {graph.nodes.map(node => {
-        const Icon = node.extension && extensionIcons[node.extension]
         const style = {
           '--node-color': node.color,
           '--node-x': `${50 + node.x * 44.5}%`,
@@ -113,19 +110,18 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
         return <button key={node.id} ref={element => {
           if (element) buttons.current.set(node.id, element)
           else buttons.current.delete(node.id)
-        }} className={`intelligence-node node-${node.kind}${node.kind === 'core' ? ' core-orb' : ''}${selected === node.id ? ' is-selected' : ''}`}
-        style={style} type="button" title={node.kind === 'capture' ? node.label : undefined}
+        }} className={`intelligence-node node-${node.kind}${selected === node.id ? ' is-selected' : ''}`}
+        style={style} type="button"
         aria-label={node.kind === 'extension' ? `${node.label} extension` : node.label}
+        aria-description={node.kind === 'extension' ? `${node.count} of 7 core fields answered` : undefined}
         onFocus={() => setHovered(node.id)} onBlur={() => setHovered(undefined)}
         onPointerEnter={() => setHovered(node.id)} onPointerLeave={() => setHovered(undefined)}
         onClick={() => onSelect(node)}>
-          {node.kind === 'core' && <><BrandMark size={54}/><strong>VISIONS</strong><small>FRAMEWORK</small></>}
-          {Icon && <><Icon size={21}/><strong>{node.label}</strong><small>{node.count}/7</small></>}
-          {node.kind === 'domain' && <><i aria-hidden="true"/><span>{node.label}</span></>}
-          {node.kind === 'capture' && <i aria-hidden="true"/>}
+          <span className="node-dot" aria-hidden="true"/>
+          {node.kind !== 'capture' && <span className="node-label" aria-hidden="true">{node.label}</span>}
         </button>
       })}
-      {active?.kind === 'capture' && <span className="network-tooltip">{active.label}</span>}
+      {annotation && <span className="network-tooltip" aria-hidden="true">{annotation}</span>}
     </div>
   </section>
 }

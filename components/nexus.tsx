@@ -1,10 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { BookOpen, Brain, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
+import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
 import { AccountAccess } from './account-access'
+import { AppearanceSettings } from './appearance-settings'
 import { BrandMark } from './brand'
 import { CourseLibrary } from './course-library'
 import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, SaveAnswers } from './framework-workspace'
@@ -74,14 +76,15 @@ function subscribePreferences(onChange: () => void) {
     window.removeEventListener('storage', onChange)
   }
 }
-function preferencesOf(snapshot: string): { reduced?: boolean; lite?: boolean } {
-  try {
-    const { preferences } = JSON.parse(snapshot)
-    return {
-      reduced: typeof preferences?.reduced === 'boolean' ? preferences.reduced : undefined,
-      lite: typeof preferences?.lite === 'boolean' ? preferences.lite : undefined,
-    }
-  } catch { return {} }
+function preferencesOf(snapshot: string) {
+  let preferences
+  try { preferences = JSON.parse(snapshot)?.preferences } catch {}
+  return {
+    reduced: typeof preferences?.reduced === 'boolean' ? preferences.reduced : undefined,
+    lite: typeof preferences?.lite === 'boolean' ? preferences.lite : undefined,
+    theme: isTheme(preferences?.theme) ? preferences.theme : 'aurora' as const,
+    customColors: readCustomColors(preferences?.customColors),
+  }
 }
 
 export function Nexus() {
@@ -94,7 +97,11 @@ export function Nexus() {
   const focusField = focusRequested ? (coreFields.find(field => !store.answers[field.id]?.trim()) ?? coreFields[0]).id : null
   const systemReduced = useSyncExternalStore(reducedMotion.listen, reducedMotion.read, off)
   const mobileRender = useSyncExternalStore(smallScreen.listen, smallScreen.read, off)
-  const display = preferencesOf(useSyncExternalStore(subscribePreferences, readPreferences, emptyPreferences))
+  const preferenceSnapshot = useSyncExternalStore(subscribePreferences, readPreferences, emptyPreferences)
+  const display = useMemo(() => preferencesOf(preferenceSnapshot), [preferenceSnapshot])
+  const palette = useMemo(() => paletteFor(display.theme, display.customColors), [display.theme, display.customColors])
+  const themeStyle = { '--theme-a': palette.colors[0], '--theme-b': palette.colors[1],
+    '--theme-c': palette.colors[2], '--theme-gradient': palette.gradient } as CSSProperties
   const [displayError, setDisplayError] = useState('')
   const [libraryFacet, setLibraryFacet] = useState<KnowledgeFacet>()
   const [requestedNote, setRequestedNote] = useState<{ id: string }>()
@@ -186,7 +193,8 @@ export function Nexus() {
 
   function updateDisplay(preferences: typeof display) {
     try {
-      const existing = JSON.parse(readPreferences())
+      let existing = {}
+      try { existing = JSON.parse(readPreferences()) } catch {}
       window.localStorage.setItem(preferenceKey, JSON.stringify({ ...existing, preferences }))
       window.dispatchEvent(new Event(preferenceEvent))
       setDisplayError('')
@@ -196,7 +204,7 @@ export function Nexus() {
   const openAccount = () => navigate('account')
   const editing = page === 'framework' || Boolean(expansion)
 
-  return <div className={`app-shell simple-nexus ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`}>
+  return <div className={`app-shell simple-nexus ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
     <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
     <header className="topbar">
       <button className="icon-button mobile-menu" type="button" onClick={() => setMenuOpen(value => !value)}
@@ -239,7 +247,7 @@ export function Nexus() {
       </>}
       <div className={`nexus-network ${workspaceView ? 'has-workspace' : ''}`} hidden={!networkPage}>
         {networkPage && <div className="nexus-network-stage">
-          <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite}
+          <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette}
             selected={testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
               : page === 'knowledge-domains' && libraryFacet ? facetKey(libraryFacet.type, libraryFacet.value)
                 : page === 'notes' && selectedNote ? `capture:${selectedNote}` : undefined}/>
@@ -277,6 +285,8 @@ export function Nexus() {
             <a className="secondary-button" href="#dashboard">Back to dashboard</a>
           </section>}
           {page === 'account' && <>
+            <AppearanceSettings theme={display.theme} colors={display.customColors}
+              onChange={(theme, customColors) => updateDisplay({ ...display, theme, customColors })}/>
             <AccountAccess mode={store.mode}/>
             <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
               <label className="settings-option"><span><strong>Reduce motion</strong><small>Pause the movement of the neural mesh.</small></span>

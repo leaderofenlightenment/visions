@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { coreFields, domains, fields, fieldsById, movements } from '../lib/examination'
 import { captureFacets, emptyNote, type Edge, type Note } from '../lib/cognitive'
+import { aurora, readCustomColors } from '../lib/appearance'
 import { buildIntelligenceGraph } from '../components/intelligence-graph'
 import { NeuralNetwork } from '../components/neural-network'
 import { knowledgeDomains } from '../lib/knowledge-domains'
@@ -106,6 +107,27 @@ test('renders identical initial node styles when trig coordinates differ at floa
   const serverStyle = style(graph)
   assert.ok(serverStyle)
   assert.equal(style(adjusted), serverStyle)
+})
+
+test('applies and persists theme choices and custom colors alongside display preferences', () => {
+  assert.equal(aurora.gradient, 'linear-gradient(135deg, #00F5D4 0%, #7B2CBF 50%, #FF007F 100%)')
+  assert.deepEqual(readCustomColors(['#123456', 'invalid', '#789abc']), aurora.colors)
+  const key = 'visions.nexus.v1'
+  window.localStorage.setItem(key, JSON.stringify({ preferences: { reduced: true, lite: true } }))
+  const mounted = render(<Nexus/>)
+  fireEvent.click(screen.getByRole('link', { name: 'Account and settings' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Noir' }))
+  assert.equal(mounted.container.querySelector('.app-shell')?.getAttribute('data-theme'), 'noir')
+  fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
+  fireEvent.change(screen.getByLabelText(/Start/), { target: { value: '#123456' } })
+  const saved = JSON.parse(window.localStorage.getItem(key)!).preferences
+  assert.deepEqual(saved, { reduced: true, lite: true, theme: 'custom', customColors: ['#123456', '#7B2CBF', '#FF007F'] })
+  mounted.unmount()
+  const reopened = render(<Nexus/>)
+  const shell = reopened.container.querySelector<HTMLElement>('.app-shell')
+  assert.equal(shell?.getAttribute('data-theme'), 'custom')
+  assert.equal(shell?.style.getPropertyValue('--theme-a'), '#123456')
+  assert.ok(shell?.classList.contains('reduced-motion'))
 })
 
 test('keeps the centered core and opens the first unanswered short-path question', async () => {

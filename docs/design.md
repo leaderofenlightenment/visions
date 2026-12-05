@@ -1,6 +1,8 @@
 # Nexus design system
 
-Use obsidian surfaces, indigo diffusion, luminous borders, and purple and magenta accents. Keep the triangle-and-circle mark in the header, with the editorial title, spaced wordmark, and spectral network. The central Core opens the examination. Mind, Body, and Soul branch directly from it and open their respective extensions. Saved captures cluster around the outside by domain and tag. Use one glowing point per vertex, with size and color indicating hierarchy. Place labels outside the vertices and draw curved connectors for interactive data. Keep decorative particles and motion visibly subdued.
+Aurora is the default brand theme. Its gradient runs from turquoise (#00F5D4) through electric violet (#7B2CBF) to neon pink (#FF007F). Appearance settings also offer Evergreen, Sacramental, Noir, and a custom three-stop palette. Save the selection on the current device. Keep dark surfaces under reading and editing controls.
+
+Use the triangle-and-circle mark in the header. Give the graph luminous gradient orbs, softly curved connections, and a folded 3D point surface around the graph. The lettering sits outside vertices. Decorative shimmer is independent of account activity and pauses with the reduced-motion and lightweight settings. The central Core opens the examination. Mind, Body, and Soul branch from it and open their respective extensions. Saved captures cluster by domain and tag.
 
 The dashboard places completion and domain summaries beside the graph. Notes and Knowledge Domains use the same dock, keeping the graph on screen. Narrow screens stack the graph above the dock. The framework uses one section per movement and the same Mind, Body, Soul column order throughout. Narrow screens stack the columns. Core and Full change visibility while retaining answers. Expansions show referenced answers above the working prompts. Roadmap gaps are labelled in plain language.
 

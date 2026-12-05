@@ -1,9 +1,9 @@
 .page {
   min-height: 100vh;
   padding-inline: clamp(20px, 6vw, 92px);
-  background: radial-gradient(ellipse at 10% 16%, #3121587d, transparent 37%),
-    radial-gradient(ellipse at 87% 26%, #57234861, transparent 34%),
-    radial-gradient(ellipse at 49% 44%, #13334f66, transparent 36%), #080711;
+  background: radial-gradient(ellipse at 10% 16%, color-mix(in srgb, var(--theme-a) 13%, transparent), transparent 39%),
+    radial-gradient(ellipse at 87% 28%, color-mix(in srgb, var(--theme-c) 18%, transparent), transparent 38%),
+    linear-gradient(#08070ced, #06060af4), var(--theme-gradient);
   color: #f5effc;
   font-size: 1rem;
 }
@@ -72,6 +72,7 @@
 
 .intro h1 em {
   font-weight: 600;
+  color: var(--accent-text);
 }
 
 .intro p:not(.kicker), .sectionIntro p {

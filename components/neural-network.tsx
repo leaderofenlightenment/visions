@@ -1,18 +1,20 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { aurora, type Palette } from '@/lib/appearance'
 import { knowledgeDomains } from '@/lib/knowledge-domains'
 import { buildNeuralScene, drawIntelligenceLinks, drawNeuralScene } from './neural-scene'
 import type { IntelligenceGraph, IntelligenceNode } from './intelligence-graph'
 
 const spectrum = `linear-gradient(90deg, ${knowledgeDomains.slice(1).reverse().map(domain => domain.color).join(', ')})`
 
-export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
+export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palette = aurora }: {
   graph: IntelligenceGraph
   onSelect: (node: IntelligenceNode) => void
   selected?: string
   reduced: boolean
   lite: boolean
+  palette?: Palette
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -21,6 +23,9 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
   const [hovered, setHovered] = useState<string>()
   const highlight = useRef<string | undefined>(undefined)
   const redraw = useRef<(() => void) | undefined>(undefined)
+  const tintedGraph = useMemo(() => ({ ...graph, nodes: graph.nodes.map(node => ({ ...node,
+    color: node.kind === 'core' ? palette.colors[1] : palette.theme === 'noir' ? (node.kind === 'extension' ? '#F0F0F0' : '#CDCDCD') : node.color,
+  })) }), [graph, palette])
 
   useEffect(() => {
     const element = frame.current
@@ -28,7 +33,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
     const ctx = surface?.getContext('2d')
     if (!element || !surface || !ctx) return
 
-    const scene = buildNeuralScene(lite)
+    const scene = buildNeuralScene(lite, palette)
     const animate = !reduced && !lite
     let width = 0
     let height = 0
@@ -44,10 +49,8 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       const time = animate ? (now - start) / 1000 : 0
       const tiltX = animate ? x : 0
       const tiltY = animate ? y : 0
-      ctx.globalAlpha = graph.nodes.length > 4 ? .22 : .35
-      drawNeuralScene(ctx, scene, width, height, time, tiltX, tiltY)
-      ctx.globalAlpha = 1
-      const points = drawIntelligenceLinks(ctx, graph, width, height, time, tiltX, tiltY, highlight.current)
+      drawNeuralScene(ctx, scene, palette, width, height, time, tiltX, tiltY)
+      const points = drawIntelligenceLinks(ctx, tintedGraph, palette, width, height, time, tiltX, tiltY, highlight.current)
       for (const [id, position] of points) {
         const button = buttons.current.get(id)
         if (!button) continue
@@ -57,7 +60,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
     }
     redraw.current = () => paint(performance.now())
     function tick(now: number) {
-      if (now - last >= 1000 / 42) {
+      if (now - last >= 1000 / 36) {
         paint(now)
         last = now
       }
@@ -80,7 +83,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       observer.disconnect()
       cancelAnimationFrame(animation)
     }
-  }, [graph, lite, reduced])
+  }, [tintedGraph, palette, lite, reduced])
 
   useEffect(() => {
     highlight.current = hovered ?? selected
@@ -104,7 +107,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       }}
       onPointerLeave={() => { pointer.current = { x: 0, y: 0 } }}>
       <canvas ref={canvas} aria-hidden="true"/>
-      {graph.nodes.map(node => {
+      {tintedGraph.nodes.map(node => {
         // Node and browser trig can differ by a few ulps. Serialize stable fallback positions for hydration.
         const style = {
           '--node-color': node.color,
@@ -128,6 +131,6 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite }: {
       })}
       {annotation && <span className="network-tooltip" aria-hidden="true">{annotation}</span>}
     </div>
-    <div className="network-spectrum" aria-hidden="true" style={{ background: spectrum }}/>
+    <div className="network-spectrum" aria-hidden="true" style={{ background: palette.theme === 'noir' ? palette.gradient : spectrum }}/>
   </section>
 }

@@ -1,6 +1,6 @@
 import { captureCategories, captureFacets, facetKey, facetLabel, type ItemCard, type KnowledgeFacet } from '@/lib/cognitive'
 import { answerCount, coreFields, domains, type Answers, type Domain } from '@/lib/examination'
-import { knowledgeDomain } from '@/lib/knowledge-domains'
+import { knowledgeDomain, type KnowledgeDomainId } from '@/lib/knowledge-domains'
 import type { GraphData } from './knowledge/client'
 
 export type GraphPoint = { x: number; y: number; z: number }
@@ -8,13 +8,30 @@ export type IntelligenceNode = GraphPoint & {
   id: string; label: string; color: string; kind: 'core' | 'extension' | 'domain' | 'capture'
   extension?: Domain; facet?: KnowledgeFacet; capture?: ItemCard; count?: number
 }
-export type IntelligenceEdge = { from: string; to: string; kind: 'structure' | 'membership' | 'authored' }
+export type IntelligenceEdge = { from: string; to: string; kind: 'structure' | 'taxonomy' | 'membership' | 'authored' }
 export type IntelligenceGraph = { nodes: IntelligenceNode[]; edges: IntelligenceEdge[] }
 
 const extensionGeometry = {
-  Mind: { x: 0, y: -.47, z: .18, color: '#70cbff' },
-  Body: { x: -.41, y: .31, z: .16, color: '#77ebbd' },
-  Soul: { x: .41, y: .31, z: -.13, color: '#f4a0df' },
+  Mind: { x: -.49, y: -.22, z: .14, color: '#70cbff' },
+  Body: { x: -.12, y: .48, z: .22, color: '#77ebbd' },
+  Soul: { x: .46, y: .13, z: -.13, color: '#f4a0df' },
+}
+
+// Starting positions give the three branches room to grow. Only catalog routes use this map.
+const taxonomy: Record<KnowledgeDomainId, { start: GraphPoint; routes: readonly Domain[] }> = {
+  sublime: { start: { x: .39, y: -.82, z: .33 }, routes: ['Soul'] },
+  'self-mastery': { start: { x: -.36, y: .41, z: -.35 }, routes: ['Body', 'Mind'] },
+  philosophy: { start: { x: -.35, y: -.78, z: .20 }, routes: ['Mind'] },
+  psychology: { start: { x: .11, y: -.54, z: -.27 }, routes: ['Soul', 'Mind'] },
+  relationships: { start: { x: .83, y: .46, z: .27 }, routes: ['Soul'] },
+  'systems-thinking': { start: { x: -.70, y: -.57, z: -.34 }, routes: ['Mind', 'Body'] },
+  'technology-ai': { start: { x: -.97, y: .14, z: .29 }, routes: ['Mind'] },
+  'health-vitality': { start: { x: .09, y: .86, z: .21 }, routes: ['Body'] },
+  'lifestyle-values': { start: { x: -.46, y: .78, z: -.17 }, routes: ['Body', 'Soul'] },
+  'creativity-art': { start: { x: -.96, y: -.28, z: .30 }, routes: ['Mind', 'Soul'] },
+  anthropology: { start: { x: .74, y: -.16, z: -.30 }, routes: ['Soul', 'Mind'] },
+  'business-income': { start: { x: -.76, y: .50, z: -.05 }, routes: ['Mind'] },
+  'theology-spirituality': { start: { x: .77, y: -.61, z: .18 }, routes: ['Soul'] },
 }
 const tagColors = ['#54d6f5', '#9f99ff', '#e981f3', '#f6ad82', '#7adbc7', '#c1a2fb']
 
@@ -35,38 +52,49 @@ export function buildIntelligenceGraph(data: GraphData, answers: Answers, lite: 
     edges.push({ from: 'core', to: id, kind: 'structure' })
   }
 
-  const captures = data.nodes.filter(item => item.state !== 'archived')
+  const captures = data.nodes.filter(item => item.state !== 'archived').slice(0, lite ? 36 : 72)
   const facets = captureFacets(captures)
   const builtIn = facets.filter(facet => facet.type === 'catalog')
   const custom = facets.filter(facet => facet.type !== 'catalog').sort((a, b) => b.count - a.count).slice(0, lite ? 3 : 5)
   const groups = new Map<string, IntelligenceNode>()
-  function addGroup(facet: KnowledgeFacet, angle: number, radius: number) {
+  function addGroup(facet: KnowledgeFacet, start: GraphPoint) {
     const id = facetKey(facet.type, facet.value)
-    groups.set(id, { id, label: facetLabel(facet), kind: 'domain', facet, count: facet.count, color: facetColor(facet),
-      x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: 0 })
+    groups.set(id, { id, label: facetLabel(facet), kind: 'domain', facet, count: facet.count, color: facetColor(facet), ...start })
   }
-  builtIn.forEach((facet, index) => addGroup(facet, -.5 * Math.PI + index / builtIn.length * 2 * Math.PI, 1))
-  custom.forEach((facet, index) => addGroup(facet, .64 + index / custom.length * 2 * Math.PI, .66))
+  for (const facet of builtIn) {
+    const domain = knowledgeDomain(facet.value)!
+    const { start, routes } = taxonomy[domain.id]
+    addGroup(facet, start)
+    for (const route of routes) edges.push({ from: `extension:${route}`, to: facetKey('catalog', domain.id), kind: 'taxonomy' })
+  }
+  const categories = new Map(captures.map(capture => [capture.id, captureCategories(capture).map(facet => facetKey(facet.type, facet.value))]))
+  custom.forEach((facet, index) => {
+    const groupId = facetKey(facet.type, facet.value)
+    const match = captures.find(capture => categories.get(capture.id)!.includes(groupId))
+    const near = match && groups.get(categories.get(match.id)!.find(key => key.startsWith('catalog:')) ?? '')
+    const angle = index * 2.399963 + .86
+    addGroup(facet, { x: (near?.x ?? .3) * .8 + Math.cos(angle) * .27,
+      y: (near?.y ?? .39) * .8 + Math.sin(angle) * .27, z: Math.sin(angle) * .32 })
+  })
 
   const anchors = new Map<string, number>()
   const captureNodes: IntelligenceNode[] = []
   const shown = new Set<string>()
   for (const capture of captures) {
-    const memberships = captureCategories(capture).map(facet => facetKey(facet.type, facet.value)).filter(key => groups.has(key))
+    const memberships = categories.get(capture.id)!.filter(key => groups.has(key))
     let group = groups.get(memberships[0])
     if (!group) {
-      group = { id: 'captures', label: 'Captures', kind: 'domain', color: '#b7a0e9', x: 0, y: .66, z: 0 }
+      group = groups.get('captures') ?? { id: 'captures', label: 'Captures', kind: 'domain', color: '#b7a0e9', x: .46, y: .62, z: -.25 }
       groups.set(group.id, group)
     }
     const offset = anchors.get(group.id) ?? 0
-    if (offset >= (lite ? 2 : 4)) continue
     anchors.set(group.id, offset + 1)
 
     const id = `capture:${capture.id}`
-    const angle = Math.atan2(group.y, group.x) + (offset % 2 ? -.14 : .14) * (1 + Math.floor(offset / 2))
-    const radius = group.facet?.type === 'catalog' ? (offset < 2 ? .83 : .74) : (offset < 2 ? .51 : .80)
+    const angle = offset * 2.399963 + Math.atan2(group.y, group.x)
+    const distance = .23 + Math.min(.16, offset * .012)
     captureNodes.push({ id, label: capture.title, kind: 'capture', capture, color: group.color,
-      x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: offset % 2 ? .13 : -.10 })
+      x: group.x * .82 + Math.cos(angle) * distance, y: group.y * .82 + Math.sin(angle) * distance, z: group.z + (offset % 2 ? .23 : -.19) })
     shown.add(capture.id)
     for (const key of memberships.length ? memberships : [group.id]) {
       edges.push({ from: key, to: id, kind: 'membership' })
@@ -75,7 +103,9 @@ export function buildIntelligenceGraph(data: GraphData, answers: Answers, lite: 
 
   for (const group of groups.values()) {
     nodes.push(group)
-    edges.push({ from: 'core', to: group.id, kind: 'membership' })
+    if (group.facet?.type !== 'catalog') {
+      edges.push({ from: 'core', to: group.id, kind: 'structure' })
+    }
   }
   nodes.push(...captureNodes)
 
@@ -84,5 +114,53 @@ export function buildIntelligenceGraph(data: GraphData, answers: Answers, lite: 
       edges.push({ from: `capture:${edge.source_id}`, to: `capture:${edge.target_id}`, kind: 'authored' })
     }
   }
-  return { nodes, edges }
+  return { nodes: spreadGraph(nodes, edges), edges }
+}
+
+// The link springs group captures by their real memberships and authored links. Anchors keep the Core legible.
+function spreadGraph(nodes: IntelligenceNode[], edges: IntelligenceEdge[]): IntelligenceNode[] {
+  const positions = nodes.map(node => ({ ...node }))
+  const velocities = nodes.map(() => ({ x: 0, y: 0, z: 0 }))
+  const index = new Map(nodes.map((node, position) => [node.id, position]))
+  const links = edges.map(edge => ({ a: index.get(edge.from)!, b: index.get(edge.to)!,
+    distance: edge.kind === 'structure' ? .53 : edge.kind === 'taxonomy' ? .48 : edge.kind === 'authored' ? .34 : .24 }))
+  for (let step = 0; step < 52; step++) {
+    for (let a = 0; a < positions.length; a++) {
+      for (let b = a + 1; b < positions.length; b++) {
+        const dx = positions[b].x - positions[a].x
+        const dy = positions[b].y - positions[a].y
+        const dz = positions[b].z - positions[a].z
+        const distance = Math.max(.035, Math.hypot(dx, dy, dz * .55))
+        const spacing = nodes[a].kind === 'capture' || nodes[b].kind === 'capture' ? .20 : .34
+        const force = Math.max(0, spacing - distance) * -.10 / distance - .00048 / (distance ** 2 + .045)
+        velocities[a].x += dx * force; velocities[b].x -= dx * force
+        velocities[a].y += dy * force; velocities[b].y -= dy * force
+        velocities[a].z += dz * force * .5; velocities[b].z -= dz * force * .5
+      }
+    }
+    for (const link of links) {
+      const { a, b } = link
+      const dx = positions[b].x - positions[a].x
+      const dy = positions[b].y - positions[a].y
+      const dz = positions[b].z - positions[a].z
+      const distance = Math.max(.03, Math.hypot(dx, dy, dz))
+      const force = (distance - link.distance) * .035 / distance
+      velocities[a].x += dx * force; velocities[b].x -= dx * force
+      velocities[a].y += dy * force; velocities[b].y -= dy * force
+      velocities[a].z += dz * force; velocities[b].z -= dz * force
+    }
+    for (let i = 1; i < positions.length; i++) {
+      const position = positions[i]
+      const anchor = nodes[i]
+      const speed = velocities[i]
+      const weight = anchor.kind === 'capture' ? .024 : .095
+      speed.x = (speed.x + (anchor.x - position.x) * weight) * .67
+      speed.y = (speed.y + (anchor.y - position.y) * weight) * .67
+      speed.z = (speed.z + (anchor.z - position.z) * weight) * .67
+      position.x += speed.x
+      position.y += speed.y
+      position.z += speed.z
+    }
+  }
+  return positions
 }

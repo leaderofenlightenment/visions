@@ -14,7 +14,7 @@ Apply the `cognitive_workspace` migration if the existing Supabase project does 
 
 ## Explore and export
 
-The **VISIONS Intelligence Network** stays open beside Notes and Knowledge Domains. Select the Core to open the framework or select Mind, Body, or Soul to open its extension. The spectral ring shows all 13 knowledge domains. Select a domain to filter the library or a capture node to open its editor. The graph shows a bounded set of recent captures and the library browses the full collection. Reduced motion and lightweight rendering are available in Settings.
+The **VISIONS Intelligence Network** stays open beside Notes and Knowledge Domains. Select the Core to open the framework or select Mind, Body, or Soul to open its extension. The web shows all 13 knowledge domains, tagged captures, and links saved between notes. Select a domain to filter the library or a capture node to open its editor. Drag the background to rotate the graph, and use the graph controls to zoom or reset the view. The graph shows a bounded set of recent captures and the library browses the full collection. Reduced motion and lightweight rendering are available in Settings.
 
 Search in **Notes** matches words in titles and contents. **Knowledge Domains** shows saved domains and tags with capture counts. In **Account and settings**, open **Import & export** to import Markdown files or folders, including simple inline front-matter tags, or export workspace JSON. Download an individual note as Markdown and original files from its attachment list.
 

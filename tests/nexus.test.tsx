@@ -93,6 +93,15 @@ test('projects only active captures and their saved relationships around the thr
   assert.ok(graph.edges.some(link => link.from === 'catalog:theology-spirituality' && link.to === 'capture:note' && link.kind === 'membership'))
   assert.ok(graph.edges.some(link => link.from === 'catalog:philosophy' && link.to === 'capture:note' && link.kind === 'membership'))
   assert.deepEqual(graph.edges.filter(link => link.kind === 'authored'), [{ from: 'capture:note', to: 'capture:journal', kind: 'authored' }])
+  const reachable = new Set(['core'])
+  for (let index = 0; index < graph.nodes.length; index++) {
+    for (const edge of graph.edges) {
+      if (reachable.has(edge.from)) reachable.add(edge.to)
+      if (reachable.has(edge.to)) reachable.add(edge.from)
+    }
+  }
+  assert.equal(reachable.size, graph.nodes.length)
+  assert.ok(knowledgeDomains.every(domain => graph.edges.some(edge => edge.kind === 'taxonomy' && edge.from.startsWith('extension:') && edge.to === 'catalog:' + domain.id)))
 })
 
 test('renders identical initial node styles when trig coordinates differ at floating-point precision', () => {
@@ -134,7 +143,7 @@ test('keeps the centered core and opens the first unanswered short-path question
   window.localStorage.setItem(deviceKey, JSON.stringify({ [vision]: 'Protect the morning for writing.' }))
   render(<Nexus/>)
   const network = within(screen.getByRole('region', { name: 'VISIONS neural network' }))
-  assert.deepEqual(network.getAllByRole('button').map(button => button.getAttribute('aria-label')),
+  assert.deepEqual(network.getAllByRole('button').filter(button => button.classList.contains('intelligence-node')).map(button => button.getAttribute('aria-label')),
     ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name)])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
     ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Course'])

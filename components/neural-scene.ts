@@ -1,204 +1,147 @@
 import type { Palette } from '@/lib/appearance'
-import type { GraphPoint, IntelligenceGraph } from './intelligence-graph'
+import type { IntelligenceGraph } from './intelligence-graph'
 
-type SurfacePoint = GraphPoint & { band: number; rim: number }
-type Filament = { angle: number; spread: number; reach: number; phase: number; band: number }
-type Scene = { particles: SurfacePoint[]; filaments: Filament[]; bands: number; lite: boolean }
+export type GraphCamera = { yaw: number; pitch: number; zoom: number }
+type ScreenPoint = { x: number; y: number; depth: number; color: string }
+export type LabelSize = { width: number; height: number; radius: number }
+type Placement = 'above' | 'below' | 'left' | 'right'
+type Box = { x: number; y: number; width: number; height: number }
 
 const turn = Math.PI * 2
 
-export function buildNeuralScene(lite: boolean, palette: Palette): Scene {
-  const particles: SurfacePoint[] = []
-  const filaments: Filament[] = []
-  const bands = palette.spectrum.length
-  const columns = lite ? 55 : 112
-  const rows = lite ? 9 : 21
-
-  // A folded toroidal surface keeps the center open for the data graph.
-  for (let column = 0; column < columns; column++) {
-    const u = column / columns * turn
-    const radius = .96 + .13 * Math.cos(u * 3 + .55) + .065 * Math.sin(u * 5)
-    const tube = .24 + .08 * Math.cos(u * 2 - 1.1)
-    for (let row = 0; row < rows; row++) {
-      const v = row / rows * turn
-      const outline = radius + tube * Math.cos(v)
-      particles.push({
-        x: Math.cos(u) * outline,
-        y: Math.sin(u) * outline,
-        z: tube * Math.sin(v) + .23 * Math.sin(u * 3 + .8),
-        band: Math.floor(column / columns * bands),
-        rim: .38 + .62 * Math.abs(Math.cos(v)),
-      })
-    }
-  }
-
-  for (let i = 0; i < (lite ? 35 : 103); i++) {
-    const fan = i % 7
-    const strand = Math.floor(i / 7)
-    const phase = i * 2.399963
-    filaments.push({
-      angle: fan / 7 * turn + .35,
-      spread: Math.sin(phase) * (.09 + strand * .027),
-      reach: .81 + .38 * (Math.cos(phase * 1.37) + 1) / 2,
-      phase,
-      band: (fan + strand) % bands,
-    })
-  }
-
-  return { particles, filaments, bands, lite }
+function overlap(a: Box, b: Box) {
+  return Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+    * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
 }
 
-export function drawNeuralScene(
-  ctx: CanvasRenderingContext2D, scene: Scene, palette: Palette,
-  width: number, height: number, time: number, pointerX: number, pointerY: number,
+export function placeWebLabels(points: Map<string, ScreenPoint>, sizes: Map<string, LabelSize>, width: number, height: number) {
+  const positions = new Map<string, Placement>()
+  const used: Box[] = []
+  const viewport: Box = { x: 5, y: 5, width: width - 10, height: height - 10 }
+  const orbs = [...points.entries()].map(([id, point]) => {
+    const radius = (sizes.get(id)?.radius ?? 4) + 2
+    return { x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2 }
+  })
+  for (const [id, size] of sizes) {
+    const point = points.get(id)!
+    const { width: w, height: h, radius } = size
+    const gap = radius + 6
+    const boxes: Record<Placement, Box> = {
+      above: { x: point.x - w / 2, y: point.y - h - gap, width: w, height: h },
+      below: { x: point.x - w / 2, y: point.y + gap, width: w, height: h },
+      left: { x: point.x - w - gap, y: point.y - h / 2, width: w, height: h },
+      right: { x: point.x + gap, y: point.y - h / 2, width: w, height: h },
+    }
+    const outward = point.x < width / 2 ? 'left' : 'right'
+    const order: Placement[] = id === 'core' || id.startsWith('extension:') || id.startsWith('capture:')
+      ? ['below', 'above', outward, outward === 'left' ? 'right' : 'left']
+      : [outward, point.y < height * .44 ? 'above' : 'below', point.y < height * .44 ? 'below' : 'above', outward === 'left' ? 'right' : 'left']
+    let best = order[0]
+    let minimum = Infinity
+    for (const [priority, option] of order.entries()) {
+      const box = boxes[option]
+      const clipped = (w * h - overlap(box, viewport)) * 5
+      const blocked = orbs.reduce((total, orb) => total + overlap(box, orb), 0)
+      const collision = used.reduce((total, label) => total + overlap(box, label), 0) * 4
+      const cost = clipped + blocked + collision + priority * 8
+      if (cost < minimum) { minimum = cost; best = option }
+    }
+    positions.set(id, best)
+    const box = boxes[best]
+    used.push({ x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 })
+  }
+  return positions
+}
+
+export function drawNeuralWeb(
+  ctx: CanvasRenderingContext2D, graph: IntelligenceGraph, palette: Palette,
+  width: number, height: number, camera: GraphCamera, time: number, lite: boolean, selected?: string,
 ) {
   ctx.clearRect(0, 0, width, height)
   ctx.lineCap = 'round'
-  const radius = Math.min(width * .405, height * .447)
-  const centerX = width * .5
-  const centerY = height * .5
-  const tilt = .31 + Math.sin(time * .25) * .10 + pointerX * .17
-  const sine = Math.sin(tilt)
-  const cosine = Math.cos(tilt)
-  const drift = time * .070
-  const colors = palette.spectrum
-  const glass = ctx.createRadialGradient(centerX, centerY, radius * .41, centerX, centerY, radius * 1.38)
-  glass.addColorStop(0, 'transparent')
-  glass.addColorStop(.61, colors[scene.bands - 1] + '15')
-  glass.addColorStop(.83, colors[0] + '20')
-  glass.addColorStop(1, 'transparent')
-  ctx.fillStyle = glass
-  ctx.fillRect(0, 0, width, height)
+  const yaw = camera.yaw + Math.sin(time * .27) * .18
+  const pitch = camera.pitch + Math.sin(time * .23) * .12
+  const sinX = Math.sin(pitch)
+  const cosX = Math.cos(pitch)
+  const sinY = Math.sin(yaw)
+  const cosY = Math.cos(yaw)
+  const spreadX = Math.min(width * .39, height * .69) * camera.zoom
+  const spreadY = Math.min(height * .43, width * .58) * camera.zoom
+  const points = new Map<string, ScreenPoint>(graph.nodes.map(node => {
+    const z = node.z * cosY - node.x * sinY
+    const depth = node.y * sinX + z * cosX
+    const scale = 4.6 / (4.6 - depth)
+    return [node.id, {
+      x: width / 2 + (node.x * cosY + node.z * sinY) * spreadX * scale,
+      y: height / 2 + (node.y * cosX - z * sinX) * spreadY * scale,
+      depth, color: node.color,
+    }]
+  }))
 
-  const pointScale = width < 520 ? .85 : 1.05
-  for (const point of scene.particles) {
-    const z = point.z + Math.sin(drift * 3 + point.x * 4 + point.y * 2) * .07
-    const depth = point.y * sine + z * cosine
-    const scale = 3.6 / (3.6 - depth)
-    const x = centerX + (point.x + z * pointerX * .22) * radius * scale
-    const y = centerY + (point.y * cosine - z * sine) * radius * scale
-    const size = (.61 + scale * .55) * pointScale * point.rim
-    ctx.fillStyle = colors[point.band]
-    ctx.globalAlpha = (.36 + depth * .39) * point.rim
-    ctx.fillRect(x - size * .5, y - size * .5, size, size)
-  }
-
-  for (const [index, strand] of scene.filaments.entries()) {
-    const angle = strand.angle + Math.sin(drift + strand.phase) * .12
-    const sway = Math.sin(time * .48 + strand.phase) * .075
-    const theta = angle + strand.spread + sway
-    const reach = radius * strand.reach
-    const startX = centerX + Math.cos(angle - .14) * radius * .49
-    const startY = centerY + Math.sin(angle - .14) * radius * .49
-    const x = centerX + Math.cos(theta) * reach
-    const y = centerY + Math.sin(theta) * reach
-    const steerX = centerX + Math.cos(angle - .27) * radius * .83
-    const steerY = centerY + Math.sin(angle - .27) * radius * .83
-    const color = colors[strand.band]
-    ctx.strokeStyle = color
-    ctx.globalAlpha = index % 4 === 0 ? .31 : .15
-    ctx.lineWidth = index % 4 === 0 ? .85 : .57
-    ctx.beginPath()
-    ctx.moveTo(startX, startY)
-    ctx.quadraticCurveTo(steerX, steerY, x, y)
-    ctx.stroke()
-
-    const glint = time > 0 && !scene.lite && index % 5 === 0
-      ? .17 + .65 * ((time * .16 + ((strand.phase % 1) + 1) % 1) % 1) : 1
-    const rest = 1 - glint
-    ctx.fillStyle = color
-    ctx.globalAlpha = index % 4 === 0 ? .68 : .28
-    ctx.beginPath()
-    ctx.arc(rest ** 2 * startX + 2 * rest * glint * steerX + glint ** 2 * x,
-      rest ** 2 * startY + 2 * rest * glint * steerY + glint ** 2 * y,
-      index % 4 === 0 ? 1.38 : .84, 0, turn)
-    ctx.fill()
-  }
-  ctx.globalAlpha = 1
-}
-
-export function drawIntelligenceLinks(
-  ctx: CanvasRenderingContext2D, graph: IntelligenceGraph, palette: Palette, width: number, height: number,
-  time: number, pointerX: number, pointerY: number, selected?: string,
-) {
-  const turnY = Math.sin(time * .25) * .12 + pointerX * .24
-  const turnX = Math.sin(time * .21) * .09 + pointerY * .17
-  const radius = Math.min(width * .302, height * .357)
-  const sinX = Math.sin(turnX)
-  const cosX = Math.cos(turnX)
-  const sinY = Math.sin(turnY)
-  const cosY = Math.cos(turnY)
-  function project(point: GraphPoint) {
-    const z = point.z * cosY - point.x * sinY
-    const scale = 4.8 / (4.8 - z)
-    return {
-      x: width / 2 + (point.x * cosY + point.z * sinY) * radius * scale,
-      y: height / 2 + (point.y * cosX - z * sinX) * radius * scale,
-    }
-  }
-  const points = new Map(graph.nodes.map(node => [node.id, { ...project(node), color: node.color }] as const))
-  const spectrum = graph.nodes.filter(node => node.facet?.type === 'catalog')
-
-  // The spectrum is the backdrop for the taxonomy. Saved-note connections are drawn separately below.
-  for (const [index, node] of spectrum.entries()) {
-    const next = spectrum[(index + 1) % spectrum.length]
-    const from = points.get(node.id)!
-    const to = points.get(next.id)!
-    const gradient = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
-    gradient.addColorStop(0, node.color)
-    gradient.addColorStop(1, next.color)
-    ctx.strokeStyle = gradient
-    ctx.shadowColor = node.color
-    ctx.shadowBlur = 15
-    ctx.lineWidth = 2.35
-    ctx.globalAlpha = .88
-    ctx.beginPath()
-    ctx.moveTo(from.x, from.y)
-    const angle = Math.atan2(node.y, node.x)
-    for (let step = 1; step <= 12; step++) {
-      const phase = angle + step / 12 / spectrum.length * turn
-      const projected = project({ x: Math.cos(phase), y: Math.sin(phase), z: 0 })
-      ctx.lineTo(projected.x, projected.y)
-    }
-    ctx.stroke()
+  // The light under each branch is centered on its extension, so it moves with the web.
+  for (const node of graph.nodes) {
+    if (node.kind !== 'extension') continue
+    const point = points.get(node.id)!
+    const radius = Math.min(width, height) * .29
+    const halo = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius)
+    halo.addColorStop(0, point.color + '1c')
+    halo.addColorStop(1, 'transparent')
+    ctx.fillStyle = halo
+    ctx.fillRect(point.x - radius, point.y - radius, radius * 2, radius * 2)
   }
 
   for (const [index, edge] of graph.edges.entries()) {
     const from = points.get(edge.from)!
     const to = points.get(edge.to)!
     const highlighted = selected === edge.from || selected === edge.to
-    const gradient = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
-    gradient.addColorStop(0, from.color)
-    const strong = edge.kind === 'structure' || highlighted
-    if (strong) gradient.addColorStop(.48, palette.colors[index % 3])
-    gradient.addColorStop(1, to.color)
-    const bend = edge.kind === 'authored' ? .17 : .10
+    const catalog = edge.kind === 'taxonomy' || edge.kind === 'structure'
+    const tones = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
+    tones.addColorStop(0, from.color)
+    const tint = palette.spectrum[index % palette.spectrum.length]
+    if (catalog) tones.addColorStop(.55, tint)
+    tones.addColorStop(1, to.color)
     const dx = to.x - from.x
     const dy = to.y - from.y
-    ctx.strokeStyle = gradient
-    ctx.globalAlpha = strong ? .83 : edge.kind === 'authored' ? .75 : edge.from === 'core' ? .15 : .39
-    ctx.lineWidth = strong ? 1.85 : edge.kind === 'authored' ? 1.2 : .85
+    const depth = (from.depth + to.depth) / 2
+    const alpha = highlighted ? .96 : selected ? .17 : catalog ? .61 : .76
+    const bend = (index % 2 === 0 ? 1 : -1) * (.075 + (index % 5) * .024)
+    const flex = Math.sin(time * .64 + index * .77) * .032
+    const strandCount = lite ? 1 : catalog || highlighted ? 5 : 2
+
+    ctx.strokeStyle = tones
     ctx.shadowColor = to.color
-    ctx.shadowBlur = strong ? 13 : 0
-    ctx.beginPath()
-    ctx.moveTo(from.x, from.y)
-    const x1 = from.x + dx * .33 - dy * bend
-    const y1 = from.y + dy * .33 + dx * bend
-    const x2 = from.x + dx * .67 - dy * bend
-    const y2 = from.y + dy * .67 + dx * bend
-    ctx.bezierCurveTo(x1, y1, x2, y2, to.x, to.y)
-    ctx.stroke()
-    if (time > 0 && strong) {
-      // A resting shimmer follows each curve. Its timing is independent of note activity.
-      const t = (time * .23 + index * .23) % 1
-      const rest = 1 - t
-      const x = rest ** 3 * from.x + 3 * rest ** 2 * t * x1 + 3 * rest * t ** 2 * x2 + t ** 3 * to.x
-      const y = rest ** 3 * from.y + 3 * rest ** 2 * t * y1 + 3 * rest * t ** 2 * y2 + t ** 3 * to.y
-      ctx.globalAlpha = Math.sin(t * Math.PI) * .82
-      ctx.fillStyle = '#ffffff'
+    for (let strand = 0; strand < strandCount; strand++) {
+      const offset = (strand - (strandCount - 1) / 2) * .14
+      const curve = bend + flex + offset
+      const x1 = from.x + dx * .28 - dy * curve
+      const y1 = from.y + dy * .28 + dx * curve
+      const x2 = from.x + dx * .72 - dy * (curve + .06)
+      const y2 = from.y + dy * .72 + dx * (curve + .06)
+      const filament = strandCount > 1 && strand !== Math.floor(strandCount / 2)
+      const light = Math.max(.29, alpha + depth * .10)
+      ctx.globalAlpha = filament ? light * (selected && !highlighted ? .18 : .28) : alpha
+      ctx.lineWidth = filament ? .57 : highlighted ? 1.75 : catalog ? 1.04 : 1.18
+      ctx.shadowBlur = filament ? 0 : highlighted ? 13 : 6
       ctx.beginPath()
-      ctx.arc(x, y, 1.55, 0, turn)
-      ctx.fill()
+      ctx.moveTo(from.x, from.y)
+      ctx.bezierCurveTo(x1, y1, x2, y2, to.x, to.y)
+      ctx.stroke()
+
+      if (lite || (selected && !highlighted) || (!catalog && filament)) continue
+      // Each point follows a curve between two actual graph vertices.
+      const count = filament ? 2 : catalog ? 4 : 2
+      ctx.shadowBlur = 0
+      for (let bead = 0; bead < count; bead++) {
+        const t = .06 + .88 * ((bead / count + (index + strand * 3) * .217 + time * (.086 + strand * .014)) % 1)
+        const near = 1 - t
+        const x = near ** 3 * from.x + 3 * near ** 2 * t * x1 + 3 * near * t ** 2 * x2 + t ** 3 * to.x
+        const y = near ** 3 * from.y + 3 * near ** 2 * t * y1 + 3 * near * t ** 2 * y2 + t ** 3 * to.y
+        ctx.fillStyle = bead % 2 === 0 ? to.color : tint
+        ctx.globalAlpha = (filament ? .46 : .88) * (highlighted ? 1 : .78)
+        ctx.beginPath()
+        ctx.arc(x, y, filament ? .65 : 1.23, 0, turn)
+        ctx.fill()
+      }
     }
   }
 

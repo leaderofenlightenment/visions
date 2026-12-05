@@ -81,13 +81,11 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .network-frame {
   position: relative; flex: 1 0 auto; min-height: 363px; overflow: hidden; display: grid; place-items: center;
   background:
-    radial-gradient(ellipse at 67% 33%, #2d1a562e, transparent 56%),
-    radial-gradient(ellipse at 30% 64%, #12416b25, transparent 54%), #0a0816;
-}
-.network-frame::before {
-  content: ""; width: min(72%, 320px); aspect-ratio: 1; position: absolute; border-radius: 50%; opacity: .66;
-  background: radial-gradient(circle, #512d7a3b, transparent 67%);
-  border: 1px solid #7553b62e; box-shadow: 0 0 32px #6342ae26, inset 0 0 28px #6342ae20;
+    radial-gradient(ellipse at 54% 48%, #28183f97, transparent 56%),
+    radial-gradient(ellipse at 15% 46%, #133a5e37, transparent 45%),
+    radial-gradient(ellipse at 84% 72%, #4c17483b, transparent 44%),
+    radial-gradient(circle, #b7a1dc25 .6px, transparent .85px) 0 0 / 21px 21px,
+    #080612;
 }
 .network-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .core-orb {

@@ -1,141 +1,151 @@
-type Point = { x: number; y: number; z: number; hue: number; size: number }
-type Vector = Pick<Point, 'x' | 'y' | 'z'>
-type Projected = { x: number; y: number; depth: number; scale: number }
-type Edge = { a: number; b: number; spark: boolean }
+type Vector = { x: number; y: number; z: number }
+type Point = Vector & { hue: number; size: number; junction: boolean }
+type Projected = Point & { scale: number }
+type Edge = { from: number; to: number; bridge: boolean }
+type Scene = { points: Point[]; edges: Edge[]; lite: boolean }
 
 const turn = Math.PI * 2
-const goldenAngle = Math.PI * (3 - Math.sqrt(5))
 
-function seededRandom(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 4294967296
+const branches = [
+  { angle: -2.73, radius: .59, hue: 193, depth: .14 },
+  { angle: -1.91, radius: .60, hue: 245, depth: -.40 },
+  { angle: -.94, radius: .62, hue: 283, depth: .28 },
+  { angle: -.07, radius: .64, hue: 199, depth: -.18 },
+  { angle: .87, radius: .61, hue: 321, depth: .37 },
+  { angle: 1.98, radius: .61, hue: 264, depth: -.25 },
+  { angle: 2.67, radius: .57, hue: 224, depth: .32 },
+]
+
+export function buildNeuralScene(lite: boolean): Scene {
+  const points: Point[] = [{ x: 0, y: 0, z: 0, hue: 272, size: 0, junction: false }]
+  const edges: Edge[] = []
+
+  function connect(from: number, to: number, bridge = false) {
+    edges.push({ from, to, bridge })
   }
-}
 
-export function buildNeuralScene(lite: boolean) {
-  const random = seededRandom(7343)
-  const count = lite ? 124 : 271
-  const points: Point[] = Array.from({ length: count }, (_, index) => {
-    const height = 1 - 2 * (index + .5) / count
-    const angle = index * goldenAngle
-    const ring = Math.sqrt(1 - height * height)
-    const r = .49 + .57 * Math.pow(random(), .42)
-    const ripple = 1 + .08 * Math.sin(angle * 3 + height * 5)
-    return {
-      x: Math.cos(angle) * ring * r * ripple,
-      y: height * r * .84,
-      z: Math.sin(angle) * ring * r,
-      hue: 202 + random() * 92,
-      size: .55 + Math.pow(random(), 3) * 1.5,
+  const junctions = branches.map(({ angle, radius, hue, depth }, index) => {
+    const direction = index % 2 === 0 ? 1 : -1
+    function point(distance: number, offset: number, z: number, size: number, junction = false) {
+      const azimuth = angle + offset * direction
+      points.push({ x: Math.cos(azimuth) * distance, y: Math.sin(azimuth) * distance, z, hue, size, junction })
+      return points.length - 1
     }
+
+    const junction = point(radius, 0, depth, 4.8, true)
+    const fork = point(radius + .18, -.23, depth * .66 + .11, 3.4)
+    const leaf = point(.89 - (index % 3) * .028, .17, depth - .18, 3.05)
+    const tip = point(.98 - (index % 2) * .06, -.28, depth * .42 - .14, 2.6)
+
+    connect(0, junction)
+    connect(junction, fork)
+    connect(junction, leaf)
+    connect(fork, tip)
+
+    if (!lite) {
+      const twig = point(.86 - (index % 3) * .045, -.43, -.19 - depth * .5, 2.3)
+      connect(fork, twig)
+    }
+    return { junction, fork, leaf }
   })
 
-  const pairs = new Set<string>()
-  const edges: Edge[] = []
-  for (const [a, point] of points.entries()) {
-    const near = points.map((target, b) => ({
-      b, distance: (point.x - target.x) ** 2 + (point.y - target.y) ** 2 + (point.z - target.z) ** 2,
-    })).filter(target => target.b !== a && target.distance < .2).sort((a, b) => a.distance - b.distance)
-    for (const { b } of near.slice(0, lite ? 3 : 4)) {
-      const key = Math.min(a, b) + ':' + Math.max(a, b)
-      if (pairs.has(key)) continue
-      pairs.add(key)
-      edges.push({ a, b, spark: random() < .055 })
-    }
+  for (let i = 0; i < junctions.length - 1; i++) {
+    // A few asymmetric crossings connect the branches without forming an outer ring.
+    const branch = junctions[i]
+    const next = junctions[i + 1]
+    connect(i % 2 ? branch.fork : branch.leaf, next.junction, true)
   }
 
-  const orbits = Array.from({ length: lite ? 3 : 5 }, (_, band) =>
-    Array.from({ length: 93 }, (_, i) => {
-      const phase = i / 92 * turn
-      const tilt = .38 + band * .56
-      const radius = 1.03 + band * .034 + .048 * Math.sin(phase * 4 + band)
-      return {
-        x: Math.cos(phase) * radius,
-        y: Math.sin(phase) * Math.cos(tilt) * radius,
-        z: Math.sin(phase) * Math.sin(tilt) * radius,
-      }
-    }),
-  )
-  return { points, edges, orbits, lite }
+  if (!lite) {
+    connect(junctions[0].fork, junctions[2].junction, true)
+    connect(junctions[3].leaf, junctions[5].junction, true)
+    connect(junctions[5].fork, junctions[6].leaf, true)
+  }
+
+  return { points, edges, lite }
 }
 
 export function drawNeuralScene(
-  ctx: CanvasRenderingContext2D, scene: ReturnType<typeof buildNeuralScene>,
+  ctx: CanvasRenderingContext2D, scene: Scene,
   width: number, height: number, time: number, pointerX: number, pointerY: number,
 ) {
-  const radius = Math.min(width * .435, height * .46)
-  const cx = width / 2
-  const cy = height / 2
-  const turnY = .32 + time * .19 + pointerX * .14
-  const turnX = .20 + Math.sin(time * .25) * .13 + pointerY * .16
+  const stretchX = Math.min(width * .452, height * .78)
+  const stretchY = height * .445
+  const turnY = .18 + Math.sin(time * .37) * .18 + pointerX * .15
+  const turnX = .10 + Math.sin(time * .29) * .09 + pointerY * .14
   const cosY = Math.cos(turnY)
   const sinY = Math.sin(turnY)
   const cosX = Math.cos(turnX)
   const sinX = Math.sin(turnX)
-  const project = (point: Vector): Projected => {
+
+  const projected: Projected[] = scene.points.map(point => {
     const x = point.x * cosY + point.z * sinY
     const z = point.z * cosY - point.x * sinY
     const y = point.y * cosX - z * sinX
     const depth = point.y * sinX + z * cosX
-    const scale = 3.9 / (3.9 - depth)
-    return { x: cx + x * radius * scale, y: cy + y * radius * scale, depth, scale }
-  }
-  const projected = scene.points.map(project)
-  ctx.clearRect(0, 0, width, height)
-  ctx.globalCompositeOperation = 'lighter'
-
-  for (const [index, orbit] of scene.orbits.entries()) {
-    ctx.beginPath()
-    for (const [i, point] of orbit.entries()) {
-      const p = project(point)
-      if (i === 0) ctx.moveTo(p.x, p.y)
-      else ctx.lineTo(p.x, p.y)
+    const scale = 4.6 / (4.6 - depth)
+    return {
+      ...point,
+      x: width / 2 + x * stretchX * scale,
+      y: height / 2 + y * stretchY * scale,
+      z: depth,
+      scale,
     }
-    ctx.lineWidth = .67
-    ctx.strokeStyle = index % 2 ? 'rgba(80,184,255,.15)' : 'rgba(169,100,250,.18)'
-    ctx.stroke()
+  })
+
+  ctx.clearRect(0, 0, width, height)
+  ctx.lineCap = 'round'
+
+  for (const bridge of [true, false]) {
+    for (const [index, edge] of scene.edges.entries()) {
+      if (edge.bridge !== bridge) continue
+      const from = projected[edge.from]
+      const to = projected[edge.to]
+      const depth = (from.z + to.z) / 2
+      const opacity = bridge ? .22 + depth * .11 : .65 + depth * .22
+      const gradient = ctx.createLinearGradient(from.x, from.y, to.x, to.y)
+      gradient.addColorStop(0, `hsla(${from.hue}, 92%, 75%, ${opacity * .75})`)
+      gradient.addColorStop(1, `hsla(${to.hue}, 94%, 71%, ${opacity})`)
+      ctx.strokeStyle = gradient
+      ctx.lineWidth = bridge ? .85 : 1.35 + depth * .53
+      ctx.beginPath()
+      ctx.moveTo(from.x, from.y)
+      ctx.lineTo(to.x, to.y)
+      ctx.stroke()
+
+      if (time > 0 && !bridge && index % 4 === 0) {
+        const progress = (time * .38 + index * .37) % 1
+        ctx.fillStyle = `hsla(${to.hue}, 100%, 92%, ${Math.sin(progress * Math.PI) * .7})`
+        ctx.beginPath()
+        ctx.arc(from.x + (to.x - from.x) * progress, from.y + (to.y - from.y) * progress, 1.7, 0, turn)
+        ctx.fill()
+      }
+    }
   }
 
-  for (const [index, edge] of scene.edges.entries()) {
-    const a = projected[edge.a]
-    const b = projected[edge.b]
-    const depth = (a.depth + b.depth + 2.2) / 4.4
-    const hue = (scene.points[edge.a].hue + scene.points[edge.b].hue) / 2
-    ctx.strokeStyle = `hsla(${hue}, 93%, 67%, ${.045 + depth * .29})`
-    ctx.lineWidth = .48 + depth * .61
-    ctx.beginPath()
-    ctx.moveTo(a.x, a.y)
-    ctx.lineTo(b.x, b.y)
-    ctx.stroke()
+  const nodeScale = Math.max(.79, Math.min(1.17, width / 500))
+  for (const node of projected.slice(1).sort((a, b) => a.z - b.z)) {
+    const radius = node.size * node.scale * nodeScale
+    if (node.junction || !scene.lite) {
+      const bloomSize = radius * (node.junction ? 4.4 : 3)
+      const bloom = ctx.createRadialGradient(node.x, node.y, radius * .74, node.x, node.y, bloomSize)
+      bloom.addColorStop(0, `hsla(${node.hue}, 100%, 65%, ${node.junction ? .38 : .21})`)
+      bloom.addColorStop(1, `hsla(${node.hue}, 100%, 54%, 0)`)
+      ctx.fillStyle = bloom
+      ctx.fillRect(node.x - bloomSize, node.y - bloomSize, bloomSize * 2, bloomSize * 2)
+    }
 
-    if (edge.spark && !scene.lite) {
-      const t = (time * (.28 + index % 5 * .044) + index * .618) % 1
-      const tail = Math.max(0, t - .2)
-      ctx.lineWidth = 1.15
-      ctx.strokeStyle = `hsla(${hue}, 100%, 78%, ${Math.sin(t * Math.PI) * (.26 + depth * .62)})`
+    ctx.fillStyle = `hsl(${node.hue}, 94%, ${77 + node.z * 10}%)`
+    ctx.beginPath()
+    ctx.arc(node.x, node.y, radius, 0, turn)
+    ctx.fill()
+
+    if (node.junction) {
+      ctx.strokeStyle = `hsla(${node.hue}, 93%, 78%, .52)`
+      ctx.lineWidth = .85
       ctx.beginPath()
-      ctx.moveTo(a.x + (b.x - a.x) * tail, a.y + (b.y - a.y) * tail)
-      ctx.lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+      ctx.arc(node.x, node.y, radius + 3, 0, turn)
       ctx.stroke()
     }
   }
-
-  for (const [index, point] of projected.entries()) {
-    const { size, hue } = scene.points[index]
-    const near = (point.depth + 1.2) / 2.4
-    const r = size * point.scale * (.7 + near * .67)
-    if (size > 1.35 && near > .53) {
-      const bloom = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, r * 4.5)
-      bloom.addColorStop(0, `hsla(${hue}, 96%, 66%, .36)`)
-      bloom.addColorStop(1, `hsla(${hue}, 96%, 66%, 0)`)
-      ctx.fillStyle = bloom
-      ctx.fillRect(point.x - r * 4.5, point.y - r * 4.5, r * 9, r * 9)
-    }
-    ctx.fillStyle = `hsla(${hue}, 90%, ${62 + near * 22}%, ${.27 + near * .67})`
-    ctx.beginPath()
-    ctx.arc(point.x, point.y, r, 0, turn)
-    ctx.fill()
-  }
-  ctx.globalCompositeOperation = 'source-over'
 }

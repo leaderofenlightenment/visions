@@ -66,7 +66,7 @@ test('keeps the centered core and opens the first unanswered short-path question
   await screen.findByText('Protect the morning for writing.')
   assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('value'), '1')
   assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('max'), '63')
-  fireEvent.click(screen.getByRole('button', { name: 'Begin the examination.' }))
+  fireEvent.click(network.getByRole('button', { name: 'VISIONS Core' }))
   await waitFor(() => assert.equal(document.activeElement?.id, coreFields[1].id))
   assert.equal(screen.getAllByRole('textbox').length, 21)
 })

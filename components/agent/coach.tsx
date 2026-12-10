@@ -98,7 +98,7 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
             {frameworks.map(key => <option key={key} value={key}>{key}</option>)}
           </select></label>
           <label>Message<textarea required rows={5} maxLength={6000} value={message} onChange={event => setMessage(event.target.value)}/></label>
-          <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Send this message and recent turns to Gemini</label>
+          <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Allow VISIONS to send this message and recent turns to an AI provider</label>
           <label><input type="checkbox" checked={memory} onChange={event => setMemory(event.target.checked)}/> Include my saved Personal Codex</label>
           <button className="primary-button" disabled={busy || !consent || requiresVerification || (needsKey && !userKey)}>{busy ? 'Working…' : 'Send message'}</button>
         </form>

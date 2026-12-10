@@ -7,6 +7,12 @@ import { uploadAgentPhoto, type MediaAsset } from './asset-client'
 
 const tabs = { extract: 'YouTube extractor', write: 'Writing Studio', thumbnail: 'Thumbnail Studio', music: 'Music Studio' } as const
 type Tool = keyof typeof tabs
+const consentLabels: Record<Tool, string> = {
+  extract: 'Allow VISIONS to analyze this public video using its AI service.',
+  write: 'Allow VISIONS to send my source material and reflection to an AI provider.',
+  thumbnail: 'Allow VISIONS to send my creative direction and selected reference images to an AI provider.',
+  music: 'Allow VISIONS to send my music brief and selected mood image to an AI provider.',
+}
 type Moment = { start_time: number; end_time: number; hook: string; thesis: string }
 type Copy = { x: string; threads: string; article: string }
 const copyLabels = { x: 'X thread', threads: 'Threads post', article: 'Article / newsletter' }
@@ -43,6 +49,13 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
     }).catch(error => { if (current) setStatus(error.message) })
     return () => { current = false }
   }, [])
+
+  function selectTool(next: Tool) {
+    if (next === tool) return
+    setTool(next)
+    setConsent(false)
+    setCodex(false)
+  }
 
   async function run(form: FormData) {
     if (!consent || busy) return
@@ -109,7 +122,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
     <section className="panel agent-card">
       <div className="agent-actions" role="group" aria-label="Business tools">
         {Object.entries(tabs).map(([key,label]) => <button key={key} className="secondary-button" type="button" aria-pressed={key === tool}
-          disabled={busy} onClick={() => setTool(key as Tool)}>{label}</button>)}
+          disabled={busy} onClick={() => selectTool(key as Tool)}>{label}</button>)}
       </div>
       {status && <p role="status">{status}</p>}
       {!tier ? !status && <p role="status">Checking your studio access…</p>
@@ -144,8 +157,13 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
               onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file, 'mood_photo'); event.target.value = '' }}/></label>
             {moodImage && <button type="button" className="secondary-button" onClick={() => setMoodImage('')}>Clear mood image selection</button>}
           </>}
-          <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Send this input and any selected images to Gemini</label>
-          {(tool === 'write' || tool === 'extract' || tool === 'thumbnail') && <label><input type="checkbox" checked={codex} onChange={event => setCodex(event.target.checked)}/> Include my Personal Codex</label>}
+          <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> {consentLabels[tool]}</label>
+          {tool === 'extract' && <p className="muted">Your highlights will appear here in VISIONS.</p>}
+          <details>
+            <summary>How AI works</summary>
+            <p>VISIONS uses Google’s AI API for these tools. With managed access, you use your VISIONS account and see your results here. If you connect your own Gemini API key, eligible requests count against your Google API usage.</p>
+          </details>
+          {(tool === 'write' || tool === 'extract' || tool === 'thumbnail') && <label><input type="checkbox" checked={codex} onChange={event => setCodex(event.target.checked)}/> Include relevant Personal Codex details in the request</label>}
           <button className="primary-button" disabled={!consent || busy}>{busy ? 'Working…' : 'Generate'}</button>
         </form>}
       {tool === 'extract' && moments.map(moment => <article className="agent-result" key={moment.start_time + ':' + moment.end_time}>
@@ -153,13 +171,13 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
         <button className="secondary-button" type="button" onClick={() => void copy(moment.hook + '\n' + moment.thesis)}>Copy moment</button>
       </article>)}
       {tool === 'extract' && moments.length > 0 && <button className="secondary-button" type="button"
-        onClick={() => { setSource(moments.map(item => item.hook + ' — ' + item.thesis).join('\n')); setTool('write') }}>Use moments in Content Studio</button>}
+        onClick={() => { setSource(moments.map(item => item.hook + ' — ' + item.thesis).join('\n')); selectTool('write') }}>Use moments in Writing Studio</button>}
       {tool === 'write' && writing && <div className="agent-result agent-form">
         <div className="agent-actions">{Object.entries(copyLabels).map(([key, label]) => <button type="button" className="secondary-button"
           key={key} aria-pressed={key === format} onClick={() => setFormat(key as keyof Copy)}>{label}</button>)}</div>
         <label>{copyLabels[format]}<textarea rows={14} value={writing[format]} onChange={event => setWriting({ ...writing, [format]: event.target.value })}/></label>
         <div className="agent-actions"><button type="button" className="secondary-button" onClick={() => void copy(writing[format])}>Copy writing</button>
-          <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); setTool('thumbnail') }}>Send to Thumbnail Studio</button></div>
+          <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Thumbnail Studio</button></div>
       </div>}
     </section>
     <section className="panel agent-card">
@@ -171,7 +189,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={asset.url} alt={asset.title} referrerPolicy="no-referrer"/>}
         <p><a href={asset.url} download target="_blank" rel="noreferrer">Open or download file</a></p>
-        {asset.kind === 'thumbnail' && <button type="button" className="secondary-button" onClick={() => { setRefine(asset.id); setTool('thumbnail') }}>Refine this thumbnail</button>}
+        {asset.kind === 'thumbnail' && <button type="button" className="secondary-button" onClick={() => { setRefine(asset.id); selectTool('thumbnail') }}>Refine this thumbnail</button>}
       </article>}
       <div className="agent-gallery">{assets.filter(item => ['music','thumbnail','brand_reference','mood_photo'].includes(item.kind)).map(item =>
         <article className="agent-result" key={item.id}><strong>{item.title}</strong>

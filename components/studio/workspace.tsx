@@ -270,7 +270,7 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
         {editable && runAction('art', image ? 'Regenerate art' : 'Generate art')}
       </section>
       <section className="studio-skill" aria-label="Hear">
-        <h4><AudioLines size={16}/> Hear <small>Music · ElevenLabs</small></h4>
+        <h4><AudioLines size={16}/> Hear <small>Soundtrack · ElevenLabs Music</small></h4>
         {state('music')}
         {editable && audio && !currentAudio && <p className="muted">This soundtrack uses an older idea. Regenerate it for the current draft.</p>}
         {audio && <><StudioAudio key={artifact.audio_path} source={audio}/><a href={audio} target="_blank" rel="noreferrer">Open audio</a></>}

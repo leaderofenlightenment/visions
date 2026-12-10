@@ -142,7 +142,7 @@ export function RelationshipsWorkbench() {
           : tool === 'roleplay' ? 'Your next line' : 'Humour interview answers'}
           <textarea rows={4} required maxLength={tool === 'roleplay' ? 900 : 5000} value={message} onChange={event => setMessage(event.target.value)}/>
         </label>
-        <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Send these details and any selected history to Gemini</label>
+        <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Allow VISIONS to send these details and any selected history to an AI provider</label>
         {tool !== 'vault' && <label><input type="checkbox" checked={includeCodex} onChange={event => setIncludeCodex(event.target.checked)}/> Include my Personal Codex</label>}
         <button className="primary-button" disabled={!consent || busy || (tool === 'roleplay' && turns.length >= 5)}>
           {busy ? 'Working…' : tool === 'roleplay' ? 'Send practice turn' : 'Prepare draft'}

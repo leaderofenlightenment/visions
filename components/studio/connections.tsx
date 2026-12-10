@@ -8,7 +8,7 @@ import { studioRequest } from './client'
 const permissions: Record<Provider, string> = {
   anthropic: 'Writes the idea and creative brief.',
   openai: 'Generates the editorial thumbnail.',
-  elevenlabs: 'Generates the soundtrack. Music access must be included in your plan.',
+  elevenlabs: 'Optional ElevenLabs Music connection for soundtrack generation in the Artifact Library. Requires ElevenLabs Music API access.',
   eden: 'Saves approved writing to your default Eden workspace. Use a custom key with Library Edit access.',
 }
 

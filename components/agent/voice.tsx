@@ -171,7 +171,7 @@ export function VoiceAgent({ initial = 'general', inline = false, embedded = fal
         socket.send(JSON.stringify({ realtimeInput: { audio: { data: packet(event.data), mimeType: 'audio/pcm;rate=16000' } } }))
       }
     } catch (error) {
-      if (active.current) closeCall(error instanceof ManagedError ? error.message : 'Voice could not connect. Check microphone access and Gemini setup.')
+      if (active.current) closeCall(error instanceof ManagedError ? error.message : 'Voice could not connect. Check microphone access and try again.')
       else {
         media?.getTracks().forEach(track => track.stop())
         if (audio) void audio.close().catch(() => undefined)
@@ -210,7 +210,7 @@ export function VoiceAgent({ initial = 'general', inline = false, embedded = fal
       <label>Framework<select value={framework} onChange={event => setFramework(event.target.value as VoiceFramework)}>
         {voiceFrameworks.map(key => <option key={key} value={key}>{modes[key]}</option>)}
       </select></label>
-      <label><input type="checkbox" disabled={live} checked={consent} onChange={event => setConsent(event.target.checked)}/> Send microphone audio to Gemini</label>
+      <label><input type="checkbox" disabled={live} checked={consent} onChange={event => setConsent(event.target.checked)}/> Allow VISIONS to stream microphone audio to its live voice provider</label>
       <label><input type="checkbox" disabled={live} checked={includeCodex} onChange={event => setIncludeCodex(event.target.checked)}/> Include my Personal Codex</label>
       <label><input type="checkbox" disabled={live} checked={saveTranscript} onChange={event => setSaveTranscript(event.target.checked)}/> Save an encrypted transcript</label>
       <label><input type="checkbox" disabled={live} checked={handsFree} onChange={event => { hands.current = event.target.checked; setHandsFree(event.target.checked) }}/> Hands-free microphone</label>

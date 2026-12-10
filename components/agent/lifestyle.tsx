@@ -109,7 +109,7 @@ export function LifestyleWorkbench() {
             setPhoto((await uploadAgentPhoto(file, photoKind)).id); setStatus('Photo ready.')
           }); event.target.value = '' }}/></label>}
         {skill === 'habit-audit' && <p className="muted">Select a habit with at least three recorded missed days. Selected misses: {misses}.</p>}
-        <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Send these details and the selected record or photo to Gemini</label>
+        <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Allow VISIONS to send these details and any selected record or photo to an AI provider</label>
         <label><input type="checkbox" checked={includeCodex} onChange={event => setIncludeCodex(event.target.checked)}/> Include my Personal Codex</label>
         <button className="primary-button" disabled={busy || !consent || Boolean(photoKind && !photo) || (skill === 'habit-audit' && misses < 3)}>
           {busy ? 'Working…' : 'Generate plan'}

@@ -239,6 +239,11 @@ export function Nexus() {
           onClick={event => { event.preventDefault(); navigate(id) }}>
           <Icon size={17} aria-hidden="true"/> {label}
         </a>)}
+        <a href="/agent" className="nav-link">VISIONS Coach</a>
+        <a href="/business" className="nav-link">Business Studio</a>
+        <a href="/lifestyle" className="nav-link">Lifestyle Lab</a>
+        <a href="/relationships" className="nav-link">Relationships Studio</a>
+        <a href="/codex-book" className="nav-link">Visions of Divinity</a>
       </nav>
     </aside>
     <main id="main-content" className="page examination-page" tabIndex={-1}>

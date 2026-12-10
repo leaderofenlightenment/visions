@@ -6,6 +6,8 @@ import type { FrameworkStore } from './use-framework'
 export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [register, setRegister] = useState(false)
+  const [notice, setNotice] = useState('')
   const signedIn = mode === 'account'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -13,12 +15,15 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
     const fields = new FormData(event.currentTarget)
     setBusy(true)
     setError('')
+    setNotice('')
     try {
       const response = await fetch('/api/account', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(signedIn ? { action: 'signout' } : { action: 'signin', email: fields.get('email'), password: fields.get('password') }),
+        body: JSON.stringify(signedIn ? { action: 'signout' } : { action: register ? 'signup' : 'signin', email: fields.get('email'), password: fields.get('password') }),
       })
-      if (!response.ok) throw new Error((await response.json()).error ?? 'Could not change account access.')
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error ?? 'Could not change account access.')
+      if (result.verifyEmail) setNotice('Check your email for a confirmation link, then sign in.')
       window.dispatchEvent(new Event('visions-account'))
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not change account access.')
@@ -30,10 +35,13 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
     <form className="personal-form" onSubmit={submit}>
       {!signedIn && <>
         <label>Email <input name="email" type="email" autoComplete="username" maxLength={254} required/></label>
-        <label>Password <input name="password" type="password" autoComplete="current-password" maxLength={1024} required/></label>
+        <label>Password <input name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={register ? 12 : undefined} maxLength={1024} required/></label>
       </>}
+      {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      <button className="primary-button" disabled={busy || mode === 'loading'}>{signedIn ? 'Sign out' : 'Sign in'}</button>
+      <button className="primary-button" disabled={busy || mode === 'loading'}>{signedIn ? 'Sign out' : register ? 'Create account' : 'Sign in'}</button>
+      {!signedIn && <button className="secondary-button" type="button" disabled={busy}
+        onClick={() => { setRegister(value => !value); setError(''); setNotice('') }}>{register ? 'Back to sign in' : 'Create an account'}</button>}
     </form>
   </section>
 }

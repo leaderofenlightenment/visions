@@ -1,0 +1,33 @@
+.agent-page { max-width: 1200px; padding: clamp(18px, 4vw, 58px); margin: auto; }
+.agent-page > nav { display: flex; gap: .8rem 1.3rem; flex-wrap: wrap; margin-bottom: 2rem; color: var(--muted); }
+.agent-page > nav a:hover { color: var(--accent-text); }
+.agent-columns { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem; align-items: start; }
+.agent-card { padding: clamp(16px, 3vw, 28px); min-width: 0; }
+.agent-form, .agent-voice { accent-color: #b68df3; }
+.agent-form { display: grid; gap: .85rem; }
+.agent-form label, .agent-voice label { display: block; }
+.agent-form :is(input:not([type=checkbox]),textarea,select), .agent-voice select { display: block; width: 100%; padding: .6rem; margin-top: .35rem; background: #120c1d; color: #f5eef9; border: 1px solid #55416a; border-radius: 6px; }
+.agent-form textarea { resize: vertical; }
+.agent-voice label { margin: .6rem 0; }
+.agent-voice-meter, .agent-quota { display: flex; gap: .7rem; align-items: center; justify-content: space-between; margin: .6rem 0; }
+.agent-messages { max-height: 420px; overflow: auto; }
+.agent-messages article { border-bottom: 1px solid #463657; padding: .7rem 0; overflow-wrap: anywhere; }
+.agent-voice pre { white-space: pre-wrap; max-height: 14rem; overflow: auto; }
+.agent-orb { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; border-radius: 999px; }
+.agent-reader { max-width: 820px; }
+.agent-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+.agent-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: .8rem; }
+.agent-page audio, .agent-page img { max-width: 100%; }
+.agent-result { border-top: 1px solid #463657; margin-top: 1rem; padding-top: 1rem; }
+@media (max-width: 770px) { .agent-columns { grid-template-columns: 1fr; } }
+.agent-details { display: grid; gap: .4rem; }
+.agent-details dt { font-weight: 600; }
+.agent-details dd { margin: .2rem 0 .5rem; overflow-wrap: anywhere; }
+.agent-page [aria-pressed="true"] { outline: 1px solid #b68df3; }
+@media print {
+  body:has(.agent-print) { background: white; color: black; }
+  body:has(.agent-print) :is(.agent-orb, .agent-no-print, .agent-page > nav, .agent-page > h1) { display: none; }
+  .agent-page:has(.agent-print) :is(.agent-columns, .agent-card) { display: block; background: white; color: black; border: 0; padding: 0; }
+  .agent-page:has(.agent-print) .agent-columns > :not(:has(.agent-print)),
+  .agent-page:has(.agent-print) .agent-card > :not(.agent-print) { display: none; }
+}

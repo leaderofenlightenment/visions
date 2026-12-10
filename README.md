@@ -41,3 +41,7 @@ Apply the [migrations](supabase/migrations) in filename order. For an existing S
 ## Second Brain
 
 Open **Notes** in the dashboard, sign in, and create your private workspace. Create a note, journal entry, or document, or use **Capture** to save to Inbox. **Knowledge Domains** browses saved captures by domain or tag. The VISIONS Intelligence Network updates as you organize and link your captures. Markdown import and JSON export are in **Account and settings**. [Workspace guide](docs/second-brain.md)
+
+### Managed VISIONS workspaces
+
+For local Terminal commands, Supabase setup, Gemini configuration and the signed purchase webhook, see the [managed workspace guide](docs/managed-agent-setup.md).

@@ -15,3 +15,7 @@ export function edenOfferLinks(env: Record<string, string | undefined> = process
     concierge: httpsLink(env.VISIONS_EDEN_COACHING_APPLICATION_URL),
   }
 }
+
+export function edenAnnualCheckout() {
+  return httpsLink(process.env.VISIONS_EDEN_ANNUAL_CHECKOUT_URL)
+}

@@ -1,0 +1,58 @@
+import { z } from 'zod'
+import { AgentRequestError, agentFailure, managedAgentAccess, withGeminiQuota } from '@/lib/ai/router'
+import { assertDb, privateReply, readCodex, recentChat } from '@/lib/ai/workspace'
+import { agentRules, codexContext, frameworkInstruction, frameworks } from '@/lib/ai/frameworks'
+import { delimitedContext } from '@/lib/ai/policy'
+import { validatedJson } from '@/lib/security/inputs'
+import { appEncryptionKey, encryptPrivateRecord } from '@/lib/security/crypto'
+import { cachedKnowledge } from '@/lib/ai/knowledge-cache'
+import { bookChapters, formationPrimer } from '@/lib/ai/visions-codex'
+
+export const maxDuration = 150
+
+export async function GET(request: Request) {
+  try {
+    const access = await managedAgentAccess()
+    const conversation = z.uuid().safeParse(new URL(request.url).searchParams.get('conversation'))
+    if (!conversation.success) throw new AgentRequestError(400)
+    return privateReply({ messages: await recentChat(access, conversation.data) })
+  } catch (error) { return agentFailure(error) }
+}
+
+export async function POST(request: Request) {
+  try {
+    const access = await managedAgentAccess()
+    const data = await validatedJson(request, z.strictObject({
+      message: z.string().trim().min(1).max(6000), framework: z.enum(frameworks), conversation: z.uuid(), requestId: z.uuid(),
+      consent: z.literal(true), includeCodex: z.boolean(),
+    }), 36000)
+    if (!data) throw new AgentRequestError(400)
+    appEncryptionKey()
+    const history = await recentChat(access, data.conversation)
+    const memory = data.includeCodex ? codexContext((await readCodex(access)).codex, data.framework) : []
+    const chapters = access.tier === 'annual_333' ? (await bookChapters()).map(chapter => chapter.markdown).join('\n').slice(0, 90000) : ''
+    const basis = [agentRules, formationPrimer].join('\n\n')
+    const guidance = frameworkInstruction(data.framework)
+    const cache = await cachedKnowledge(access, basis, chapters)
+    const context = JSON.stringify({ personalCodex: memory, conversation: history.slice(-8).map(row => ({ ...row, text: row.text.slice(0, 1200) })) })
+    const answer = await withGeminiQuota(access, 'coach', 1, data.requestId, async ({ ai, model, tier }) => {
+      const result = await ai.models.generateContent({
+        model, contents: 'Active framework: ' + guidance + '\n' + delimitedContext(data.message, context),
+        config: cache?.name && cache.model === model && tier === 'annual_333'
+          ? { cachedContent: cache.name, maxOutputTokens: 1800 }
+          : { systemInstruction: tier === 'annual_333' ? [basis, chapters].join('\n\n') : basis, maxOutputTokens: 1800 },
+      })
+      const text = result.text?.trim()
+      if (!text || text.length > 16000) throw new Error('Invalid provider response')
+      return text
+    })
+    const messages = (['user', 'assistant'] as const).map((role, index) => {
+      const id = crypto.randomUUID()
+      return { id, role, user_id: access.userId, framework: data.framework, conversation_id: data.conversation,
+        created_at: new Date(Date.now() + index).toISOString(),
+        ciphertext: encryptPrivateRecord(index === 0 ? data.message : answer, { table: 'chat_messages', userId: access.userId, recordId: id }) }
+    })
+    assertDb((await access.admin.from('chat_messages').insert(messages)).error)
+    return privateReply({ answer })
+  } catch (error) { return agentFailure(error) }
+}

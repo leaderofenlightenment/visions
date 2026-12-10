@@ -1,0 +1,1 @@
+Place approved, publishable chapter Markdown in this directory. Use numbered names such as 01-introduction.md and start each chapter with a level-one heading. The reader currently shows a labelled editorial primer until chapters are supplied.

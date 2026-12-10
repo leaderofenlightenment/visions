@@ -39,7 +39,17 @@ export async function managedAgentAccess() {
     p_verified_email: user.email_confirmed_at ? user.email ?? null : null,
   })
   if (profile.error) throw new AgentRequestError(503)
-  return { admin, userId: user.id }
+  let tier = z.enum(planTiers).parse(profile.data)
+  if (process.env.NODE_ENV === 'development' && ['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
+    const override = z.enum(planTiers).safeParse(process.env.VISIONS_DEV_TIER)
+    if (override.success) {
+      tier = override.data
+      const expires = tier === 'annual_333' ? new Date(Date.now() + 86400000).toISOString() : null
+      const changed = await admin.from('profiles').update({ plan_tier: tier, plan_expires_at: expires }).eq('user_id', user.id)
+      if (changed.error) throw new AgentRequestError(503)
+    }
+  }
+  return { admin, userId: user.id, tier }
 }
 
 type Access = Awaited<ReturnType<typeof managedAgentAccess>>
@@ -70,7 +80,7 @@ export async function settleManagedQuota(access: Access, reservationId: string, 
 
 export async function withGeminiQuota<T>(
   access: Access, feature: AgentFeature, cost: number, requestId: string,
-  requestProvider: (context: { ai: GoogleGenAI; model: string; reservationId: string }) => Promise<T>,
+  requestProvider: (context: { ai: GoogleGenAI; model: string; reservationId: string; tier: 'free' | 'annual_333' }) => Promise<T>,
 ) {
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey) throw new AgentRequestError(503)
@@ -104,7 +114,7 @@ export async function withGeminiQuota<T>(
         fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }),
       },
     })
-    output = await requestProvider({ ai, model, reservationId: reservation.id })
+    output = await requestProvider({ ai, model, reservationId: reservation.id, tier: reservation.tier })
   } catch {
     await settleManagedQuota(access, reservation.id, 'refunded').catch(() => {
       console.warn('VISIONS managed quota refund could not be recorded.')

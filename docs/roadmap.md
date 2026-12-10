@@ -38,9 +38,10 @@ See [Artifact Studio setup](artifact-studio.md).
 ## Managed VISIONS Agent
 
 - [x] Stage 1. Audit the existing app and add database, entitlement, transport, and quota protection.
-- [ ] Stage 2. Connect the encrypted Personal Codex, reader, chat coach, and Voice Agent.
-- [ ] Stage 3. Connect Business Studio and the signed purchase webhook.
-- [ ] Stage 4. Connect Lifestyle Lab and Relationships Studio.
-- [ ] Stage 5. Verify all live endpoints and provider limits in staging.
+- [x] Stage 2. Connect the encrypted Personal Codex, reader, chat coach, and Voice Agent.
+- [x] Stage 3. Connect Business Studio and the signed purchase webhook.
+- [x] Stage 4. Connect Lifestyle Lab and Relationships Studio.
+- [x] Stage 5. Verify local security, quota concurrency, request contracts, and the production build.
+- [ ] Release gate. Verify real Gemini and checkout credentials in staging and deploy the two approved migrations.
 
 See the [foundation audit](managed-agent-foundation.md).

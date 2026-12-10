@@ -9,6 +9,8 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import 'katex/dist/katex.min.css'
 import './globals.css'
 import './studio.css'
+import './agent.css'
+import { VoiceAgent } from '@/components/agent/voice'
 import './knowledge/workspace.css'
 
 export const dynamic = 'force-dynamic'
@@ -19,5 +21,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>
+  return <html lang="en"><body>{children}<VoiceAgent/></body></html>
 }

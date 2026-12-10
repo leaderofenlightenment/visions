@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { PGlite } from '@electric-sql/pglite'
 import { dailyBudget, delimitedContext, modelFor, quotaPolicy } from '../lib/ai/policy'
 import { appEncryptionKey, decryptPrivateRecord, encryptPrivateRecord } from '../lib/security/crypto'
@@ -153,6 +154,8 @@ test('protects entitlements and content, reserves before use, and enforces quota
     // One account predates the migration. Others register and confirm after it.
     await db.query("insert into auth.users values ($1,'alice@example.org',now())", [alice])
     await db.exec(await readFile('supabase/migrations/' + migration, 'utf8'))
+    const workspaceMigration = migrations.find(file => file.endsWith('_managed_agent_workspaces.sql'))!
+    await db.exec(await readFile('supabase/migrations/' + workspaceMigration, 'utf8'))
     const reservation = async (user: string, feature: string, cost: number, request = randomUUID(), maximum = 100) => {
       return (await db.query<{ value: { status: string; id?: string } }>(
         'select public.consume_user_quota($1,$2,$3,$4,$5,$5) value', [user, feature, cost, request, maximum],
@@ -190,6 +193,17 @@ test('protects entitlements and content, reserves before use, and enforces quota
     await assert.rejects(reservation(bob, 'coach', 1), /permission denied/)
 
     await db.exec('set role service_role')
+    const brand = (owner: string) => {
+      const id = randomUUID()
+      return db.query("insert into saved_assets(id,user_id,kind,title,object_path,mime_type,size_bytes) values ($1,$2,'brand_reference','Sample',$3,'image/png',500)",
+        [id, owner, owner + '/' + id + '/asset.png'])
+    }
+    await assert.rejects(brand(cory), /annual plan/)
+    for (let index = 0; index < 5; index++) await brand(alice)
+    await assert.rejects(brand(alice), /reference limit/)
+    const ownHabit = (await db.query<{ id: string }>('select id from habits where user_id=$1', [alice])).rows[0].id
+    await assert.rejects(db.query("insert into visions_habit_days values ($1,$2,current_date,false)", [bob, ownHabit]), /foreign key/)
+    await db.query("insert into visions_habit_days values ($1,$2,current_date,false)", [alice, ownHabit])
     assert.equal((await reservation(cory, 'music', 1)).status, 'locked')
     assert.equal((await reservation(cory, 'coach', 1, randomUUID(), 0)).status, 'global_limit')
     const voice = await reservation(cory, 'voice', 180)
@@ -214,4 +228,45 @@ test('protects entitlements and content, reserves before use, and enforces quota
     const counts = (await db.query('select total_requests,free_requests from visions_daily_budget')).rows
     assert.deepEqual(counts, [{ total_requests: 18, free_requests: 18 }])
   } finally { await db.close() }
+})
+
+test('checks managed request contracts for reflection, media controls and five-turn practice', async () => {
+  const { extractInput, musicInput, thumbnailInput, writeInput } = await import('../lib/ai/skills')
+  const { turnInput, fitness, person } = await import('../lib/ai/pillar-contracts')
+  const request = { consent: true as const, includeCodex: false, requestId: randomUUID() }
+  const video = 'https://youtu.be/abcde1234_-'
+  assert.equal(extractInput.parse({ ...request, url: video }).url, 'https://www.youtube.com/watch?v=abcde1234_-')
+  assert.equal(extractInput.safeParse({ ...request, url: video, userId: randomUUID() }).success, false)
+  assert.equal(writeInput.safeParse({ ...request, source: 'A source', reflection: ' ' }).success, false)
+  assert.equal(writeInput.safeParse({ ...request, source: 'A source', reflection: 'This reminds me of a recurring problem in my work.' }).success, true)
+  assert.equal(thumbnailInput.safeParse({ ...request, direction: 'Art', style: 'editorial', ratio: '1:1', references: [] }).success, false)
+  assert.equal(musicInput.safeParse({ ...request, direction: 'Audio', genre: 'Ambient', mood: 'Quiet', vocals: false, length: 'full' }).success, true)
+  assert.equal(turnInput.safeParse({ ...request, scenario: 'Practise a polite refusal.', debrief: true, mode: 'banter',
+    turns: Array.from({ length: 6 }, () => ({ user: 'I decline.', partner: 'Understood.' })),
+  }).success, false)
+  assert.equal(fitness.safeParse({ title: 'Incomplete', weeks: [] }).success, false)
+  assert.equal(person.safeParse({ name: 'Test', context: 'At a workshop', interests: [], openLoops: [],
+    promises: [], history: [], followUp: 'unknown' }).success, false)
+})
+
+test('the voice worklet resamples mono frames to signed 16-bit PCM at 16 kHz', async () => {
+  let make: (() => { process(inputs: Float32Array[][]): boolean }) | undefined
+  const outputs: ArrayBuffer[] = []
+  const worklet = await readFile('public/visions-pcm.js', 'utf8')
+  runInNewContext(worklet, {
+    AudioWorkletProcessor: class { port = { postMessage: (buffer: ArrayBuffer) => outputs.push(buffer) } },
+    registerProcessor(name: string, Processor: new () => { process(inputs: Float32Array[][]): boolean }) {
+      assert.equal(name, 'visions-pcm')
+      make = () => new Processor()
+    },
+    sampleRate: 48000,
+  })
+  const pcm = make!()
+  const input = new Float32Array(960).fill(.5)
+  assert.equal(pcm.process([[input.slice(0, 128)]]), true)
+  assert.equal(outputs.length, 0)
+  assert.equal(pcm.process([[input.slice(128)]]), true)
+  assert.equal(outputs.length, 1)
+  assert.equal(new Int16Array(outputs[0]).length, 320)
+  assert.equal(new Int16Array(outputs[0])[0], 16384)
 })

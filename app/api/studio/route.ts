@@ -4,7 +4,7 @@ import { jsonBody } from '@/lib/supabase-server'
 import { decryptProviderKey, encryptProviderKey, validateProviderKey } from '@/lib/studio/credentials'
 import { runStudioProvider, StudioProviderError, studioModels, testStudioProvider } from '@/lib/studio/providers'
 import { artifactBucket, changeArtifact, detail, discardArtifact, getArtifact, hasStudio, makePreview, mediaPrefix,
-  resolveSources, studioAccess, StudioError, studioIndex, studioRpcError, type ActiveStudio } from '@/lib/studio/server'
+  resolveSources, studioAccess, studioAnnual, StudioError, studioIndex, studioRpcError, type ActiveStudio } from '@/lib/studio/server'
 import { skillProviders, studioProviders, type Provider, type StudioSkill } from '@/lib/studio/types'
 
 export const maxDuration = 150
@@ -108,6 +108,7 @@ export async function POST(request: Request) {
     if (access.response) return access.response
     if (!hasStudio(access)) return cognitiveError('Studio needs a private workspace and server configuration.', 503)
     if (body.action === 'save-key' || body.action === 'test-key' || body.action === 'disconnect-key') {
+      if (body.action !== 'disconnect-key' && !await studioAnnual(access)) throw new StudioError('Provider connections require VISIONS Annual.', 402)
       return await credentials(access, body)
     }
     if (body.action === 'create') {
@@ -127,6 +128,7 @@ export async function POST(request: Request) {
     if (body.action === 'preview' || body.action === 'run') {
       const skill = (Object.keys(skillProviders) as StudioSkill[]).find(value => body.skill === value)
       if (!skill) throw new StudioError('Select a Studio action.')
+      if (skill !== 'eden' && !await studioAnnual(access)) throw new StudioError('Artifact generation requires VISIONS Annual.', 402)
       return await generate(access, body, id, skill)
     }
     const artifact = await getArtifact(access, id)

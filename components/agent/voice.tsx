@@ -42,8 +42,9 @@ function play(call: Active, data: string) {
   node.start(time)
 }
 
-export function VoiceAgent({ initial = 'general', inline = false }: { initial?: VoiceFramework; inline?: boolean }) {
+export function VoiceAgent({ initial = 'general', inline = false, embedded = false }: { initial?: VoiceFramework; inline?: boolean; embedded?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const mounted = useRef(false)
   const active = useRef<Active | null>(null)
   const mic = useRef(false)
   const hands = useRef(true)
@@ -61,11 +62,21 @@ export function VoiceAgent({ initial = 'general', inline = false }: { initial?: 
   const [live, setLive] = useState(false)
   const [activeFramework, setActiveFramework] = useState<VoiceFramework>(initial)
 
-  useEffect(() => () => {
-    const call = active.current
-    call?.socket?.close()
-    call?.media.getTracks().forEach(track => track.stop())
-    if (call) void call.audio.close().catch(() => undefined)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      const call = active.current
+      active.current = null
+      call?.socket?.close()
+      call?.media.getTracks().forEach(track => track.stop())
+      if (call) void call.audio.close().catch(() => undefined)
+      if (call?.sessionId) {
+        void fetch('/api/voice/complete', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: call.sessionId, transcript: save.current ? call.transcript : '' }),
+        }).catch(() => undefined)
+      }
+    }
   }, [])
 
   function closeCall(message = '', publish = true) {
@@ -100,7 +111,7 @@ export function VoiceAgent({ initial = 'general', inline = false }: { initial?: 
       await audio.resume()
       media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
       await audio.audioWorklet.addModule('/visions-pcm.js')
-      if (!dialog.current?.open) { media.getTracks().forEach(track => track.stop()); await audio.close(); return }
+      if (!mounted.current || (!embedded && !dialog.current?.open)) { media.getTracks().forEach(track => track.stop()); await audio.close(); return }
       const call: Active = { audio, media, nodes: new Set(), playAt: 0, ready: false, transcript: '' }
       active.current = call
       save.current = saveTranscript
@@ -194,9 +205,7 @@ export function VoiceAgent({ initial = 'general', inline = false }: { initial?: 
     }
   }
 
-  return <>
-    <button className={inline ? 'secondary-button' : 'agent-orb primary-button'} onClick={() => dialog.current?.showModal()} type="button"><Mic size={17}/> VISIONS Voice</button>
-    <dialog className="workspace-dialog agent-voice" ref={dialog} onClose={() => closeCall()}>
+  const controls = <>
       <h2>VISIONS Voice</h2>
       <label>Framework<select value={framework} onChange={event => setFramework(event.target.value as VoiceFramework)}>
         {voiceFrameworks.map(key => <option key={key} value={key}>{modes[key]}</option>)}
@@ -219,8 +228,12 @@ export function VoiceAgent({ initial = 'general', inline = false }: { initial?: 
           : <button className="primary-button" type="button" disabled={!consent} onClick={() => void start(framework)}>Start call</button>}
         {live && framework !== activeFramework && <button className="secondary-button" type="button"
           onClick={() => { closeCall(); void start(framework) }}>Switch with a new call</button>}
-        <button className="secondary-button" type="button" onClick={() => dialog.current?.close()}>Close</button>
+        {!embedded && <button className="secondary-button" type="button" onClick={() => dialog.current?.close()}>Close</button>}
       </div>
-    </dialog>
+  </>
+  if (embedded) return <section className="agent-voice">{controls}</section>
+  return <>
+    <button className={inline ? 'secondary-button' : 'agent-orb primary-button'} onClick={() => dialog.current?.showModal()} type="button"><Mic size={17}/> VISIONS Voice</button>
+    <dialog className="workspace-dialog agent-voice" ref={dialog} onClose={() => closeCall()}>{controls}</dialog>
   </>
 }

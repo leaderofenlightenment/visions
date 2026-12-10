@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { roles, type VoiceFramework } from '@/lib/ai/journey'
+import { roles } from '@/lib/ai/journey'
 import { agentFetch } from './client'
 import { AgentResult } from './result'
-import { VoiceAgent } from './voice'
 
 const tools = { vault: 'People Vault', roleplay: 'Boundary roleplay', reframe: 'Message reframer', romance: 'Humour and presence' } as const
 type Skill = keyof typeof tools
@@ -12,7 +11,6 @@ type Mode = typeof roles[number]
 type SpeakerTurn = { user: string; partner: string }
 type Contact = { id: string; revision: number; value: Record<string, unknown> }
 type Reflection = { date: string; reflection: string }
-const voiceModes: Record<Skill, VoiceFramework> = { vault: 'people_vault', roleplay: 'roleplay', reframe: 'general', romance: 'roleplay' }
 
 export function RelationshipsWorkbench() {
   const [tool, setTool] = useState<Skill>('vault')
@@ -33,6 +31,7 @@ export function RelationshipsWorkbench() {
   const [status, setStatus] = useState('')
   const [journal, setJournal] = useState('')
   const [date, setDate] = useState('')
+  const [manual, setManual] = useState(false)
   const [voiceNotes, setVoiceNotes] = useState<{ id: string; transcript: string }[]>([])
 
   useEffect(() => {
@@ -53,7 +52,7 @@ export function RelationshipsWorkbench() {
 
   function change(next: Skill) {
     setTool(next); setSelected(undefined); setResult(undefined); setEdit(false); setTurns([]); setBrief(false)
-    setMode('boundaries'); setStatus(''); setMessage(''); setVoiceNotes([])
+    setMode('boundaries'); setStatus(''); setMessage(''); setVoiceNotes([]); setManual(false)
   }
 
   function show(value: Record<string, unknown>) { setResult(value); setEdited(JSON.stringify(value, null, 2)); setEdit(false) }
@@ -121,7 +120,6 @@ export function RelationshipsWorkbench() {
       <div className="agent-actions" aria-label="Relationship tools">{Object.entries(tools).map(([key,label]) =>
         <button type="button" key={key} className="secondary-button" aria-pressed={tool === key} disabled={busy}
           onClick={() => change(key as Skill)}>{label}</button>)}</div>
-      {(tool === 'vault' || tool === 'roleplay' || tool === 'romance') && <VoiceAgent key={tool} initial={voiceModes[tool]} inline/>}
       {status && <p role="status">{status}</p>}
       {tool === 'vault' && <div className="agent-actions">
         <button type="button" className="secondary-button" disabled={busy} onClick={() => void openVoiceNotes()}>Open saved voice notes</button>
@@ -169,6 +167,32 @@ export function RelationshipsWorkbench() {
     <section className="panel agent-card">
       {tool === 'vault' ? <>
         <h2>Private contacts</h2>
+        <button className="secondary-button" type="button" onClick={() => setManual(value => !value)}>{manual ? 'Close manual contact form' : 'Add a contact manually'}</button>
+        {manual && <form className="agent-form" onSubmit={event => {
+          event.preventDefault()
+          const fields = new FormData(event.currentTarget)
+          const entry = (name: string) => String(fields.get(name) ?? '').trim()
+          const list = (name: string) => entry(name).split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+          const value = {
+            name: entry('name'), context: entry('context'), followUp: entry('followUp') || null,
+            interests: list('interests'), openLoops: list('openLoops'), promises: list('promises'), history: list('history'),
+          }
+          void perform(async () => {
+            await agentFetch('/api/relationships/vault', { confirmed: true, value }, 'PUT')
+            setPeople((await agentFetch<{ records: Contact[] }>('/api/relationships/vault')).records)
+            setManual(false)
+            setStatus('Contact saved privately.')
+          })
+        }}>
+          <label>Name<input name="name" maxLength={140} required/></label>
+          <label>How you know them<textarea name="context" maxLength={1400} required/></label>
+          <label>Interests, one per line<textarea name="interests" maxLength={2400}/></label>
+          <label>Open topics, one per line<textarea name="openLoops" maxLength={2500}/></label>
+          <label>Commitments, one per line<textarea name="promises" maxLength={2500}/></label>
+          <label>Interaction history, one entry per line<textarea name="history" maxLength={9000}/></label>
+          <label>Follow-up date<input name="followUp" type="date"/></label>
+          <button className="primary-button" disabled={busy}>Save new contact</button>
+        </form>}
         {people.map(item => <article className="agent-result" key={item.id}>
           <strong>{String(item.value.name)}</strong>
           <button type="button" className="secondary-button" onClick={() => { setSelected(item); setBrief(false); show(item.value) }}>Open contact</button>

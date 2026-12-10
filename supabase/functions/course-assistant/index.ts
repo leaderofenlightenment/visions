@@ -52,7 +52,11 @@ Deno.serve(async request => {
     const enrollment = await learner.from('course_enrollments').select('user_id')
       .eq('user_id', auth.user.id).maybeSingle()
     if (enrollment.error) return error('Could not verify course access.', 503)
-    if (!enrollment.data) return error('The course assistant requires paid course access.', 403)
+    if (!enrollment.data) {
+      const annual = await learner.rpc('visions_course_access')
+      if (annual.error && !['PGRST202', '42883'].includes(annual.error.code)) return error('Could not verify course access.', 503)
+      if (annual.data !== true) return error('The course assistant requires paid course access.', 403)
+    }
 
     const input = await readBody(request)
     if (!input) return error('Enter an API key, model ID, and question, and confirm the provider transfer.', 400)

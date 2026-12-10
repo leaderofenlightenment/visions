@@ -1,5 +1,6 @@
+import { ThinkingLevel } from '@google/genai'
 import { z } from 'zod'
-import { AgentRequestError, agentFailure, managedAgentAccess, withGeminiQuota } from '@/lib/ai/router'
+import { AgentRequestError, agentFailure, managedAgentAccess, textBilling, withGeminiQuota } from '@/lib/ai/router'
 import { assertDb, privateReply, readCodex, recentChat } from '@/lib/ai/workspace'
 import { agentRules, codexContext, frameworkInstruction, frameworks } from '@/lib/ai/frameworks'
 import { delimitedContext } from '@/lib/ai/policy'
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
       consent: z.literal(true), includeCodex: z.boolean(),
     }), 36000)
     if (!data) throw new AgentRequestError(400)
+    const billing = await textBilling(access, request, 'chat')
     appEncryptionKey()
     const history = await recentChat(access, data.conversation)
     const memory = data.includeCodex ? codexContext((await readCodex(access)).codex, data.framework) : []
@@ -35,17 +37,21 @@ export async function POST(request: Request) {
     const guidance = frameworkInstruction(data.framework)
     const cache = await cachedKnowledge(access, basis, chapters)
     const context = JSON.stringify({ personalCodex: memory, conversation: history.slice(-8).map(row => ({ ...row, text: row.text.slice(0, 1200) })) })
-    const answer = await withGeminiQuota(access, 'coach', 1, data.requestId, async ({ ai, model, tier }) => {
+    const answer = await withGeminiQuota(access, 'coach', 1, data.requestId, async ({ ai, model, tier, mode }) => {
       const result = await ai.models.generateContent({
-        model, contents: 'Active framework: ' + guidance + '\n' + delimitedContext(data.message, context),
+        model, contents: 'Active framework: ' + guidance + '\n' + delimitedContext(
+          mode === 'welcome' ? data.message.slice(0, 2400) : data.message, mode === 'welcome' ? context.slice(0, 3600) : context),
         config: cache?.name && cache.model === model && tier === 'annual_333'
           ? { cachedContent: cache.name, maxOutputTokens: 1800 }
-          : { systemInstruction: tier === 'annual_333' ? [basis, chapters].join('\n\n') : basis, maxOutputTokens: 1800 },
+          : { systemInstruction: tier === 'annual_333' ? [basis, chapters].join('\n\n') : basis,
+            maxOutputTokens: mode === 'welcome' ? 600 : 1800,
+            ...(mode === 'welcome' ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL, includeThoughts: false } } : {}),
+          },
       })
       const text = result.text?.trim()
       if (!text || text.length > 16000) throw new Error('Invalid provider response')
       return text
-    })
+    }, billing)
     const messages = (['user', 'assistant'] as const).map((role, index) => {
       const id = crypto.randomUUID()
       return { id, role, user_id: access.userId, framework: data.framework, conversation_id: data.conversation,

@@ -2,7 +2,7 @@ import type { NextConfig } from 'next'
 import { transportHeaders } from './lib/security/headers'
 
 const config: NextConfig = {
-  outputFileTracingIncludes: { '/codex-book': ['./content/visions-of-divinity/*'], '/api/agent/chat': ['./content/visions-of-divinity/*'] },
+  outputFileTracingIncludes: { '/': ['./content/visions-of-divinity/*'], '/codex-book': ['./content/visions-of-divinity/*'], '/api/agent/chat': ['./content/visions-of-divinity/*'] },
   poweredByHeader: false,
   agentRules: false,
   // Use the TypeScript 5 compiler API for build-time checks.

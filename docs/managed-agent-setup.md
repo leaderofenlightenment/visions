@@ -1,6 +1,6 @@
 # Managed VISIONS workspaces
 
-The managed experience adds **VISIONS Coach**, **Business Studio**, **Lifestyle Lab**, **Relationships Studio**, and **Visions of Divinity** to the Nexus. The existing Mind, Body and Soul workbook, paid Course, and bring-your-own-key Artifact Studio still use their own records and integrations.
+The managed experience adds a floating **VISIONS Coach**, a **Skillset Studio** with Artifact Studio, Lifestyle Design and Relationship Mastery, and **Visions of Divinity** inside the framework. The existing Mind, Body and Soul workbook, paid Course, and bring-your-own-key Artifact Studio still use their own records and integrations.
 
 ## Mac Terminal
 
@@ -15,12 +15,18 @@ Open http://localhost:3000. To test against an approved local Supabase instance,
 
 ## Server setup
 
-- Deploy `20261209090626_visions_agent_foundation.sql` followed by `20261210092907_managed_agent_workspaces.sql` in a staging Supabase project. Start from the existing migrated VISIONS schema.
+- Deploy `20261209090626_visions_agent_foundation.sql` followed by `20261210092907_managed_agent_workspaces.sql` and `20261210102316_visions_hybrid_entitlements.sql` in a staging Supabase project. Start from the existing migrated VISIONS schema.
 - Keep the existing public Supabase URL and publishable key. Add `SUPABASE_SERVICE_ROLE_KEY` for that same project and `GEMINI_API_KEY` for the managed Google Developer API on the server. Generate `APP_ENCRYPTION_KEY` once with `openssl rand -hex 32` and keep an encrypted backup. Restart Next.js after editing `.env.local`.
 - Set the public app site origin and `/auth/confirm` as an approved redirect in Supabase Auth for new account verification. Enable email confirmation for verified-email entitlements.
 - A loopback Supabase development server can use `VISIONS_DEV_TIER=free npm run dev` or `VISIONS_DEV_TIER=annual_333 npm run dev`. Start with an isolated local database.
 - Configure a separate `UPGRADE_WEBHOOK_SECRET` of at least 32 bytes to accept signed upgrade events. The purchaser or payment adapter must send `eventId`, `email`, `source` (`direct_333` or `logos_1000`), and `expiresAt` as ISO timestamp. Sign the exact request bytes with HMAC-SHA256 over `<unix timestamp>.<body>`. Send the Unix timestamp in `X-VISIONS-Timestamp` and `sha256=<hex digest>` in `X-VISIONS-Signature`. The route accepts a five-minute clock window and reconciles replays by event identity. Wire a trusted payment adapter to `/api/webhooks/upgrade` before sales use.
-- Place publishable numbered chapter Markdown under `content/visions-of-divinity/`. The free reader currently shows a labelled primer. Annual text coaching can cache the static book context when there is enough manuscript text, subject to the same global provider budget.
+- Place publishable chapter Markdown with numeric prefixes 01 through 07 under `content/visions-of-divinity/`. The free reader currently shows a labelled primer. Annual text coaching can cache the static book context when there is enough manuscript text, subject to the same global provider budget.
+
+## Hybrid plans
+
+A verified Free account receives ten lifetime managed Coach messages with a 600-token response cap. The user can then opt into Gemini BYOK for Coach and Writing Studio. The key lives in browser session storage and is sent in `x-user-gemini-key` only on an approved request over HTTPS, or loopback HTTP during development. It is cleared on account changes. BYOK traffic uses normal IP and authenticated-user limits. It does not use the owner's Gemini key or managed daily budget.
+
+Free users retain the Personal Codex editor, manual habits, manual People Vault records, and reader. Annual unlocks managed deep coaching, media, voice, generated skillset assistance and paid Course access. Existing paid Course enrollments keep access. Deploy the updated `course-assistant` Edge Function when enabling new annual access.
 
 ## Release checks
 

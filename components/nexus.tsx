@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { BookOpen, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
-import { coreFields, domains } from '@/lib/examination'
+import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
 import { AccountAccess } from './account-access'
@@ -13,6 +13,10 @@ import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, Fram
 import { NeuralNetwork } from './neural-network'
 import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
 import { useFramework } from './use-framework'
+import { BusinessWorkbench } from './agent/business'
+import { LifestyleWorkbench } from './agent/lifestyle'
+import { RelationshipsWorkbench } from './agent/relationships'
+import { FrameworkReader, type VisibleChapter } from './agent/framework-reader'
 import { ArtifactStudio } from './studio/workspace'
 import { artifactAgentId, studioAgentKey, type InspirationChoice } from '@/lib/studio/types'
 import { QuickCapture } from './knowledge/capture'
@@ -32,7 +36,7 @@ const navigation = [
   { id: 'expansions', label: 'Expansions', icon: Layers },
   { id: 'notes', label: 'Notes', icon: NotebookPen },
   { id: 'knowledge-domains', label: 'Knowledge Domains', icon: LibraryBig },
-  { id: 'studio', label: 'Artifact Studio', icon: Sparkles },
+  { id: 'studio', label: 'Skillset Studio', icon: Sparkles },
   { id: 'course', label: 'Course', icon: BookOpen },
 ] as const
 
@@ -90,7 +94,7 @@ function preferencesOf(snapshot: string) {
   }
 }
 
-export function Nexus() {
+export function Nexus({ chapters = [], primer, upgrade }: { chapters?: VisibleChapter[]; primer?: string; upgrade?: string } = {}) {
   const hash = useSyncExternalStore(subscribe, readLocation, home)
   const [menuOpen, setMenuOpen] = useState(false)
   const [coreOnly, setCoreOnly] = useState(true)
@@ -118,7 +122,10 @@ export function Nexus() {
   const lite = display.lite ?? mobileRender
 
   const destination = redirects.get(hash) ?? hash
-  const [area, expansionSlug] = destination.split('/')
+  const [area, expansionSlug, chapterCode] = destination.split('/')
+  const reading = area === 'framework' && expansionSlug === 'book'
+  const studioCategory = expansionSlug === 'lifestyle' || expansionSlug === 'relationships' ? expansionSlug : 'artifact'
+  const studioLibrary = area === 'studio' && expansionSlug && !['artifact','lifestyle','relationships'].includes(expansionSlug)
   const signedIn = store.mode === 'account'
   const testGraph = Boolean(loadExample) && area === 'test-graph'
   const page = testGraph || area === 'account' || navigation.some(item => item.id === area) ? area : 'dashboard'
@@ -129,7 +136,7 @@ export function Nexus() {
     : page === 'course' ? 'The Master Creator'
     : expansion?.expansion ?? navigation.find(item => item.id === page)?.label
   const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
-  const networkPage = page === 'dashboard' || Boolean(workspaceView) || page === 'studio' || testGraph
+  const networkPage = page === 'dashboard' || Boolean(workspaceView) || Boolean(studioLibrary) || testGraph
   const savedGraph = useKnowledgeGraph(signedIn)
   const graphData = testGraph ? signedIn && example ? example.previewData : emptyGraph : savedGraph.data
   const graphAnswers = testGraph ? signedIn && example ? example.frameworkAnswers : noAnswers : store.answers
@@ -166,6 +173,12 @@ export function Nexus() {
     return subscribe(resetNavigation)
   }, [])
 
+  useEffect(() => {
+    if (area !== 'framework' || expansionSlug !== 'movement') return
+    const movement = movements.find(item => item.code.toLowerCase() === chapterCode)
+    if (movement) document.getElementById('movement-' + movement.code)?.scrollIntoView?.({ block: 'start' })
+  }, [area, expansionSlug, chapterCode])
+
   function navigate(target: string) {
     setMenuOpen(false)
     if (readLocation() === target) return
@@ -193,7 +206,7 @@ export function Nexus() {
     }
     if (node.artifact) { navigate('studio/' + node.artifact.id); return }
     if (node.skill) { navigate('studio/' + node.skill); return }
-    if (node.kind === 'agent') { navigate('studio'); return }
+    if (node.kind === 'agent') { navigate('studio/library'); return }
     if (node.capture) {
       setRequestedNote({ id: node.capture.id })
       navigate('notes')
@@ -215,8 +228,8 @@ export function Nexus() {
 
   const openAccount = () => navigate('account')
   const studioSelection = expansionSlug === 'writing' || expansionSlug === 'art' || expansionSlug === 'music'
-    ? studioAgentKey(expansionSlug) : !expansionSlug || expansionSlug === 'providers' ? artifactAgentId : 'artifact:' + expansionSlug
-  const editing = page === 'framework' || Boolean(expansion)
+    ? studioAgentKey(expansionSlug) : !expansionSlug || expansionSlug === 'providers' || expansionSlug === 'library' ? artifactAgentId : 'artifact:' + expansionSlug
+  const editing = (page === 'framework' && !reading) || Boolean(expansion)
 
   return <div className={`app-shell simple-nexus ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
     <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
@@ -239,11 +252,6 @@ export function Nexus() {
           onClick={event => { event.preventDefault(); navigate(id) }}>
           <Icon size={17} aria-hidden="true"/> {label}
         </a>)}
-        <a href="/agent" className="nav-link">VISIONS Coach</a>
-        <a href="/business" className="nav-link">Business Studio</a>
-        <a href="/lifestyle" className="nav-link">Lifestyle Lab</a>
-        <a href="/relationships" className="nav-link">Relationships Studio</a>
-        <a href="/codex-book" className="nav-link">Visions of Divinity</a>
       </nav>
     </aside>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
@@ -255,7 +263,8 @@ export function Nexus() {
       ) : <>
         <div className="intro inner-intro"><div><h1>{heading}</h1></div></div>
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
-        {page === 'framework' && <>
+        {page === 'framework' && reading && <FrameworkReader chapters={chapters} slot={chapterCode} primer={primer}/>}
+        {page === 'framework' && !reading && <>
           <FrameworkWorkspace store={store} coreOnly={coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
           <ExpansionCards/>
         </>}
@@ -264,7 +273,26 @@ export function Nexus() {
         {page === 'expansions' && (expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
-      <div className={`nexus-network ${workspaceView || page === 'studio' ? 'has-workspace' : ''}`} hidden={!networkPage}>
+      {page === 'studio' && <>
+        {studioLibrary && <div className="intro inner-intro"><div><h2>Skillset Studio</h2></div></div>}
+        <nav className="skillset-links" aria-label="Skillset Studio">
+          <a className="secondary-button" aria-current={studioCategory === 'artifact' ? 'page' : undefined} href="#studio">Artifact Studio</a>
+          <a className="secondary-button" aria-current={studioCategory === 'lifestyle' ? 'page' : undefined} href="#studio/lifestyle">Lifestyle Design</a>
+          <a className="secondary-button" aria-current={studioCategory === 'relationships' ? 'page' : undefined} href="#studio/relationships">Relationship Mastery</a>
+        </nav>
+        {studioCategory === 'artifact' && <div className="skillset-links" aria-label="Artifact tools">
+          <a className="secondary-button" aria-current={!studioLibrary ? 'page' : undefined} href="#studio">Creative tools</a>
+          <a className="secondary-button" aria-current={studioLibrary ? 'page' : undefined} href="#studio/library">Artifact library and providers</a>
+        </div>}
+        {signedIn ? <>
+          {studioCategory === 'artifact' && !studioLibrary && <BusinessWorkbench upgrade={upgrade}/>}
+          {studioCategory === 'lifestyle' && <LifestyleWorkbench/>}
+          {studioCategory === 'relationships' && <RelationshipsWorkbench/>}
+        </> : !studioLibrary && <section className="panel workspace-surface">
+          <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
+        </section>}
+      </>}
+      <div className={`nexus-network ${workspaceView || studioLibrary ? 'has-workspace' : ''}`} hidden={!networkPage}>
         {networkPage && <div className="nexus-network-stage">
           <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette}
             selected={testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
@@ -323,8 +351,8 @@ export function Nexus() {
             {store.mode === 'loading' ? <p role="status">Opening your workspace…</p>
               : <button className="primary-button" type="button" onClick={openAccount}>Sign in to VISIONS</button>}
           </section>}
-          {page === 'studio' && (signedIn
-            ? <ArtifactStudio route={expansionSlug} captures={graphData.nodes} onNavigate={navigate} onPick={setNetworkPicker}/>
+          {studioLibrary && (signedIn
+            ? <ArtifactStudio route={expansionSlug === 'library' ? undefined : expansionSlug} captures={graphData.nodes} onNavigate={navigate} onPick={setNetworkPicker}/>
             : <section className="panel workspace-surface"><h2>Artifact Studio</h2>
               {store.mode === 'loading' ? <p role="status">Opening your Studio…</p>
                 : <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your Studio</button>}

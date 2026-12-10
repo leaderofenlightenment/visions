@@ -1,9 +1,11 @@
+import { welcomeMessages } from './hybrid'
+
 export const planTiers = ['free', 'annual_333'] as const
 export type PlanTier = typeof planTiers[number]
 export type AgentFeature = 'coach' | 'voice' | 'content' | 'thumbnail' | 'music' | 'cache'
 
 export const quotaPolicy = {
-  free: { coach: 15, voice: 180, voiceSessionSeconds: 180, content: 2, thumbnail: 1, music: 0, cache: 0, brandImages: 0 },
+  free: { coach: welcomeMessages, voice: 0, voiceSessionSeconds: 0, content: 0, thumbnail: 0, music: 0, cache: 0, brandImages: 0 },
   annual_333: { coach: 120, voice: 3600, voiceSessionSeconds: 600, content: 60, thumbnail: 35, music: 15, cache: 4, brandImages: 5 },
 } as const
 
@@ -12,7 +14,6 @@ const modelDefaults = {
   annualText: 'gemini-4-hydrogen',
   voice: 'gemini-4-live',
   voiceFallback: 'gemini-3.8-live',
-  freeImage: 'gemini-3.1-flash-lite-image',
   annualImage: 'gemini-nano-banana-2.1',
   musicClip: 'lyria-3-clip-preview',
   musicFull: 'lyria-3.5',
@@ -28,15 +29,13 @@ export function modelFor(tier: PlanTier, feature: AgentFeature, cost = 1, env: R
   }
   switch (feature) {
     case 'voice': return model('GEMINI_LIVE_MODEL', modelDefaults.voice)
-    case 'thumbnail': return annual
-      ? model('GEMINI_ANNUAL_IMAGE_MODEL', modelDefaults.annualImage)
-      : model('GEMINI_FREE_IMAGE_MODEL', modelDefaults.freeImage)
+    case 'thumbnail': return model('GEMINI_ANNUAL_IMAGE_MODEL', modelDefaults.annualImage)
     case 'music': return cost === 2
       ? model('GEMINI_FULL_MUSIC_MODEL', modelDefaults.musicFull)
       : model('GEMINI_CLIP_MUSIC_MODEL', modelDefaults.musicClip)
     default: return annual
       ? model('GEMINI_ANNUAL_TEXT_MODEL', modelDefaults.annualText)
-      : model('GEMINI_FREE_TEXT_MODEL', modelDefaults.freeText)
+      : modelDefaults.freeText
   }
 }
 

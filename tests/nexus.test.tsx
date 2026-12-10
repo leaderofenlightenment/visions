@@ -147,7 +147,7 @@ test('keeps the centered core and opens the first unanswered short-path question
   assert.deepEqual(network.getAllByRole('button').filter(button => button.classList.contains('intelligence-node')).map(button => button.getAttribute('aria-label')),
     ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name), 'Artifact Agent', 'Writing', 'Art', 'Music'])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
-    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Artifact Studio', 'Course', 'VISIONS Coach', 'Business Studio', 'Lifestyle Lab', 'Relationships Studio', 'Visions of Divinity'])
+    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Skillset Studio', 'Course'])
   await screen.findByText('Protect the morning for writing.')
   assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('value'), '1')
   assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('max'), '63')
@@ -422,4 +422,21 @@ test('previews note equations and wiki links together', () => {
     cards={[capture]} names={[{ item_id: capture.id, name_key: 'related note' }]} onOpen={() => undefined}/>)
   assert.match(result, /class="katex"/)
   assert.match(result, /<button[^>]*>Related note<\/button>/)
+})
+
+test('opens Skillset Studio and the numbered chapters inside the Nexus', async () => {
+  render(<Nexus chapters={[{ id: '04-insight', number: 4, title: 'Insight example', markdown: 'A supplied chapter.' }]}/>)
+  const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }))
+  fireEvent.click(navigation.getByRole('link', { name: 'Skillset Studio' }))
+  const skills = screen.getByRole('navigation', { name: 'Skillset Studio' })
+  assert.equal(within(skills).getByRole('link', { name: 'Lifestyle Design' }).getAttribute('href'), '#studio/lifestyle')
+  assert.equal(within(skills).getByRole('link', { name: 'Relationship Mastery' }).getAttribute('href'), '#studio/relationships')
+  fireEvent.click(navigation.getByRole('link', { name: 'Framework' }))
+  const chapter = screen.getByRole('link', { name: 'Read the Insight chapter' })
+  assert.equal(chapter.getAttribute('href'), '#framework/book/ins')
+  window.history.pushState(null, '', '#framework/book/ins')
+  act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
+  assert.ok(await screen.findByText('A supplied chapter.'))
+  assert.ok(screen.getByRole('link', { name: 'Open the Insight questions' }))
+  assert.ok(screen.getByRole('navigation', { name: 'Main navigation' }))
 })

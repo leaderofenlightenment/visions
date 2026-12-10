@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { supabaseServer } from '../supabase-server'
 import { privateMediaExpirySeconds } from '../security/inputs'
+import { byokTransport, geminiKeyHeader, geminiKeyPattern } from './hybrid'
 import { dailyBudget, modelFor, planTiers, type AgentFeature } from './policy'
 
 const resultSchema = z.discriminatedUnion('status', [
@@ -49,7 +50,7 @@ export async function managedAgentAccess() {
       if (changed.error) throw new AgentRequestError(503)
     }
   }
-  return { admin, userId: user.id, tier }
+  return { admin, userId: user.id, tier, verified: Boolean(user.email && user.email_confirmed_at) }
 }
 
 type Access = Awaited<ReturnType<typeof managedAgentAccess>>
@@ -78,10 +79,59 @@ export async function settleManagedQuota(access: Access, reservationId: string, 
   return result.data === true
 }
 
+function googleClient(apiKey: string, voice = false) {
+  return new GoogleGenAI({
+    apiKey,
+    enterprise: false,
+    ...(voice ? { apiVersion: 'v1beta' } : {}),
+    httpOptions: {
+      baseUrl: 'https://generativelanguage.googleapis.com',
+      timeout: voice ? 12000 : 115000,
+      retryOptions: { attempts: 1 },
+      fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }),
+    },
+  })
+}
+
+export async function remainingWelcome(access: Access) {
+  const result = await access.admin.rpc('visions_welcome_remaining', { p_user_id: access.userId })
+  if (result.error || (result.data !== null && !Number.isSafeInteger(result.data))) throw new AgentRequestError(503)
+  return result.data as number | null
+}
+
+export async function textBilling(access: Access, request: Request, surface: 'chat' | 'write') {
+  if (access.tier === 'annual_333') return {}
+  if (!access.verified) throw new AgentRequestError(403)
+  const key = request.headers.get(geminiKeyHeader)
+  if (!key) {
+    if (surface === 'write') throw new AgentRequestError(402)
+    return { welcome: true }
+  }
+  if (!byokTransport(request.url, process.env.NODE_ENV === 'development') || !geminiKeyPattern.test(key)) {
+    throw new AgentRequestError(400)
+  }
+  if (await remainingWelcome(access) !== 0) throw new AgentRequestError(402)
+  return { userKey: key }
+}
+
+type Billing = { welcome?: boolean; userKey?: string }
+type ProviderContext = { ai: GoogleGenAI; model: string; reservationId: string; tier: 'free' | 'annual_333'; mode: 'welcome' | 'annual' | 'byok' }
+
 export async function withGeminiQuota<T>(
   access: Access, feature: AgentFeature, cost: number, requestId: string,
-  requestProvider: (context: { ai: GoogleGenAI; model: string; reservationId: string; tier: 'free' | 'annual_333' }) => Promise<T>,
+  requestProvider: (context: ProviderContext) => Promise<T>, billing: Billing = {},
 ) {
+  if (billing.userKey) {
+    if (access.tier !== 'free' || !access.verified || (feature !== 'coach' && feature !== 'content')) throw new AgentRequestError(402)
+    try {
+      return await requestProvider({ ai: googleClient(billing.userKey), model: 'gemini-3.5-flash-lite',
+        reservationId: '', tier: 'free', mode: 'byok' })
+    } catch {
+      // A user key and provider error bodies never enter logs or persistence.
+      throw new AgentRequestError(502)
+    }
+  }
+  if (access.tier === 'free' && !(feature === 'coach' && billing.welcome && access.verified)) throw new AgentRequestError(402)
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey) throw new AgentRequestError(503)
   const budget = dailyBudget()
@@ -99,31 +149,19 @@ export async function withGeminiQuota<T>(
 
   let output: T
   try {
+    if (reservation.tier === 'free' && !billing.welcome) throw new AgentRequestError(402)
     const model = modelFor(reservation.tier, feature, cost)
     if (!model) throw new AgentRequestError(402)
-    // Voice token minting uses the current Gemini Developer API. All upstream operations
-    // must reserve independently, including an explicit retry or fallback model.
-    const ai = new GoogleGenAI({
-      apiKey,
-      enterprise: false,
-      ...(feature === 'voice' ? { apiVersion: 'v1beta' } : {}),
-      httpOptions: {
-        baseUrl: 'https://generativelanguage.googleapis.com',
-        timeout: feature === 'voice' ? 12000 : 115000,
-        retryOptions: { attempts: 1 },
-        fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }),
-      },
-    })
-    output = await requestProvider({ ai, model, reservationId: reservation.id, tier: reservation.tier })
-  } catch {
+    output = await requestProvider({ ai: googleClient(apiKey, feature === 'voice'), model,
+      reservationId: reservation.id, tier: reservation.tier, mode: reservation.tier === 'free' ? 'welcome' : 'annual' })
+  } catch (error) {
     await settleManagedQuota(access, reservation.id, 'refunded').catch(() => {
       console.warn('VISIONS managed quota refund could not be recorded.')
     })
+    if (error instanceof AgentRequestError) throw error
     console.warn('VISIONS managed generation failed.', { feature })
     throw new AgentRequestError(502)
   }
-  // A valid Live token keeps the full reserved duration charged. Only trusted
-  // completion accounting may reduce it. Untrusted browser pings cannot refund.
   if (feature !== 'voice') {
     await settleManagedQuota(access, reservation.id, 'succeeded').catch(() => {
       console.warn('VISIONS managed quota settlement could not be recorded.')

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AgentRequestError, agentFailure, managedAgentAccess, signManagedMedia } from '@/lib/ai/router'
+import { AgentRequestError, agentFailure, managedAgentAccess, remainingWelcome, signManagedMedia } from '@/lib/ai/router'
 import { assertDb, privateReply } from '@/lib/ai/workspace'
 import { decodePhoto, storeMedia } from '@/lib/ai/media'
 import { validatedJson } from '@/lib/security/inputs'
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const assets = await access.admin.from('saved_assets').select('id,kind,title,mime_type,created_at')
       .eq('user_id', access.userId).order('created_at', { ascending: false }).limit(40)
     assertDb(assets.error)
-    return privateReply({ assets: assets.data, tier: access.tier })
+    return privateReply({ assets: assets.data, tier: access.tier, welcomeRemaining: access.tier === 'free' ? await remainingWelcome(access) : null })
   } catch (error) { return agentFailure(error) }
 }
 

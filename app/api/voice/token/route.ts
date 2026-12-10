@@ -7,9 +7,16 @@ import { delimitedContext, liveFallbackModel, quotaPolicy } from '@/lib/ai/polic
 import { formationPrimer } from '@/lib/ai/visions-codex'
 import { validatedJson } from '@/lib/security/inputs'
 
+export async function GET() {
+  try {
+    return privateReply({ tier: (await managedAgentAccess()).tier })
+  } catch (error) { return agentFailure(error) }
+}
+
 export async function POST(request: Request) {
   try {
     const access = await managedAgentAccess()
+    if (access.tier !== 'annual_333') throw new AgentRequestError(402)
     const data = await validatedJson(request, z.strictObject({
       framework: z.enum(voiceFrameworks), consent: z.literal(true), includeCodex: z.boolean(),
     }), 1200)

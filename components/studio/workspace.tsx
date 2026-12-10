@@ -49,19 +49,25 @@ export function ArtifactStudio({ route, captures, onNavigate, onPick }: {
     finally { setCreating(false) }
   }
 
+  const setupHelp = index?.setup === 'migration' ? 'Apply the Artifact Studio migration to your Supabase project.'
+    : index?.setup === 'server-key' ? 'Set SUPABASE_SERVICE_ROLE_KEY in the server’s .env.local, then restart VISIONS.'
+    : index?.setup === 'encryption-key' ? 'Set VISIONS_STUDIO_ENCRYPTION_KEY to a 64-character hex key in the server’s .env.local, then restart VISIONS.'
+    : 'Check the server configuration for Artifact Studio.'
+
   return <section className="panel workspace-surface artifact-studio" aria-labelledby="studio-title">
     <header className="studio-heading">
       <div><h2 id="studio-title">Artifact Studio</h2><p className="muted">Writing, art and music from your Intelligence Network.</p></div>
-      {index?.configured && index.workspace && route !== 'providers' &&
+      {index?.configured && index.annual && index.workspace && route !== 'providers' &&
         <button className="icon-button" type="button" aria-label="Studio provider settings" onClick={() => onNavigate('studio/providers')}><Settings2 size={18}/></button>}
     </header>
     {error && <p role="alert">{error}</p>}
     {!index && !error && <p role="status">Opening your Studio…</p>}
-    {index && !index.configured && <p className="studio-message" role="status">Studio hosting is awaiting its database migration and server configuration.</p>}
+    {index?.configured && index.annual === false && <p className="muted">Legacy artifact providers require VISIONS Annual. Your saved artifacts remain available here.</p>}
+    {index && !index.configured && <p className="studio-message" role="status">{setupHelp}</p>}
     {index?.configured && !index.workspace && <CreateStudioWorkspace onCreated={reload}/>}
     {index?.workspace && route === 'providers' && <>
       <button className="secondary-button" type="button" onClick={() => onNavigate('studio')}><ArrowLeft size={14}/> Back to Studio</button>
-      {index.configured && <StudioConnections connected={index.connected} onChange={reload} open/>}
+      {index.configured && index.annual && <StudioConnections connected={index.connected} onChange={reload} open/>}
     </>}
     {index?.workspace && artifactId && <ArtifactEditor key={artifactId} id={artifactId} index={index} onChanged={reload} onNavigate={onNavigate}/>}
     {index?.workspace && !artifactId && route !== 'providers' && <>

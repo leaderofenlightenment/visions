@@ -10,7 +10,8 @@ import 'katex/dist/katex.min.css'
 import './globals.css'
 import './studio.css'
 import './agent.css'
-import { VoiceAgent } from '@/components/agent/voice'
+import { CoachLauncher } from '@/components/agent/launcher'
+import { edenAnnualCheckout } from '@/lib/eden-checkout'
 import './knowledge/workspace.css'
 
 export const dynamic = 'force-dynamic'
@@ -21,5 +22,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}<VoiceAgent/></body></html>
+  return <html lang="en"><body>{children}<CoachLauncher upgrade={edenAnnualCheckout()}/></body></html>
 }

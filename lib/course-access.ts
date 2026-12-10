@@ -13,6 +13,10 @@ export async function courseAccess() {
   const enrollment = await db.from('course_enrollments').select('user_id')
     .eq('user_id', data.user.id).maybeSingle()
   if (enrollment.error) return { error: 'Course access could not be checked. Try again shortly.', status: 503 } as const
-  if (!enrollment.data) return { error: 'Your account is not enrolled. Contact the course owner for access.', status: 403 } as const
+  if (!enrollment.data) {
+    const annual = await db.rpc('visions_course_access')
+    if (annual.error && !['PGRST202', '42883'].includes(annual.error.code)) return { error: 'Course access could not be checked.', status: 503 } as const
+    if (annual.data !== true) return { error: 'This course requires VISIONS Annual or an existing course enrollment.', status: 403 } as const
+  }
   return { db, userId: data.user.id } as const
 }

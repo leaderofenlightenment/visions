@@ -1,7 +1,5 @@
-import { AgentNavigation } from '@/components/agent/navigation'
-import { BusinessWorkbench } from '@/components/agent/business'
-import { edenAnnualCheckout } from '@/lib/eden-checkout'
+import { redirect } from 'next/navigation'
 
-export default function BusinessPage() {
-  return <main className="agent-page"><AgentNavigation/><h1>Business Studio</h1><BusinessWorkbench upgrade={edenAnnualCheckout()}/></main>
+export default function Page() {
+  redirect('/#studio')
 }

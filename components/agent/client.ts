@@ -1,3 +1,5 @@
+import { geminiKeyHeader } from '@/lib/ai/hybrid'
+
 export class ManagedError extends Error {
   constructor(readonly status: number) {
     super(({ 400: 'Check the required fields and consent.', 401: 'Sign in to VISIONS to use this workspace.',
@@ -7,9 +9,9 @@ export class ManagedError extends Error {
   }
 }
 
-export async function agentFetch<T>(url: string, body?: unknown, method = 'POST'): Promise<T> {
+export async function agentFetch<T>(url: string, body?: unknown, method = 'POST', geminiKey?: string): Promise<T> {
   const response = await fetch(url, body === undefined ? { cache: 'no-store' } : {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method, headers: { 'Content-Type': 'application/json', ...(geminiKey ? { [geminiKeyHeader]: geminiKey } : {}) }, body: JSON.stringify(body),
   })
   if (!response.ok) throw new ManagedError(response.status)
   return response.json() as Promise<T>

@@ -67,7 +67,7 @@ export function apiRatePolicy(path: string, method: string) {
   if (path.startsWith('/api/webhooks/')) return limit('webhooks', 50, 25)
   if (!read && path === '/api/voice/token') return limit('voice-token', 10, 5)
   if (!read && (path === '/api/business/thumbnail' || path === '/api/business/music' || path === '/api/business/assets' || path === '/api/studio')) return limit('media', 40, 25)
-  if (!read && (path === '/api/course/assistant' || path === '/api/agent/chat' || path.startsWith('/api/eden/'))) {
+  if (!read && (path === '/api/course/assistant' || path === '/api/agent/chat' || path === '/api/business/write' || path.startsWith('/api/eden/'))) {
     return limit('agent', 45, 30)
   }
   return read ? limit('read', 300, 180) : limit('write', 120, 70)

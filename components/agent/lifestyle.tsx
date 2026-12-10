@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { agentFetch } from './client'
 import { uploadAgentPhoto } from './asset-client'
-import { VoiceAgent } from './voice'
 import { AgentResult } from './result'
 
 const labels = { fitness: 'Fitness architect', meal: 'Meal estimate', habits: 'Habit Lab', 'habit-audit': 'Failure audit',
@@ -28,6 +27,7 @@ export function LifestyleWorkbench() {
   const [status, setStatus] = useState('')
   const [photo, setPhoto] = useState('')
   const [day, setDay] = useState('')
+  const [manual, setManual] = useState(false)
   const [loadEntry, setLoadEntry] = useState('')
   const collection = skill === 'habit-audit' ? 'habits' : skill
   const photoKind = skill === 'meal' ? 'meal_photo' : skill === 'space' ? 'room_photo' : ''
@@ -44,7 +44,7 @@ export function LifestyleWorkbench() {
   }, [collection, skill])
 
   function choose(next: Skill) {
-    setSkill(next); setSelected(undefined); setDraft(undefined); setSaved(initial); setPhoto(''); setEdit(false); setStatus('')
+    setSkill(next); setSelected(undefined); setDraft(undefined); setSaved(initial); setPhoto(''); setEdit(false); setManual(false); setStatus('')
   }
 
   function preview(value: Record<string, unknown>) { setDraft(value); setEdited(JSON.stringify(value, null, 2)); setEdit(false) }
@@ -96,7 +96,6 @@ export function LifestyleWorkbench() {
       <div className="agent-actions" aria-label="Lifestyle tools">{Object.entries(labels).map(([key,label]) =>
         <button type="button" key={key} className="secondary-button" aria-pressed={key === skill} disabled={busy}
           onClick={() => choose(key as Skill)}>{label}</button>)}</div>
-      {skill === 'fitness' && <VoiceAgent initial="fitness" inline/>}
       {(skill === 'fitness' || skill === 'meal') && <p className="muted">General exercise and nutrition guidance. Seek professional advice for pain, injury, medical conditions or individual nutrition needs.</p>}
       {status && <p role="status">{status}</p>}
       <form key={skill} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
@@ -116,6 +115,26 @@ export function LifestyleWorkbench() {
           {busy ? 'Working…' : 'Generate plan'}
         </button>
       </form>
+      {skill === 'habits' && <section className="agent-result">
+        <button className="secondary-button" type="button" onClick={() => setManual(value => !value)}>{manual ? 'Close manual habit form' : 'Add a habit manually'}</button>
+        {manual && <form className="agent-form" onSubmit={event => {
+          event.preventDefault()
+          const value = Object.fromEntries(new FormData(event.currentTarget))
+          void perform(async () => {
+            await agentFetch('/api/lifestyle/habits', { confirmed: true, value }, 'PUT')
+            setSaved(await agentFetch<Inventory>('/api/lifestyle/habits'))
+            setManual(false)
+            setStatus('Habit saved.')
+          })
+        }}>
+          <label>Name<input name="title" required maxLength={150}/></label>
+          <label>Cue<input name="cue" required maxLength={450}/></label>
+          <label>Routine<input name="routine" required maxLength={450}/></label>
+          <label>Reward<input name="reward" required maxLength={450}/></label>
+          <label>Remove friction<textarea name="friction_removal" required maxLength={550}/></label>
+          <button className="primary-button" disabled={busy}>Save new habit</button>
+        </form>}
+      </section>}
       {draft && <section className="agent-result agent-print" aria-label="Lifestyle result">
         <h2>{skill === 'fitness' ? 'Personal Trainer Handoff' : labels[skill]}</h2>
         {edit ? <label className="agent-form">Structured draft<textarea rows={14} value={edited} onChange={event => setEdited(event.target.value)}/></label> : <AgentResult value={draft}/>}

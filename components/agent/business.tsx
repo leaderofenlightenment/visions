@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { GeminiConnection, useGeminiConnection } from './gemini-connection'
 import { agentFetch } from './client'
 import { uploadAgentPhoto, type MediaAsset } from './asset-client'
 
-const tabs = { extract: 'YouTube extractor', write: 'Content synthesis', thumbnail: 'Thumbnail Studio', music: 'Music Studio' } as const
+const tabs = { extract: 'YouTube extractor', write: 'Writing Studio', thumbnail: 'Thumbnail Studio', music: 'Music Studio' } as const
 type Tool = keyof typeof tabs
 type Moment = { start_time: number; end_time: number; hook: string; thesis: string }
 type Copy = { x: string; threads: string; article: string }
@@ -12,7 +13,9 @@ const copyLabels = { x: 'X thread', threads: 'Threads post', article: 'Article /
 const time = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 
 export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
-  const [tool, setTool] = useState<Tool>('extract')
+  const userKey = useGeminiConnection()
+  const [welcome, setWelcome] = useState<number | null>()
+  const [tool, setTool] = useState<Tool>('write')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [consent, setConsent] = useState(false)
@@ -29,14 +32,14 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   const [refine, setRefine] = useState('')
   const [moodImage, setMoodImage] = useState('')
   const load = useCallback(async () => {
-    const data = await agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets')
+    const data = await agentFetch<{ assets: MediaAsset[]; tier: string; welcomeRemaining?: number | null }>('/api/business/assets')
     setAssets(data.assets)
-    setTier(data.tier)
+    setTier(data.tier); setWelcome(data.welcomeRemaining)
   }, [])
   useEffect(() => {
     let current = true
-    void agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets').then(data => {
-      if (current) { setAssets(data.assets); setTier(data.tier) }
+    void agentFetch<{ assets: MediaAsset[]; tier: string; welcomeRemaining?: number | null }>('/api/business/assets').then(data => {
+      if (current) { setAssets(data.assets); setTier(data.tier); setWelcome(data.welcomeRemaining) }
     }).catch(error => { if (current) setStatus(error.message) })
     return () => { current = false }
   }, [])
@@ -51,7 +54,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
         const result = await agentFetch<{ moments: Moment[] }>('/api/business/extract', { ...common, url: fields.url })
         setMoments(result.moments)
       } else if (tool === 'write') {
-        setWriting(await agentFetch<Copy>('/api/business/write', { ...common, source, reflection: fields.reflection }))
+        setWriting(await agentFetch<Copy>('/api/business/write', { ...common, source, reflection: fields.reflection }, 'POST', tier === 'free' ? userKey || undefined : undefined))
       } else {
         const payload = tool === 'thumbnail'
           ? { direction, style: fields.style, ratio: fields.ratio, references: refs, ...(refine ? { previous: refine } : {}) }
@@ -100,6 +103,8 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
     catch { setStatus('Select the text and copy it manually.') }
   }
 
+  const annualTool = tool !== 'write'
+  const locked = tier === 'free' && (annualTool || welcome !== 0 || !userKey)
   return <div className="agent-columns">
     <section className="panel agent-card">
       <div className="agent-actions" role="group" aria-label="Business tools">
@@ -107,8 +112,12 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
           disabled={busy} onClick={() => setTool(key as Tool)}>{label}</button>)}
       </div>
       {status && <p role="status">{status}</p>}
-      {tool === 'music' && tier === 'free' ? <><p>Create a 30-second clip or a full soundtrack with VISIONS Annual.</p>
-        {upgrade ? <a className="primary-button" href={upgrade}>Explore Annual</a> : <p className="muted">Annual checkout will appear once it’s configured.</p>}</> :
+      {!tier ? !status && <p role="status">Checking your studio access…</p>
+        : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Annual.</p>
+        {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</>
+        : welcome === 0 ? <GeminiConnection upgrade={upgrade}/>
+          : <><p>Use your welcome messages in VISIONS Coach, then connect a Gemini key for Writing Studio.</p>
+            {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</> :
         <form key={tool} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
           {tool === 'extract' && <label>Public YouTube video<input type="url" name="url" maxLength={220} required/></label>}
           {tool === 'write' && <>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AgentRequestError, agentFailure, managedAgentAccess } from '@/lib/ai/router'
+import { AgentRequestError, agentFailure, managedAgentAccess, remainingWelcome } from '@/lib/ai/router'
 import { accountUsage, privateReply, readCodex, writeCodex } from '@/lib/ai/workspace'
 import { codexSchema } from '@/lib/ai/frameworks'
 import { validatedJson } from '@/lib/security/inputs'
@@ -8,8 +8,9 @@ import { quotaPolicy } from '@/lib/ai/policy'
 export async function GET() {
   try {
     const access = await managedAgentAccess()
-    const [profile, usage] = await Promise.all([readCodex(access), accountUsage(access)])
-    return privateReply({ ...profile, usage, tier: access.tier, limits: quotaPolicy[access.tier] })
+    const [profile, usage, welcomeRemaining] = await Promise.all([readCodex(access), accountUsage(access),
+      access.tier === 'free' ? remainingWelcome(access) : null])
+    return privateReply({ ...profile, usage, welcomeRemaining, tier: access.tier, limits: quotaPolicy[access.tier] })
   } catch (error) { return agentFailure(error) }
 }
 

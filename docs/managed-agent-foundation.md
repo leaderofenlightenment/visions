@@ -15,14 +15,14 @@ The free reader and paid Course remain distinct. A future Codex editor can suppl
 
 ## Billing and entitlements
 
-The database reserves user quota before a request reaches Gemini. A profile lock serializes claims for the same account, and a UTC-day row lock serializes claims against the shared budget across accounts. A request ID can be reserved once per user. Daily and monthly periods use UTC. The ledger derives remaining user allowances from charged units. A provider error can release user credits, while the global attempt counter still counts the request. A stale or interrupted settlement leaves its reservation charged. SDK automatic retries are disabled. Each intentional retry or fallback call needs its own reservation.
+The database reserves managed quota before a request reaches Gemini. Prior free Coach credits in the ledger count toward the lifetime allowance. Users can connect their own Gemini key after that allowance ends. A profile lock serializes claims for the same account, and a UTC-day row lock serializes claims against the shared budget across accounts. A request ID can be reserved once per user. Daily and monthly periods use UTC. The ledger derives remaining user allowances from charged units. A provider error can release user credits, while the global attempt counter still counts the request. A stale or interrupted settlement leaves its reservation charged. SDK automatic retries are disabled. Each intentional retry or fallback call needs its own reservation.
 
 | Feature | Free | Annual |
 | --- | --- | --- |
-| Coach | 15 messages/day | 120 messages/day |
-| Voice | 180 seconds/month, one session/day | 3,600 seconds/month, 600 seconds/session |
-| Content | 2 runs/month | 60 runs/month |
-| Thumbnails | 1/month | 35/month, up to 5 brand references |
+| Coach | 10 lifetime welcome messages after email verification | 120 messages/day |
+| Voice | Locked | 3,600 seconds/month, 600 seconds/session |
+| Content | Writing with the user’s Gemini key after welcome access | 60 runs/month |
+| Thumbnails | Locked | 35/month, up to 5 brand references |
 | Music | Locked | 15 credits/month, clip costs 1, full track costs 2 |
 | Cache creation | Locked | Up to 4 provider calls/day, also counted in the shared budget |
 

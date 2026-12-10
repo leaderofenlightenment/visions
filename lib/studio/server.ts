@@ -16,11 +16,12 @@ export const runColumns = 'id,skill,revision,model,status,message,created_at'
 export async function studioAccess() {
   const access = await cognitiveAccess()
   if (access.response) return access
-  const secret = process.env.VISIONS_STUDIO_SUPABASE_SECRET_KEY
+  const secret = process.env.VISIONS_STUDIO_SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const master = studioEncryptionKey()
   const service = url && secret && master ? createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) : null
-  return { ...access, service, master }
+  const missing = !secret ? 'server-key' : !master ? 'encryption-key' : undefined
+  return { ...access, service, master, missing }
 }
 
 export type StudioAccess = Extract<Awaited<ReturnType<typeof studioAccess>>, { service: unknown }>
@@ -32,18 +33,29 @@ export class StudioError extends Error {
   constructor(message: string, readonly status = 400) { super(message) }
 }
 
+export async function studioAnnual(access: StudioAccess) {
+  const result = await access.db.from('profiles').select('plan_tier,plan_expires_at')
+    .eq('user_id', access.owner).maybeSingle()
+  return result.data?.plan_tier === 'annual_333' && Date.parse(result.data.plan_expires_at ?? '') > Date.now()
+}
+
 export async function studioIndex(access: StudioAccess) {
   const { db, owner, workspace, service } = access
-  if (!workspace) return { workspace: null, configured: Boolean(service), artifacts: [], connected: [] }
-  const [drafts, keys] = await Promise.all([
-    db.from('cognitive_artifacts').select(artifactCards).eq('owner_id', owner).eq('workspace_id', workspace).order('updated_at', { ascending: false }).limit(100),
-    service?.from('cognitive_provider_keys').select('provider').eq('owner_id', owner).eq('workspace_id', workspace),
+  const draftsQuery = db.from('cognitive_artifacts').select(artifactCards).eq('owner_id', owner)
+  const [drafts, annual] = await Promise.all([
+    workspace ? draftsQuery.eq('workspace_id', workspace).order('updated_at', { ascending: false }).limit(100) : draftsQuery.limit(0),
+    studioAnnual(access),
   ])
   if (drafts.error?.code === 'PGRST205' || drafts.error?.code === '42P01') {
-    return { workspace, configured: false, artifacts: [], connected: [] }
+    return { workspace: workspace ?? null, configured: false, setup: 'migration', artifacts: [], connected: [], annual }
   }
-  if (drafts.error || keys?.error) throw new StudioError('The Studio could not read your private workspace.', 502)
-  return { workspace, configured: Boolean(service), artifacts: drafts.data as ArtifactCard[], connected: keys?.data.map(row => row.provider) ?? [] }
+  if (drafts.error) throw new StudioError('The Studio could not read your private workspace.', 502)
+  const keys = workspace && service && annual
+    ? await service.from('cognitive_provider_keys').select('provider').eq('owner_id', owner).eq('workspace_id', workspace)
+    : null
+  if (keys?.error) throw new StudioError('Studio could not check the configured provider connections.', 502)
+  return { workspace: workspace ?? null, configured: Boolean(service), setup: access.missing,
+    artifacts: drafts.data as ArtifactCard[], connected: keys?.data.map(row => row.provider) ?? [], annual }
 }
 
 export async function getArtifact(access: StudioAccess, id: string) {

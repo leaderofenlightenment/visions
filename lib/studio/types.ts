@@ -30,7 +30,7 @@ export type StudioRun = {
 export type ArtifactDetail = {
   artifact: Artifact; sources: ArtifactSource[]; runs: StudioRun[]; image: string | null; audio: string | null
 }
-export type StudioIndex = { workspace: string | null; configured: boolean; artifacts: ArtifactCard[]; connected: Provider[] }
+export type StudioIndex = { workspace: string | null; configured: boolean; annual?: boolean; setup?: 'migration' | 'server-key' | 'encryption-key'; artifacts: ArtifactCard[]; connected: Provider[] }
 export type StudioPreview = { skill: StudioSkill; provider: Provider; fingerprint: string; text: string; sources: string[] }
 
 export const studioSkillNodes = [

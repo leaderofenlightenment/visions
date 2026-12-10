@@ -18,7 +18,7 @@ async function guardApi(request: NextRequest) {
     if (!clientLimit.allowed) return limited(429, clientLimit.retryAfter)
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    const key = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
     if (!url || !key || !request.cookies.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))) {
       return NextResponse.next()
     }

@@ -1,6 +1,5 @@
-import { AgentNavigation } from '@/components/agent/navigation'
-import { RelationshipsWorkbench } from '@/components/agent/relationships'
+import { redirect } from 'next/navigation'
 
-export default function RelationshipsPage() {
-  return <main className="agent-page"><AgentNavigation/><h1>Relationships Studio</h1><RelationshipsWorkbench/></main>
+export default function Page() {
+  redirect('/#studio/relationships')
 }

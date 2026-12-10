@@ -4,6 +4,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { PGlite } from '@electric-sql/pglite'
+import { byokTransport, geminiKeyPattern } from '../lib/ai/hybrid'
 import { dailyBudget, delimitedContext, modelFor, quotaPolicy } from '../lib/ai/policy'
 import { appEncryptionKey, decryptPrivateRecord, encryptPrivateRecord } from '../lib/security/crypto'
 import { pageSecurityPolicy } from '../lib/security/headers'
@@ -227,6 +228,45 @@ test('protects entitlements and content, reserves before use, and enforces quota
     assert.equal(burst.filter(row => row.status === 'exhausted').length, 10)
     const counts = (await db.query('select total_requests,free_requests from visions_daily_budget')).rows
     assert.deepEqual(counts, [{ total_requests: 18, free_requests: 18 }])
+    await db.exec('reset role')
+    for (const suffix of ['_course_library.sql', '_course_small_attachments.sql', '_guided_course_workbook.sql', '_course_systems_visibility.sql', '_visions_hybrid_entitlements.sql']) {
+      await db.exec(await readFile('supabase/migrations/' + migrations.find(file => file.endsWith(suffix)), 'utf8'))
+    }
+    const newUser = randomUUID()
+    const unconfirmed = randomUUID()
+    await db.query("insert into auth.users values ($1, 'welcome@example.org', now()), ($2, 'pending@example.org', null)", [newUser, unconfirmed])
+    const courseLesson = '189776d8f627818aa5a5e8fcc038dc16'
+    const internalLesson = '12345678123412341234123456789001'
+    await db.query("insert into course_documents (id,markdown,system_context_only) values ($1,'Course lesson',false),($2,'Private internal corpus',true)",
+      [courseLesson, internalLesson])
+    await db.query('insert into course_enrollments (user_id) values ($1)', [cory])
+    await db.exec('set role service_role')
+    assert.equal((await reservation(unconfirmed, 'coach', 1)).status, 'locked')
+    for (const feature of ['voice','thumbnail','music','content']) {
+      assert.equal((await reservation(newUser, feature, 1)).status, 'locked')
+    }
+    const welcome = await Promise.all(Array.from({ length: 22 }, () => reservation(newUser, 'coach', 1)))
+    assert.equal(welcome.filter(row => row.status === 'reserved').length, 10)
+    assert.equal(welcome.filter(row => row.status === 'exhausted').length, 12)
+    await db.query("update usage_logs set created_at=now()-interval '1 year' where user_id=$1", [newUser])
+    assert.equal((await reservation(newUser, 'coach', 1)).status, 'exhausted')
+    const remaining = (user: string) => db.query<{ remaining: number | null }>('select visions_welcome_remaining($1) remaining', [user])
+    assert.equal((await remaining(newUser)).rows[0].remaining, 0)
+    assert.equal((await remaining(unconfirmed)).rows[0].remaining, null)
+    const first = welcome.find(row => row.status === 'reserved')
+    await db.query("select settle_user_quota($1,$2,'refunded')", [newUser, first?.id])
+    assert.equal((await remaining(newUser)).rows[0].remaining, 1)
+    assert.equal((await reservation(newUser, 'coach', 1)).status, 'reserved')
+    assert.equal((await reservation(alice, 'voice', 600)).status, 'reserved')
+
+    await db.exec('set role authenticated')
+    for (const [user, hasAccess] of [[newUser, false], [alice, true], [cory, true]] as const) {
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user])
+      const lessons = await db.query('select id from course_documents')
+      assert.deepEqual(lessons.rows, hasAccess ? [{ id: courseLesson }] : [])
+    }
+    await assert.rejects(remaining(newUser), /permission denied/)
+
   } finally { await db.close() }
 })
 
@@ -269,4 +309,15 @@ test('the voice worklet resamples mono frames to signed 16-bit PCM at 16 kHz', a
   assert.equal(outputs.length, 1)
   assert.equal(new Int16Array(outputs[0]).length, 320)
   assert.equal(new Int16Array(outputs[0])[0], 16384)
+})
+
+test('BYOK key validation rejects other providers and non-loopback cleartext delivery', () => {
+  const fixture = 'AIza' + 'A'.repeat(35)
+  assert.ok(geminiKeyPattern.test(fixture))
+  assert.equal(geminiKeyPattern.test('sk-example'), false)
+  assert.equal(geminiKeyPattern.test(fixture + ' '), false)
+  assert.equal(byokTransport('https://visions.example/api/agent/chat', false), true)
+  assert.equal(byokTransport('http://visions.example/api/agent/chat', true), false)
+  assert.equal(byokTransport('http://localhost:3000/api/agent/chat', true), true)
+  assert.equal(byokTransport('http://localhost:3000/api/agent/chat', false), false)
 })

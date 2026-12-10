@@ -45,7 +45,7 @@ export async function accountUsage(access: ManagedAccess) {
   const month = iso.slice(0, 7) + '-01T00:00:00.000Z'
   const day = iso.slice(0, 10) + 'T00:00:00.000Z'
   const result = await access.admin.from('usage_logs').select('feature,charged_units,created_at')
-    .eq('user_id', access.userId).or('and(feature.in.(coach,cache),created_at.gte.' + day + '),and(feature.not.in.(coach,cache),created_at.gte.' + month + ')').limit(300)
+    .eq('user_id', access.userId).eq('plan_tier', access.tier).or('and(feature.in.(coach,cache),created_at.gte.' + day + '),and(feature.not.in.(coach,cache),created_at.gte.' + month + ')').limit(300)
   assertDb(result.error)
   const usage: Record<string, number> = {}
   for (const row of result.data ?? []) {

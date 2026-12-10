@@ -31,3 +31,11 @@
   .agent-page:has(.agent-print) .agent-columns > :not(:has(.agent-print)),
   .agent-page:has(.agent-print) .agent-card > :not(.agent-print) { display: none; }
 }
+.coach-drawer { width: min(660px, calc(100vw - 24px)); max-height: min(800px, calc(100dvh - 24px)); overflow: auto; }
+.coach-drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.coach-drawer [hidden] { display: none; }
+.coach-drawer .agent-messages { max-height: min(320px, 36dvh); }
+.coach-drawer .agent-card { margin-top: .75rem; }
+.coach-drawer .agent-key, .agent-key { padding: .75rem; margin-top: .6rem; }
+.framework-reader li { margin: .6rem 0; }
+.skillset-links { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }

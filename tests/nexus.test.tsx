@@ -7,6 +7,7 @@ import { captureFacets, emptyNote, type Edge, type Note } from '../lib/cognitive
 import { aurora, readCustomColors } from '../lib/appearance'
 import { buildIntelligenceGraph } from '../components/intelligence-graph'
 import { NeuralNetwork } from '../components/neural-network'
+import { NotePreview } from '../components/knowledge/note-preview'
 import { knowledgeDomains } from '../lib/knowledge-domains'
 import { courseMaterials, learnerCourseMaterials } from '../lib/course'
 
@@ -411,4 +412,14 @@ test('keeps Systems out of the Course view and submits a consented question with
     provider: 'openai', model: 'gpt-5-mini', apiKey: 'example-course-key', question: 'How do I start a habit?', consent: true,
   })
   assert.ok(assistant.getByRole('button', { name: lesson.title }))
+})
+
+test('previews note equations and wiki links together', () => {
+  const capture = {
+    ...emptyNote('Related note'), id: '12345678-1234-1234-1234-123456789001', updated_at: '2026-12-09T00:00:00Z',
+  }
+  const result = renderToStaticMarkup(<NotePreview markdown={'The note links [[Related note]] and shows $x^2$.'}
+    cards={[capture]} names={[{ item_id: capture.id, name_key: 'related note' }]} onOpen={() => undefined}/>)
+  assert.match(result, /class="katex"/)
+  assert.match(result, /<button[^>]*>Related note<\/button>/)
 })

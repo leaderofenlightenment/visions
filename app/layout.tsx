@@ -11,6 +11,8 @@ import './globals.css'
 import './studio.css'
 import './knowledge/workspace.css'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'The Nexus | VISIONS Reality Codex',
   description: 'The Digital Liturgy Masterplan. Ancient wisdom. Modern intelligence.',

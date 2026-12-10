@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { privateMediaExpirySeconds } from '../security/inputs'
 import { createClient } from '@supabase/supabase-js'
 import { cognitiveAccess } from '../cognitive-server'
 import { isUuid } from '../cognitive'
@@ -74,7 +75,7 @@ export async function detail(access: StudioAccess, id: string): Promise<Artifact
   if (runs.error) throw new StudioError('The Studio could not read generation status.', 502)
   const sign = async (path: string | null) => {
     if (!path || !hasStudio(access) || !path.startsWith(mediaPrefix(access, id) + '/')) return null
-    const signed = await access.service.storage.from(artifactBucket).createSignedUrl(path, 3600)
+    const signed = await access.service.storage.from(artifactBucket).createSignedUrl(path, privateMediaExpirySeconds)
     if (signed.error && artifact.status !== 'discarding') throw new StudioError('Could not open the private artifact media.', 502)
     return signed.data?.signedUrl ?? null
   }

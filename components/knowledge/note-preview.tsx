@@ -19,8 +19,8 @@ export function NotePreview({ markdown, cards, names, onOpen }: {
     const titles = new Map(cards.map(card => [card.id, card.title]))
     const byName = new Map(names.map(name => [name.name_key, name.item_id]))
     function visit(tree: Node) {
-      if (tree.type === 'link' || tree.type === 'image') return
-      tree.children = tree.children?.flatMap(child => {
+      if (!tree.children || tree.type === 'link' || tree.type === 'image') return
+      tree.children = tree.children.flatMap(child => {
         if (child.type !== 'text' || !child.value?.includes('[[')) {
           visit(child)
           return [child]

@@ -25,3 +25,8 @@ Supabase Storage uses a separate private bucket and short-lived owner-checked do
 The assistant runs in Supabase after a verified VISIONS sign-in and enrollment check. The server chooses up to three relevant lesson excerpts and attaches the framework reference. It reads Systems material privately and derives broad guidance from its themes. The provider receives these principles and the selected lesson excerpts. The provider response links only to available lessons.
 
 The Next.js route enforces same-origin submission and the Edge Function repeats authentication and enrollment checks. It uses the database's per-account request claim to limit usage. The learner chooses a provider and consents to the transfer. Provider keys and questions are held only for the request on the server.
+
+
+## Managed VISIONS Agent foundation
+
+The managed Gemini Agent has a separate server-only router and reservations ledger. The ledger verifies entitlements, authorizes quota and protects the daily budget before a provider call. The existing Artifact Studio continues to use the owner's provider keys. The managed Codex, conversation history and People Vault use owner-bound encrypted records. See [foundation audit and deployment settings](managed-agent-foundation.md).

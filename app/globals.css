@@ -14,13 +14,34 @@
   --header: 66px;
 }
 :root, .app-shell {
+  --surface: color-mix(in srgb, var(--theme-b) 10%, #0b0b11);
+  --raised: color-mix(in srgb, var(--theme-b) 17%, #121218);
+  --inset: color-mix(in srgb, var(--theme-b) 7%, #08080b);
+  --line: color-mix(in srgb, var(--theme-b) 30%, #34343d);
+  --accent-text: color-mix(in srgb, var(--theme-a) 34%, white);
+  --accent-border: color-mix(in srgb, var(--theme-a) 43%, #34343d);
+  --theme-field: color-mix(in srgb, var(--theme-b) 25%, #4a4650);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 320px; }
+body { margin: 0; background: var(--background); color: var(--text); font-family: Inter, Arial, sans-serif; font-size: .875rem; }
+button, input, textarea { font: inherit; }
+button { color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+a { color: inherit; text-decoration: none; }
+p { line-height: 1.55; }
+button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+::selection { color: white; background: #6b369f; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 10; background: var(--raised); border-radius: .5rem; padding: .8rem; transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
+.muted { color: var(--muted); }
+.app-shell {
   min-height: 100vh;
-  --ambient-gradient:
-    radial-gradient(ellipse at 14% 12%, color-mix(in srgb, var(--theme-a) 15%, transparent), transparent 46%),
-    radial-gradient(ellipse at 62% 28%, color-mix(in srgb, var(--theme-b) 28%, transparent), transparent 62%),
-    radial-gradient(ellipse at 96% 85%, color-mix(in srgb, var(--theme-c) 16%, transparent), transparent 55%),
-    linear-gradient(155deg, #07090e, #090711 52%, #07060c);
-  background: var(--ambient-gradient) fixed;
+  background: radial-gradient(ellipse at 64% 48%, color-mix(in srgb, var(--theme-b) 7%, transparent), transparent 68%),
+    linear-gradient(165deg, #06080ceb, #07070df2 47%, #050508eb), var(--theme-gradient);
+  background-attachment: fixed;
 }
 .app-shell[data-theme="noir"] {
   --background: #000;
@@ -36,9 +57,8 @@
 .app-shell[data-theme="noir"] :is(.sidebar, .topbar, .network-panel, .workspace-dialog,
   .domain-summary, .knowledge-dock, .examination-answer, .course-reading, .course-resource-button) { filter: grayscale(1); }
 .app-shell[data-theme="sacramental"] {
-  background: linear-gradient(155deg, #030306d9, #030306c9 53%, #030306e8),
-    var(--theme-gradient);
-  background-attachment: fixed;
+  background: radial-gradient(ellipse at 50% 37%, transparent, #03030680 71%),
+    linear-gradient(#030306e9, #050408ed), var(--theme-gradient);
 }
 .topbar {
   min-height: var(--header); display: flex; align-items: center; gap: 20px; padding: 0 25px 0 21px;
@@ -92,10 +112,9 @@
   position: relative; flex: 1 0 auto; min-height: 363px; overflow: hidden; display: grid; place-items: center;
   container-type: inline-size; touch-action: pan-y; cursor: grab;
   background:
-    radial-gradient(ellipse at 12% 20%, color-mix(in srgb, var(--theme-a) 12%, transparent), transparent 56%),
-    radial-gradient(ellipse at 67% 28%, color-mix(in srgb, var(--theme-b) 22%, transparent), transparent 64%),
-    radial-gradient(ellipse at 88% 90%, color-mix(in srgb, var(--theme-c) 12%, transparent), transparent 57%),
-    radial-gradient(ellipse at 45% 55%, #0b0a12, #050508 78%);
+    radial-gradient(ellipse at 27% 30%, color-mix(in srgb, var(--theme-a) 5%, transparent), transparent 61%),
+    radial-gradient(ellipse at 74% 72%, color-mix(in srgb, var(--theme-c) 7%, transparent), transparent 60%),
+    radial-gradient(ellipse at 51% 46%, color-mix(in srgb, var(--theme-b) 9%, #050508), #050508 78%);
 }
 .network-frame:active { cursor: grabbing; }
 .network-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

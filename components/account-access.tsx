@@ -43,12 +43,12 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
         body: JSON.stringify({ action: 'redeem-tester', code }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error ?? 'Could not redeem tester access.')
+      if (!response.ok) throw new Error(result.error ?? 'Could not apply the referral code.')
       form.reset()
       setNotice(result.message)
       window.dispatchEvent(new Event('visions-account'))
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not redeem tester access.')
+      setError(error instanceof Error ? error.message : 'Could not apply the referral code.')
     } finally { setBusy(false) }
   }
 
@@ -66,10 +66,10 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
         onClick={() => { setRegister(value => !value); setError(''); setNotice('') }}>{register ? 'Back to sign in' : 'Create an account'}</button>}
     </form>
     {signedIn && <details>
-      <summary>Redeem tester access</summary>
+      <summary>Referral code</summary>
       <form className="personal-form" onSubmit={redeem}>
-        <label>Tester access code <input name="code" type="password" autoComplete="off" maxLength={128} required/></label>
-        <button className="primary-button" disabled={busy}>Redeem access code</button>
+        <label>Enter referral code <input name="code" type="password" autoComplete="off" maxLength={128} required/></label>
+        <button className="primary-button" disabled={busy}>Apply code</button>
       </form>
     </details>}
   </section>

@@ -22,10 +22,10 @@ export async function POST(request: Request) {
   }
   if (body.action === 'redeem-tester') {
     const input = z.strictObject({ action: z.literal('redeem-tester'), code: z.string().trim().min(1).max(128) }).safeParse(body)
-    if (!input.success) return Response.json({ error: 'Enter your tester access code.' }, { status: 400 })
+    if (!input.success) return Response.json({ error: 'Enter your referral code.' }, { status: 400 })
     const { data } = await db.auth.getUser()
     if (!data.user?.email || data.user.is_anonymous || !data.user.email_confirmed_at) {
-      return Response.json({ error: 'Sign in with a verified email to redeem tester access.' }, { status: 403 })
+      return Response.json({ error: 'Sign in with a verified email to apply a referral code.' }, { status: 403 })
     }
 
     const expected = process.env.VISIONS_TESTER_ACCESS_CODE?.trim()
@@ -33,22 +33,22 @@ export async function POST(request: Request) {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
     const limit = Number(process.env.VISIONS_TESTER_ACCESS_LIMIT ?? '25')
     if (!expected || !url || !key || !Number.isInteger(limit) || limit < 1 || limit > 1000) {
-      return Response.json({ error: 'Tester access is currently unavailable.' }, { status: 503 })
+      return Response.json({ error: 'Referral codes are currently unavailable.' }, { status: 503 })
     }
     const digest = (value: string) => createHash('sha256').update(value).digest()
     if (!timingSafeEqual(digest(input.data.code), digest(expected))) {
-      return Response.json({ error: 'That tester access code is invalid.' }, { status: 400 })
+      return Response.json({ error: 'That referral code is invalid.' }, { status: 400 })
     }
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
     const { data: status, error } = await admin.rpc('redeem_visions_tester_access', { p_user_id: data.user.id, p_seat_limit: limit })
-    if (error) return Response.json({ error: 'Tester access is currently unavailable.' }, { status: 503 })
+    if (error) return Response.json({ error: 'Referral codes are currently unavailable.' }, { status: 503 })
     if (status === 'granted' || status === 'active') {
       return Response.json({ message: 'VISIONS Annual is active on this account.' })
     }
-    const message = status === 'full' ? 'All tester places have been claimed.'
-      : status === 'redeemed' ? 'This email has already redeemed tester access.'
-      : status === 'unverified' ? 'Confirm your email before redeeming tester access.'
-      : 'Tester access is currently unavailable.'
+    const message = status === 'full' ? 'This referral code has reached its redemption limit.'
+      : status === 'redeemed' ? 'This email has already used a referral code.'
+      : status === 'unverified' ? 'Confirm your email before applying a referral code.'
+      : 'Referral codes are currently unavailable.'
     return Response.json({ error: message }, { status: 409 })
   }
   const credentials = z.strictObject({

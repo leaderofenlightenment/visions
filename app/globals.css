@@ -39,7 +39,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .muted { color: var(--muted); }
 .app-shell {
   min-height: 100vh;
-  background: radial-gradient(ellipse at 64% 48%, color-mix(in srgb, var(--theme-b) 18%, transparent), transparent 68%),
+  background: radial-gradient(ellipse at 64% 48%, color-mix(in srgb, var(--theme-b) 7%, transparent), transparent 68%),
     linear-gradient(165deg, #06080ceb, #07070df2 47%, #050508eb), var(--theme-gradient);
   background-attachment: fixed;
 }
@@ -76,7 +76,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .sidebar {
   position: fixed; z-index: 3; top: var(--header); left: 0; bottom: 0; width: var(--sidebar); display: flex; flex-direction: column; justify-content: space-between;
   overflow-y: auto; gap: 20px; padding: 28px 12px 14px; border-right: 1px solid var(--line);
-  background: radial-gradient(ellipse at 0 98%, color-mix(in srgb, var(--theme-b) 24%, transparent), transparent 53%), var(--inset);
+  background: radial-gradient(ellipse at 0 98%, color-mix(in srgb, var(--theme-b) 10%, transparent), transparent 53%), var(--inset);
 }
 .nav-link { display: flex; align-items: center; min-height: 39px; gap: 10px; padding: 0 10px; color: #c2b9d0; white-space: nowrap; border-radius: 8px; border: 1px solid transparent; font-size: .79rem; }
 .nav-link svg { color: #a49ab8; flex-shrink: 0; }
@@ -94,7 +94,9 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .intro p { color: #b4a8c6; margin: 0; font-size: .82rem; letter-spacing: .012em; }
 .panel {
   position: relative; overflow: hidden; min-width: 0; border: 1px solid var(--line); border-radius: 12px;
-  background: linear-gradient(145deg, var(--raised), var(--surface) 58%, var(--inset));
+  background: radial-gradient(ellipse at 6% 0%, color-mix(in srgb, var(--theme-a) 5%, transparent), transparent 60%),
+    radial-gradient(ellipse at 94% 100%, color-mix(in srgb, var(--theme-c) 7%, transparent), transparent 72%),
+    linear-gradient(145deg, var(--surface), var(--inset));
 }
 .wave { position: absolute; bottom: 0; left: 0; width: 100%; height: 85px; pointer-events: none; filter: drop-shadow(0 0 5px #a04ce288); }
 .network-panel {
@@ -123,7 +125,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   width: max(24px, var(--node-size)); height: max(24px, var(--node-size));
   padding: 0; border: 0; border-radius: 50%; background: transparent;
 }
-.network-frame .node-core { --node-size: clamp(35px, 4.5vw, 60px); z-index: 4; }
+.network-frame .node-core { --node-size: clamp(43px, 6.4vw, 86px); z-index: 4; }
 .network-frame .node-extension { --node-size: clamp(17px, 1.9vw, 28px); z-index: 3; }
 .network-frame .node-domain { --node-size: 12px; z-index: 2; }
 .intelligence-node.is-dimmed { opacity: .59; }
@@ -138,13 +140,21 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 }
 .node-core .node-dot {
   background:
-    radial-gradient(ellipse at 45% 7%, #03050cf5 3%, transparent 68%),
-    radial-gradient(ellipse at 32% 84%, color-mix(in srgb, var(--theme-a) 58%, white), transparent 50%),
-    radial-gradient(ellipse at 78% 57%, var(--theme-c), transparent 63%),
-    var(--theme-gradient);
-  box-shadow: inset 0 0 4px color-mix(in srgb, var(--theme-a) 70%, white), inset 0 -3px 11px var(--theme-c),
-    0 0 13px color-mix(in srgb, var(--theme-a) 52%, transparent),
-    0 0 32px color-mix(in srgb, var(--theme-b) 67%, transparent), 0 0 47px color-mix(in srgb, var(--theme-c) 29%, transparent);
+    radial-gradient(ellipse at 41% -12%, #100820 8%, transparent 67%),
+    radial-gradient(ellipse at 31% 65%, color-mix(in srgb, var(--theme-a) 65%, white), transparent 49%),
+    radial-gradient(ellipse at 76% 59%, var(--theme-c), transparent 64%),
+    linear-gradient(155deg, var(--theme-b) 20%, #9377db 60%, #ffd7b0 87%, #ff8a50);
+  box-shadow: inset 0 1px 3px #fff5d8bc, inset 0 -3px 9px #ffc397,
+    0 0 14px #ffad6563, 0 0 36px color-mix(in srgb, var(--theme-c) 41%, transparent),
+    0 0 70px color-mix(in srgb, var(--theme-b) 49%, transparent);
+}
+.network-frame .node-capture { --node-size: 6px; }
+.network-frame .node-artifact .node-dot {
+  outline: 1px solid color-mix(in srgb, var(--node-color) 42%, transparent);
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  .orbit-hint { display: none; }
 }
 .node-extension .node-dot {
   box-shadow: inset 0 0 3px var(--node-color), 0 0 9px color-mix(in srgb, var(--node-color) 76%, transparent),

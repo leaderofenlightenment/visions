@@ -143,7 +143,7 @@ test('applies and persists theme choices and custom colors alongside display pre
 test('keeps the centered core and opens the first unanswered short-path question', async () => {
   window.localStorage.setItem(deviceKey, JSON.stringify({ [vision]: 'Protect the morning for writing.' }))
   render(<Nexus/>)
-  const network = within(screen.getByRole('region', { name: 'VISIONS neural network' }))
+  const network = within(screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' }))
   assert.deepEqual(network.getAllByRole('button').filter(button => button.classList.contains('intelligence-node')).map(button => button.getAttribute('aria-label')),
     ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name), 'Artifact Agent', 'Writing', 'Art', 'Music'])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
@@ -339,7 +339,7 @@ test('saves multiple note domains and opens their library filters in the same ne
     return Response.json({ workspace: 'workspace', items: [note], folders: [], more: false })
   })
   render(<Nexus/>)
-  const network = screen.getByRole('region', { name: 'VISIONS neural network' })
+  const network = screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' })
   fireEvent.click(await within(network).findByRole('button', { name: 'Attention journal' }))
   const notes = await screen.findByRole('region', { name: 'Notes' })
   const editor = await within(notes).findByRole('textbox', { name: 'Note title' })
@@ -359,11 +359,11 @@ test('saves multiple note domains and opens their library filters in the same ne
   fireEvent.click(within(network).getByRole('button', { name: '#attention' }))
   await waitFor(() => assert.equal(within(library).getByRole('button', { name: '#attention 1' }).getAttribute('aria-pressed'), 'true'))
   await waitFor(() => assert.ok(calls.includes('/api/cognitive?tag=attention')))
-  assert.equal(screen.getByRole('region', { name: 'VISIONS neural network' }), network)
+  assert.equal(screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' }), network)
   assert.equal(screen.queryByLabelText('Import Markdown files'), null)
   fireEvent.click(screen.getByRole('link', { name: 'Account and settings' }))
   assert.ok(await screen.findByLabelText('Import Markdown files'))
-  assert.equal(screen.getByRole('region', { name: 'VISIONS neural network' }), network)
+  assert.equal(screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' }), network)
 })
 
 test('quick capture sends the selected domains to the inbox operation', async () => {

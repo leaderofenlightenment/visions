@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { aurora, type Palette } from '@/lib/appearance'
-import { drawNeuralWeb, placeWebLabels, type GraphCamera, type LabelSize } from './neural-scene'
+import { drawOrbitalSystem, placeWebLabels, type GraphCamera, type LabelSize } from './neural-scene'
 import type { GraphPoint, IntelligenceGraph, IntelligenceNode } from './intelligence-graph'
 
-const initialCamera: GraphCamera = { yaw: .13, pitch: -.12, zoom: 1, panX: 0, panY: 0 }
+const initialCamera: GraphCamera = { yaw: .12, pitch: -.27, zoom: 1, panX: 0, panY: 0 }
 
 export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palette = aurora }: {
   graph: IntelligenceGraph
@@ -51,6 +51,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
     let last = 0
     let animation = 0
     let disposed = false
+    const flow: { node?: string; strength: number } = { strength: 0 }
     const labelSizes = new Map<string, LabelSize>()
     const start = performance.now()
     function measureLabels() {
@@ -84,7 +85,10 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
           z: from.z + (node.z - from.z) * progress }
       }) } : tintedGraph
       lastLayout.current = new Map(layout.nodes.map(node => [node.id, node]))
-      const points = drawNeuralWeb(ctx, layout, palette, width, height, view, time, lite, highlight.current)
+      if (highlight.current) flow.node = highlight.current
+      const strength = highlight.current ? 1 : 0
+      flow.strength += (strength - flow.strength) * (animate ? .13 : 1)
+      const points = drawOrbitalSystem(ctx, layout, palette, width, height, view, time, lite, flow)
       const placements = placeWebLabels(points, labelSizes, width, height)
       for (const [id, position] of points) {
         const button = buttons.current.get(id)
@@ -171,7 +175,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
     if (reduced || lite) redraw.current?.()
   }
 
-  return <section className="network-panel" aria-label="VISIONS neural network">
+  return <section className="network-panel" aria-label="VISIONS orbital knowledge graph">
     <div className="network-heading"><span>VISIONS INTELLIGENCE NETWORK</span>
       <small>{captures || artifacts
         ? [captures ? `${captures} ${captures === 1 ? 'capture' : 'captures'}` : '',
@@ -215,7 +219,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
       {annotation && <span className="network-tooltip" aria-hidden="true">{annotation}</span>}
     </div>
     <div className="network-controls">
-      <span>{pan ? 'Drag to pan' : 'Drag to rotate'}</span>
+      <span>{pan ? 'Drag to pan' : 'Drag to rotate'} <span className="orbit-hint">· Hover or focus a planet to trace its links</span></span>
       <div role="group" aria-label="Graph view">
         <button type="button" aria-label="Zoom out" onClick={() => zoom(1 / 1.16)}>−</button>
         <button type="button" aria-label="Zoom in" onClick={() => zoom(1.16)}>+</button>

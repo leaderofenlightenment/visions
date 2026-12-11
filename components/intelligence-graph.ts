@@ -139,54 +139,29 @@ export function buildIntelligenceGraph(data: GraphData, answers: Answers, lite: 
     edges.push({ from: agent.id, to: id, kind: 'lineage' })
     for (const source of sources) edges.push({ from: source.id, to: id, kind: 'lineage' })
   }
-  return { nodes: spreadGraph(nodes, edges), edges }
+  return { nodes: placeOrbits(nodes), edges }
 }
 
-// The link springs group captures by their real memberships and authored links. Anchors keep the Core legible.
-function spreadGraph(nodes: IntelligenceNode[], edges: IntelligenceEdge[]): IntelligenceNode[] {
-  const positions = nodes.map(node => ({ ...node }))
-  const velocities = nodes.map(() => ({ x: 0, y: 0, z: 0 }))
-  const index = new Map(nodes.map((node, position) => [node.id, position]))
-  const isSmall = (node: IntelligenceNode) => node.kind === 'capture' || node.kind === 'artifact' || node.kind === 'skill'
-  const links = edges.map(edge => ({ a: index.get(edge.from)!, b: index.get(edge.to)!,
-    distance: edge.kind === 'structure' ? .53 : edge.kind === 'taxonomy' ? .48 : edge.kind === 'authored' || edge.kind === 'lineage' ? .34 : .24 }))
-  for (let step = 0; step < 52; step++) {
-    for (let a = 0; a < positions.length; a++) {
-      for (let b = a + 1; b < positions.length; b++) {
-        const dx = positions[b].x - positions[a].x
-        const dy = positions[b].y - positions[a].y
-        const dz = positions[b].z - positions[a].z
-        const distance = Math.max(.035, Math.hypot(dx, dy, dz * .55))
-        const spacing = isSmall(nodes[a]) || isSmall(nodes[b]) ? .23 : .36
-        const force = Math.max(0, spacing - distance) * -.10 / distance - .00048 / (distance ** 2 + .045)
-        velocities[a].x += dx * force; velocities[b].x -= dx * force
-        velocities[a].y += dy * force; velocities[b].y -= dy * force
-        velocities[a].z += dz * force * .5; velocities[b].z -= dz * force * .5
-      }
-    }
-    for (const link of links) {
-      const { a, b } = link
-      const dx = positions[b].x - positions[a].x
-      const dy = positions[b].y - positions[a].y
-      const dz = positions[b].z - positions[a].z
-      const distance = Math.max(.03, Math.hypot(dx, dy, dz))
-      const force = (distance - link.distance) * .035 / distance
-      velocities[a].x += dx * force; velocities[b].x -= dx * force
-      velocities[a].y += dy * force; velocities[b].y -= dy * force
-      velocities[a].z += dz * force; velocities[b].z -= dz * force
-    }
-    for (let i = 1; i < positions.length; i++) {
-      const position = positions[i]
-      const anchor = nodes[i]
-      const speed = velocities[i]
-      const weight = anchor.kind === 'capture' || anchor.kind === 'artifact' ? .024 : .095
-      speed.x = (speed.x + (anchor.x - position.x) * weight) * .67
-      speed.y = (speed.y + (anchor.y - position.y) * weight) * .67
-      speed.z = (speed.z + (anchor.z - position.z) * weight) * .67
-      position.x += speed.x
-      position.y += speed.y
-      position.z += speed.z
-    }
-  }
-  return positions
+export const orbitRadii = { extensions: .39, domains: .77, innerBelt: .92, outerBelt: 1.11 }
+
+function placeOrbits(nodes: IntelligenceNode[]) {
+  const orbit = (items: IntelligenceNode[], radius: number, phase: number, step = Math.PI * 2 / items.length) =>
+    items.map((node, index) => {
+      const angle = phase + step * index
+      return { ...node, x: radius * Math.cos(angle), y: radius * Math.sin(angle), z: 0 }
+    })
+  const [core] = nodes
+  const extensions = nodes.filter(node => node.kind === 'extension')
+  const domains = nodes.filter(node => node.kind === 'domain')
+    .sort((a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x))
+  const dwarfs = nodes.filter(node => node.kind === 'capture' || node.kind === 'artifact')
+  const tools = nodes.filter(node => node.kind === 'agent' || node.kind === 'skill')
+  const bands = [[], [], []] as IntelligenceNode[][]
+  dwarfs.forEach((node, index) => bands[index % bands.length].push(node))
+  const placed = [core, ...orbit(extensions, orbitRadii.extensions, -Math.PI / 2),
+    ...orbit(domains, orbitRadii.domains, -Math.PI / 2),
+    ...orbit(tools, .57, -.82, .28),
+    ...bands.flatMap((band, index) => orbit(band, orbitRadii.innerBelt + .09 * index, .25 + index * .23))]
+  const byId = new Map(placed.map(node => [node.id, node]))
+  return nodes.map(node => byId.get(node.id) ?? node)
 }

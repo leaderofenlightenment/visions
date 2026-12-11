@@ -424,8 +424,11 @@ test('previews note equations and wiki links together', () => {
   assert.match(result, /<button[^>]*>Related note<\/button>/)
 })
 
-test('opens Skillset Studio and the numbered chapters inside the Nexus', async () => {
-  render(<Nexus chapters={[{ id: '04-insight', number: 4, title: 'Insight example', markdown: 'A supplied chapter.' }]}/>)
+test('opens Skillset Studio and links to the continuous ebook', async () => {
+  render(<Nexus/>)
+  const books = within(screen.getByRole('region', { name: 'Free ebooks' }))
+  assert.equal(books.getByRole('link', { name: /VISIONS of Divinity/ }).getAttribute('href'), '/codex-book')
+  assert.equal(books.getByRole('link', { name: /The Nexus Manual/ }).getAttribute('href'), '/manual')
   const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }))
   fireEvent.click(navigation.getByRole('link', { name: 'Skillset Studio' }))
   const skills = screen.getByRole('navigation', { name: 'Skillset Studio' })
@@ -433,10 +436,11 @@ test('opens Skillset Studio and the numbered chapters inside the Nexus', async (
   assert.equal(within(skills).getByRole('link', { name: 'Relationship Mastery' }).getAttribute('href'), '#studio/relationships')
   fireEvent.click(navigation.getByRole('link', { name: 'Framework' }))
   const chapter = screen.getByRole('link', { name: 'Read the Insight chapter' })
-  assert.equal(chapter.getAttribute('href'), '#framework/book/ins')
+  assert.equal(chapter.getAttribute('href'), '/codex-book?chapter=4')
   window.history.pushState(null, '', '#framework/book/ins')
   act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
-  assert.ok(await screen.findByText('A supplied chapter.'))
-  assert.ok(screen.getByRole('link', { name: 'Open the Insight questions' }))
+  const legacyLink = await screen.findByRole('link', { name: /VISIONS of Divinity/ })
+  assert.equal(legacyLink.getAttribute('href'), '/codex-book?chapter=4')
+  assert.equal(screen.getByRole('link', { name: 'The Nexus Manual' }).getAttribute('href'), '/manual')
   assert.ok(screen.getByRole('navigation', { name: 'Main navigation' }))
 })

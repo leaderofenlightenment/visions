@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { BookOpen, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
+import { BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
@@ -16,7 +16,6 @@ import { useFramework } from './use-framework'
 import { BusinessWorkbench } from './agent/business'
 import { LifestyleWorkbench } from './agent/lifestyle'
 import { RelationshipsWorkbench } from './agent/relationships'
-import { FrameworkReader, type VisibleChapter } from './agent/framework-reader'
 import { ArtifactStudio } from './studio/workspace'
 import { artifactAgentId, studioAgentKey, type InspirationChoice } from '@/lib/studio/types'
 import { QuickCapture } from './knowledge/capture'
@@ -25,6 +24,11 @@ import { emptyGraph, useKnowledgeGraph } from './knowledge/use-graph'
 
 const loadExample = process.env.NODE_ENV === 'development' ? () => import('./knowledge/visions-test-graph') : null
 const noAnswers = {}
+
+function bookChapterQuery(code?: string) {
+  const index = movements.findIndex(movement => movement.code.toLowerCase() === code)
+  return index === -1 ? '' : '?chapter=' + (index + 1)
+}
 
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -94,7 +98,7 @@ function preferencesOf(snapshot: string) {
   }
 }
 
-export function Nexus({ chapters = [], primer, upgrade }: { chapters?: VisibleChapter[]; primer?: string; upgrade?: string } = {}) {
+export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const hash = useSyncExternalStore(subscribe, readLocation, home)
   const [menuOpen, setMenuOpen] = useState(false)
   const [coreOnly, setCoreOnly] = useState(true)
@@ -241,6 +245,7 @@ export function Nexus({ chapters = [], primer, upgrade }: { chapters?: VisibleCh
       </a>
       <div className="nexus-header-actions">
         <QuickCapture/>
+        <a className="icon-button" href="/manual" aria-label="The Nexus Manual" title="The Nexus Manual"><CircleHelp size={19}/></a>
         <a className="icon-button" href="#account" aria-label="Account and settings" title="Account and settings"
           onClick={event => { event.preventDefault(); openAccount() }}><Settings2 size={19}/></a>
       </div>
@@ -263,7 +268,9 @@ export function Nexus({ chapters = [], primer, upgrade }: { chapters?: VisibleCh
       ) : <>
         <div className="intro inner-intro"><div><h1>{heading}</h1></div></div>
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
-        {page === 'framework' && reading && <FrameworkReader chapters={chapters} slot={chapterCode} primer={primer}/>}
+        {page === 'framework' && reading && <a className="panel workspace-surface book-launch" href={'/codex-book' + bookChapterQuery(chapterCode)}>
+            <span className="book-orb" aria-hidden="true"/><span><strong>VISIONS of Divinity</strong><small>Open ebook</small></span>
+          </a>}
         {page === 'framework' && !reading && <>
           <FrameworkWorkspace store={store} coreOnly={coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
           <ExpansionCards/>
@@ -310,6 +317,17 @@ export function Nexus({ chapters = [], primer, upgrade }: { chapters?: VisibleCh
               {store.error && <p role="alert">{store.error}</p>}
             </section>
             <DomainCards answers={store.answers}/>
+            <section className="panel workspace-surface dashboard-books" aria-labelledby="dashboard-books-title">
+              <h2 id="dashboard-books-title">Free ebooks</h2>
+              <a className="dashboard-book-link" href="/codex-book">
+                <span className="book-orb" aria-hidden="true"/>
+                <span><strong>VISIONS of Divinity</strong><small>The Divine Nature</small></span>
+              </a>
+              <a className="dashboard-book-link" href="/manual">
+                <span className="book-orb" aria-hidden="true"/>
+                <span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span>
+              </a>
+            </section>
           </>}
           {testGraph && <section className="panel workspace-surface" aria-label="Test graph preview">
             <h2>VISIONS test graph</h2>

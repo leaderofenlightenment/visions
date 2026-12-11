@@ -91,7 +91,7 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
   return <section aria-labelledby="framework-title" className="examination-workspace">
     <div className="examination-heading">
       <h2 id="framework-title" tabIndex={-1}>The VISIONS framework</h2>
-      <a className="secondary-button" href="#framework/book">Read Visions of Divinity</a>
+      <a className="secondary-button" href="/codex-book">Read Visions of Divinity</a>
       <div role="group" aria-label="Examination length" className="examination-toggle">
         <button className="secondary-button" type="button" aria-pressed={coreOnly} onClick={() => setCoreOnly(true)}>Core ({coreFields.length})</button>
         <button className="secondary-button" type="button" aria-pressed={!coreOnly} onClick={() => setCoreOnly(false)}>Full ({frameworkFields.length})</button>
@@ -100,7 +100,7 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
     {movements.map(movement => <section className="panel examination-movement" key={movement.code} aria-labelledby={'movement-' + movement.code}>
       <h3 id={'movement-' + movement.code}><strong>{movement.framing_command}</strong></h3>
       <p>{movement.framing_question}</p>
-      <a className="secondary-button" href={'#framework/book/' + movement.code.toLowerCase()}>Read the {movement.name} chapter</a>
+      <a className="secondary-button" href={'/codex-book?chapter=' + (movements.indexOf(movement) + 1)}>Read the {movement.name} chapter</a>
       <div className="examination-columns">
         {domains.map(domain => <div key={domain.name} className="examination-domain">
           <h4>{domain.name}</h4>

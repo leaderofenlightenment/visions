@@ -30,6 +30,28 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
     } finally { setBusy(false) }
   }
 
+  async function redeem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const code = new FormData(form).get('code')
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch('/api/account', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'redeem-tester', code }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error ?? 'Could not redeem tester access.')
+      form.reset()
+      setNotice(result.message)
+      window.dispatchEvent(new Event('visions-account'))
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not redeem tester access.')
+    } finally { setBusy(false) }
+  }
+
   return <section className="panel workspace-surface">
     <h2>Account</h2>
     <form className="personal-form" onSubmit={submit}>
@@ -43,5 +65,12 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
       {!signedIn && <button className="secondary-button" type="button" disabled={busy}
         onClick={() => { setRegister(value => !value); setError(''); setNotice('') }}>{register ? 'Back to sign in' : 'Create an account'}</button>}
     </form>
+    {signedIn && <details>
+      <summary>Redeem tester access</summary>
+      <form className="personal-form" onSubmit={redeem}>
+        <label>Tester access code <input name="code" type="password" autoComplete="off" maxLength={128} required/></label>
+        <button className="primary-button" disabled={busy}>Redeem access code</button>
+      </form>
+    </details>}
   </section>
 }

@@ -267,6 +267,24 @@ test('protects entitlements and content, reserves before use, and enforces quota
     }
     await assert.rejects(remaining(newUser), /permission denied/)
 
+    await db.exec('reset role')
+    await db.exec(await readFile('supabase/migrations/' + migrations.find(file => file.endsWith('_visions_tester_access.sql')), 'utf8'))
+    const otherTester = randomUUID()
+    await db.query("insert into auth.users values ($1, 'other-tester@example.org', now())", [otherTester])
+    const redeem = async (user: string) => (await db.query<{ status: string }>(
+      'select public.redeem_visions_tester_access($1, 1) status', [user])).rows[0].status
+    await db.exec('set role authenticated')
+    await assert.rejects(redeem(newUser), /permission denied/)
+    await db.exec('set role service_role')
+    assert.equal(await redeem(unconfirmed), 'unverified')
+    assert.equal(await redeem(alice), 'active')
+    assert.equal(await redeem(newUser), 'granted')
+    assert.equal(await redeem(newUser), 'active')
+    assert.equal(await redeem(otherTester), 'full')
+    await db.exec('set role authenticated')
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [newUser])
+    assert.deepEqual((await db.query('select id from course_documents')).rows, [{ id: courseLesson }])
+
   } finally { await db.close() }
 })
 

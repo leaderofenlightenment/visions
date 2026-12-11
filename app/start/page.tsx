@@ -37,6 +37,7 @@ export default function Start() {
     </header>
     <main id="start-content" tabIndex={-1}>
       <section className={styles.hero} aria-labelledby="start-title">
+        <span className={`book-orb ${styles.heroOrb}`} aria-hidden="true"/>
         <div className={styles.intro}>
           <p className={styles.kicker}>Ancient wisdom. Modern intelligence.</p>
           <h1 id="start-title">A workbook for the life<br className={styles.titleBreak}/> <em><AuroraText>you’re building.</AuroraText></em></h1>

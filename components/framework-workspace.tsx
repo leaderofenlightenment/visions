@@ -20,7 +20,7 @@ export function DomainCards({ answers }: { answers: Answers }) {
   return <aside className="examination-domains" aria-label="Domain summaries">
     {domains.map(domain => {
       const domainFields = frameworkFields.filter(field => field.domain === domain.name)
-      return <a className="panel domain-summary" href={'#' + domain.name.toLowerCase()} key={domain.name}>
+      return <a className="panel domain-summary neon-card" href={'#' + domain.name.toLowerCase()} key={domain.name}>
         <span><strong>{domain.name}</strong><small>{answerCount(answers, domainFields)} / {domainFields.length}</small></span>
         <p>{answers[domain.vision]?.trim() || 'Vision unanswered'}</p>
       </a>
@@ -97,7 +97,7 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
         <button className="secondary-button" type="button" aria-pressed={!coreOnly} onClick={() => setCoreOnly(false)}>Full ({frameworkFields.length})</button>
       </div>
     </div>
-    {movements.map(movement => <section className="panel examination-movement" key={movement.code} aria-labelledby={'movement-' + movement.code}>
+    {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code} aria-labelledby={'movement-' + movement.code}>
       <h3 id={'movement-' + movement.code}><strong>{movement.framing_command}</strong></h3>
       <p>{movement.framing_question}</p>
       <a className="secondary-button" href={'/codex-book?chapter=' + (movements.indexOf(movement) + 1)}>Read the {movement.name} chapter</a>
@@ -127,12 +127,12 @@ export function DomainSummary({ domain, answers }: { domain: Domain; answers: An
   const config = domains.find(item => item.name === domain)!
   const domainFields = frameworkFields.filter(field => field.domain === domain)
   return <section className="examination-workspace" aria-label={domain + ' summary'}>
-    <div className="panel examination-movement">
+    <div className="panel examination-movement neon-card">
       <p>{config.description}</p>
       <p>{answerCount(answers, domainFields)} of {domainFields.length} fields answered</p>
       <a className="secondary-button" href="#framework">Open framework</a>
     </div>
-    {movements.map(movement => <section className="panel examination-movement" key={movement.code}>
+    {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code}>
       <h2>{movement.name}</h2>
       <AnswerList ids={fields.filter(field => field.domain === domain && field.movement === movement.code && field.type !== 'expansion').map(field => field.id)}
         answers={answers} showPrompts/>
@@ -141,14 +141,14 @@ export function DomainSummary({ domain, answers }: { domain: Domain; answers: An
 }
 
 export function Roadmap({ answers }: { answers: Answers }) {
-  if (answerCount(answers, coreFields) < coreFields.length) return <section className="panel examination-movement">
+  if (answerCount(answers, coreFields) < coreFields.length) return <section className="panel examination-movement neon-card">
     <h2>Complete the core path</h2>
     <p>Answer the {coreFields.length} core questions to open your roadmap.</p>
     <a className="secondary-button" href="#framework">Open framework</a>
   </section>
 
   return <div className="examination-columns examination-roadmap" aria-label="Your roadmap">
-    {domains.map(domain => <section className="panel examination-movement" key={domain.name}>
+    {domains.map(domain => <section className="panel examination-movement neon-card" key={domain.name}>
       <h2>{domain.name}</h2>
       {[
         { label: 'The vision line', ids: [domain.vision] },
@@ -171,7 +171,7 @@ export function Roadmap({ answers }: { answers: Answers }) {
 export function ExpansionCards() {
   return <section className="examination-expansion-cards" aria-label="Expansion systems">
     <div className="examination-columns">
-      {domains.map(domain => <a className="panel examination-movement expansion-card" href={'#expansions/' + domain.name.toLowerCase()} key={domain.name}>
+      {domains.map(domain => <a className="panel examination-movement expansion-card neon-card" href={'#expansions/' + domain.name.toLowerCase()} key={domain.name}>
         <small>{domain.name} expanded</small>
         <h2>{domain.expansion}</h2>
         <p>{domain.expansion_description}</p>
@@ -188,7 +188,7 @@ export function Expansion({ domain, store }: { domain: Domain; store: FrameworkS
 
   return <section className="examination-workspace" aria-label={domain + ' expansion'}>
     <a className="secondary-button examination-back" href="#expansions">All expansions</a>
-    {expansionSections.filter(section => section.domain === domain).map(section => <section className="panel examination-movement" key={section.code}>
+    {expansionSections.filter(section => section.domain === domain).map(section => <section className="panel examination-movement neon-card" key={section.code}>
       <h2>{section.name}</h2>
       {section.roles ? section.roles.map(role => <div className="examination-partner" key={role.code}>
         <h3>{role.label.split(' (')[0]}</h3>

@@ -1,0 +1,98 @@
+/* Lightweight VISIONS treatments based on the Magic UI background examples. */
+.ambient-surface { position: relative; isolation: isolate; }
+.ambient-background {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient-background[data-texture="particles"] { bottom: auto; height: min(950px, 110vh); }
+.ambient-particles {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(#000 64%, transparent);
+}
+.ambient-background[data-texture="editorial"] {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--theme-a) 26%, transparent) .75px, transparent 1px) 0 0 / 18px 18px,
+    repeating-linear-gradient(127deg, transparent 0 40px, color-mix(in srgb, var(--theme-b) 21%, transparent) 40px 41px, transparent 41px 72px);
+}
+.ambient-background[data-texture="editorial"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .08;
+  background: url('/textures/grain.png') repeat;
+  mask-image: linear-gradient(120deg, transparent 20%, #000 64%, #000);
+}
+.ambient-background[data-texture="studio"] {
+  background:
+    linear-gradient(90deg, #ba9cff13 1px, transparent 1px) 0 0 / 26px 26px,
+    linear-gradient(#ba9cff13 1px, transparent 1px) 0 0 / 26px 26px;
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+.ambient-background[data-texture="studio"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .23;
+  background: url('/textures/dither.png') 0 0 / 128px 128px;
+  mask-image: radial-gradient(ellipse at 87% 16%, #000 3%, transparent 54%);
+}
+.ambient-background[data-texture="studio"]::after {
+  content: "";
+  position: absolute;
+  inset: -18% -20% 0;
+  background: repeating-conic-gradient(from 149deg at 76% 0%,
+    transparent 0deg 6deg, color-mix(in srgb, var(--theme-a) 8%, transparent) 9deg 12deg, transparent 16deg 21deg),
+    radial-gradient(ellipse at 73% 12%, color-mix(in srgb, var(--theme-b) 24%, transparent), transparent 50%);
+  mask-image: radial-gradient(ellipse at 77% 0%, #000, transparent 67%);
+}
+.ambient-flicker { position: absolute; inset: 0; }
+.ambient-flicker i {
+  position: absolute;
+  left: calc(var(--grid-x) * 26px + 1px);
+  top: calc(var(--grid-y) * 26px + 1px);
+  width: 25px;
+  height: 25px;
+  opacity: .13;
+  background: var(--theme-b);
+  animation: ambient-grid-fade 11s ease-in-out var(--grid-delay) infinite alternate;
+}
+@keyframes ambient-grid-fade { 0%, 72% { opacity: .05; } 100% { opacity: .27; } }
+.app-shell[data-theme="noir"] .ambient-background { filter: grayscale(1); }
+.lite-mode .ambient-flicker i { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ambient-flicker i { animation: none; }
+}
+
+/* Magic UI Neon Gradient Card treatment on the existing card surfaces. */
+.neon-card {
+  position: relative;
+  --neon-card-spectrum: linear-gradient(125deg,
+    color-mix(in srgb, var(--theme-a) 82%, white),
+    color-mix(in srgb, var(--theme-b) 70%, #af91cf) 48%,
+    color-mix(in srgb, var(--theme-c) 80%, #ffa1d2));
+  box-shadow: 0 0 19px color-mix(in srgb, var(--theme-b) 14%, transparent);
+}
+.neon-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--neon-card-spectrum);
+  opacity: .67;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.neon-card:is(:hover, :focus-within)::after { opacity: 1; }
+.dashboard-book-link.neon-card { padding-inline: 9px; }
+.dashboard-book-link.neon-card + .dashboard-book-link.neon-card { margin-top: 7px; border-top: 0; }
+.course-resource-button.neon-card::after,
+.dashboard-book-link.neon-card::after { opacity: .48; }
+.course-resource-button.neon-card:is(:hover, :focus-visible)::after,
+.dashboard-book-link.neon-card:is(:hover, :focus-visible)::after { opacity: 1; }

@@ -12,7 +12,7 @@ function CourseResource({ material, catalog, onRead }: {
 }) {
   const children = catalog.filter(item => item.parent === material.id)
   return <li className="course-resource">
-    <button className="course-resource-button" aria-label={'Read ' + material.title} type="button" onClick={() => onRead(material.id)}>
+    <button className="course-resource-button neon-card" aria-label={'Read ' + material.title} type="button" onClick={() => onRead(material.id)}>
       <BookOpen size={16} aria-hidden="true"/><span>{material.title}</span><ChevronRight size={15} aria-hidden="true"/>
     </button>
     {children.length > 0 && <ul className="course-tree">
@@ -49,7 +49,7 @@ export function CourseLibrary({ onSignIn }: { onSignIn: () => void }) {
   const roots = materials.filter(item => !item.parent || !materials.some(parent => parent.id === item.parent))
   const active = materials.find(item => item.id === selected)
   return <div className="nexus-stack">
-    <section className="panel workspace-surface course-catalog">
+    <section className="panel workspace-surface course-catalog neon-card">
       <h2>Lessons</h2>
       <ul className="course-tree">
         {roots.map(item => <CourseResource key={item.id} material={item} catalog={materials} onRead={setSelected}/>)}

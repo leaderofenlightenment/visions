@@ -21,11 +21,11 @@ export function Ebook({ title, subtitle, manuscript, back, backLabel }: {
       <a className="secondary-button" href={back}>{backLabel}</a>
       <a href="#book-contents" className="secondary-button">Contents</a>
     </div>
-    <header className="book-cover">
+    <header className="book-cover neon-card">
       <span className="book-orb" aria-hidden="true"/>
       <div><h1>{title}</h1><p>{subtitle}</p></div>
     </header>
-    <nav id="book-contents" className="book-contents" aria-label="Book contents">
+    <nav id="book-contents" className="book-contents neon-card" aria-label="Book contents">
       <h2>Contents</h2>
       <ol>{sections.map(section => <li key={section.id}>
         <a href={'#' + section.id}>{section.label}</a>

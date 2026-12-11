@@ -127,3 +127,34 @@
 .dashboard-book-link:nth-of-type(2) .book-orb { rotate: 115deg; }
 .dashboard-book-link strong { display: block; font: 500 1.2rem/1.18 var(--display); }
 .dashboard-book-link small { display: block; color: var(--muted); margin-top: 3px; }
+
+.quantum-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  min-height: clamp(105px, 11vw, 158px);
+  padding: clamp(16px, 2.4vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at 90% 4%, color-mix(in srgb, var(--theme-b) 27%, transparent), transparent 62%),
+    radial-gradient(ellipse at 4% 90%, color-mix(in srgb, var(--theme-a) 9%, transparent), transparent 54%),
+    var(--inset);
+}
+.quantum-intro .book-orb {
+  position: absolute;
+  z-index: -1;
+  right: clamp(10px, 7vw, 105px);
+  top: 55%;
+  translate: 0 -50%;
+  width: clamp(120px, 20vw, 272px);
+  font-size: clamp(12px, 1.8vw, 26px);
+  opacity: .78;
+  mask-image: linear-gradient(95deg, transparent, #000 40%);
+}
+.quantum-intro h1, .quantum-intro p { text-shadow: 0 2px 14px #08060d; }
+.app-shell[data-theme="noir"] .quantum-intro .book-orb { filter: grayscale(1); }
+@media (max-width: 680px) {
+  .quantum-intro .book-orb { right: -18px; opacity: .45; }
+}

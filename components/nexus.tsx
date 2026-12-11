@@ -5,6 +5,7 @@ import { BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, Layout
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
+import { AmbientBackground } from './ambient-background'
 import { AccountAccess } from './account-access'
 import { AppearanceSettings } from './appearance-settings'
 import { BrandMark } from './brand'
@@ -259,16 +260,19 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </a>)}
       </nav>
     </aside>
-    <main id="main-content" className="page examination-page" tabIndex={-1}>
+    <main id="main-content" className="page examination-page ambient-surface" tabIndex={-1}>
+      {page === 'dashboard' && <AmbientBackground kind="particles" still={reduced || lite}/>}
+      {['framework', 'mind', 'body', 'soul', 'roadmap', 'expansions', 'course'].includes(page) && <AmbientBackground kind="editorial"/>}
+      {page === 'studio' && <AmbientBackground kind="studio"/>}
       {networkPage ? (
-        <div className="intro"><div>
+        <div className="intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div>
           <h1>VISIONS <em>Reality Codex</em></h1>
           <p>Ancient wisdom. Modern intelligence.</p>
         </div></div>
       ) : <>
-        <div className="intro inner-intro"><div><h1>{heading}</h1></div></div>
+        <div className="intro inner-intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div><h1>{heading}</h1></div></div>
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
-        {page === 'framework' && reading && <a className="panel workspace-surface book-launch" href={'/codex-book' + bookChapterQuery(chapterCode)}>
+        {page === 'framework' && reading && <a className="panel workspace-surface book-launch neon-card" href={'/codex-book' + bookChapterQuery(chapterCode)}>
             <span className="book-orb" aria-hidden="true"/><span><strong>VISIONS of Divinity</strong><small>Open ebook</small></span>
           </a>}
         {page === 'framework' && !reading && <>
@@ -309,7 +313,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </div>}
         <div className="nexus-dock">
           {page === 'dashboard' && <>
-            <section className="panel workspace-surface nexus-framework-status" aria-label="Framework progress">
+            <section className="panel workspace-surface nexus-framework-status neon-card" aria-label="Framework progress">
               <h2>Framework</h2>
               <Completion answers={store.answers}/>
               <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
@@ -317,13 +321,13 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
               {store.error && <p role="alert">{store.error}</p>}
             </section>
             <DomainCards answers={store.answers}/>
-            <section className="panel workspace-surface dashboard-books" aria-labelledby="dashboard-books-title">
+            <section className="panel workspace-surface dashboard-books neon-card" aria-labelledby="dashboard-books-title">
               <h2 id="dashboard-books-title">Free ebooks</h2>
-              <a className="dashboard-book-link" href="/codex-book">
+              <a className="dashboard-book-link neon-card" href="/codex-book">
                 <span className="book-orb" aria-hidden="true"/>
                 <span><strong>VISIONS of Divinity</strong><small>The Divine Nature</small></span>
               </a>
-              <a className="dashboard-book-link" href="/manual">
+              <a className="dashboard-book-link neon-card" href="/manual">
                 <span className="book-orb" aria-hidden="true"/>
                 <span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span>
               </a>

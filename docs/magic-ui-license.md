@@ -1,6 +1,6 @@
 # Magic UI
 
-The Shine Border, Border Beam, Aurora Text, and Rainbow Button effects use patterns adapted from the [Magic UI registry](https://github.com/magicuidesign/magicui). The VISIONS versions use the application's existing CSS and React.
+The Shine Border, Border Beam, Aurora Text, Rainbow Button, Dither, Light Rays, and Neon Gradient Card effects use patterns adapted from the [Magic UI registry](https://github.com/magicuidesign/magicui). The VISIONS versions use the application's existing CSS and React.
 
 MIT License
 

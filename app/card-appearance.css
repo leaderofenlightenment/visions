@@ -1,0 +1,87 @@
+/* Magic Card spotlight and Neon Gradient Card rim in the selected VISIONS palette. */
+:is(.panel, .neon-card, .workspace-card, .reality-card, .agent-result, .workspace-dialog) {
+  --card-spotlight: radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--theme-a) 13%, transparent), transparent);
+}
+:is(.panel, .neon-card, .workspace-card, .reality-card, .agent-result)[data-spotlight] {
+  isolation: isolate;
+}
+:is(.panel, .neon-card, .workspace-card, .reality-card, .agent-result)[data-spotlight]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--card-spotlight);
+  pointer-events: none;
+}
+.workspace-dialog {
+  --neon-card-spectrum: linear-gradient(135deg, var(--theme-a), var(--theme-b), var(--theme-c));
+  --card-spotlight: linear-gradient(transparent, transparent);
+  border-color: transparent;
+  background: var(--card-spotlight) padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--neon-card-spectrum) border-box;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--theme-b) 24%, transparent);
+}
+.workspace-dialog[data-spotlight] {
+  --card-spotlight: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--theme-a) 13%, transparent), transparent);
+}
+.workspace-dialog details, .course-reading :is(th, td), .course-assistant-result {
+  border-color: var(--line);
+}
+.course-resource-button, .course-answer, .course-reading pre {
+  background: var(--inset);
+  border-color: var(--theme-field);
+}
+.course-reading blockquote {
+  border-color: var(--accent-border);
+  color: var(--muted);
+}
+.course-reading a, .course-inline-link, .course-answer legend,
+.course-resource-button svg, .course-assistant-heading > svg {
+  color: var(--accent-text);
+}
+.course-resource-button:hover { border-color: var(--accent-border); }
+:is(.app-shell, .workspace-dialog, .book-page) :is(textarea, select, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=submit], [type=button], [type=file])) {
+  background-color: var(--inset);
+  border-color: var(--theme-field);
+  color: var(--text);
+}
+:is(.app-shell, .workspace-dialog, .book-page) :is(textarea, input, select):focus-visible {
+  outline-color: var(--accent-text);
+}
+.quantum-book {
+  --book-cyan: var(--theme-a);
+  --book-violet: var(--theme-b);
+  --book-pink: var(--theme-c);
+}
+.book-cover, .book-contents, .book-text {
+  border-color: var(--line);
+  background-color: var(--surface);
+}
+.book-orb {
+  background: radial-gradient(ellipse at 23% 67%, var(--theme-a), transparent 62%),
+    radial-gradient(ellipse at 81% 62%, var(--theme-c), transparent 65%),
+    linear-gradient(158deg, var(--inset), var(--theme-b));
+  box-shadow: inset 0 0 1em color-mix(in srgb, var(--accent-text) 45%, transparent),
+    0 0 2em color-mix(in srgb, var(--theme-b) 55%, transparent);
+}
+.book-toolbar .secondary-button, .workspace-dialog .icon-button {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--text);
+}
+.book-cover p, .book-contents a, .book-chapter a { color: var(--accent-text); }
+.book-contents li + li, .book-chapter + .book-chapter { border-color: var(--line); }
+.book-chapter blockquote { border-color: var(--accent-border); }
+.reduced-motion [data-spotlight]::before { display: none; }
+.reduced-motion .workspace-dialog[data-spotlight] { --card-spotlight: linear-gradient(transparent, transparent); }
+@media (prefers-reduced-motion: reduce), (forced-colors: active), print {
+  [data-spotlight] { --card-spotlight: linear-gradient(transparent, transparent); }
+  .workspace-dialog[data-spotlight] { --card-spotlight: linear-gradient(transparent, transparent); }
+}
+@media (forced-colors: active) {
+  .workspace-dialog { border-color: CanvasText; }
+}

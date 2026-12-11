@@ -1,5 +1,6 @@
 'use client'
 
+import { CardDither } from '../ambient-background'
 import { useEffect, useState } from 'react'
 import { agentFetch } from './client'
 import { uploadAgentPhoto } from './asset-client'
@@ -93,6 +94,7 @@ export function LifestyleWorkbench() {
 
   return <div className="agent-columns">
     <section className="panel agent-card">
+      <CardDither/>
       <div className="agent-actions" aria-label="Lifestyle tools">{Object.entries(labels).map(([key,label]) =>
         <button type="button" key={key} className="secondary-button" aria-pressed={key === skill} disabled={busy}
           onClick={() => choose(key as Skill)}>{label}</button>)}</div>
@@ -152,6 +154,7 @@ export function LifestyleWorkbench() {
       </section>}
     </section>
     <section className="panel agent-card">
+      <CardDither/>
       <h2>Saved plans and habits</h2>
       {!persistent.has(skill) && <p className="muted">Photo guidance appears in the result alongside this workspace.</p>}
       {saved.records.map(item => <article className="agent-result" key={item.id}><strong>{item.title}</strong>

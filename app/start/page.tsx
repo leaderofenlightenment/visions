@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BriefcaseBusiness, Heart, Leaf } from 'lucide-react'
+import { AmbientBackground } from '@/components/ambient-background'
 import { BrandMark } from '@/components/brand'
 import { VisionsPlans } from '@/components/visions-plans'
 import { Wave } from '@/components/wave'
@@ -23,7 +24,8 @@ const documents = [
 
 export default function Start() {
   const offers = edenOfferLinks()
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ambient-surface`}>
+    <AmbientBackground/>
     <a className="skip-link" href="#start-content">Skip to content</a>
     <header className={styles.header}>
       <Link className="brand" href="/start" aria-label="VISIONS Reality Codex">
@@ -73,7 +75,7 @@ export default function Start() {
           <p>Begin with Vision. Describe a well-ordered day, the work you want to protect, and the care you want to give the people closest to you. Save your answers to build your roadmap.</p>
         </div>
         <div className={styles.documentGrid}>{documents.map(({ topic, title, detail, Icon }) =>
-          <article className={styles.document} key={title}>
+          <article className={`${styles.document} neon-card`} key={title}>
             <Icon size={23} aria-hidden="true"/>
             <div><p>{topic}</p><h3>{title}</h3><p>{detail}</p></div>
           </article>
@@ -86,7 +88,7 @@ export default function Start() {
         </div>
         <VisionsPlans offers={offers}/>
       </section>
-      <section className={styles.closing} aria-labelledby="closing-title">
+      <section className={`${styles.closing} neon-card`} aria-labelledby="closing-title">
         <h2 id="closing-title">Begin with one movement</h2>
         <RainbowButton href="/#framework">Open VISIONS Core</RainbowButton>
       </section>

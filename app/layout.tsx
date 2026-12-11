@@ -15,6 +15,8 @@ import './backgrounds.css'
 import { CoachLauncher } from '@/components/agent/launcher'
 import { edenAnnualCheckout } from '@/lib/eden-checkout'
 import './knowledge/workspace.css'
+import './card-appearance.css'
+import { CardAppearance } from '@/components/card-appearance'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,5 +26,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}<CoachLauncher upgrade={edenAnnualCheckout()}/></body></html>
+  return <html lang="en"><body><CardAppearance/>{children}<CoachLauncher upgrade={edenAnnualCheckout()}/></body></html>
 }

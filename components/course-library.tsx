@@ -1,5 +1,6 @@
 'use client'
 
+import { CardDither } from './ambient-background'
 import { useEffect, useState } from 'react'
 import { BookOpen, ChevronRight } from 'lucide-react'
 import type { CourseMaterial } from '@/lib/course'
@@ -50,6 +51,7 @@ export function CourseLibrary({ onSignIn }: { onSignIn: () => void }) {
   const active = materials.find(item => item.id === selected)
   return <div className="nexus-stack">
     <section className="panel workspace-surface course-catalog neon-card">
+      <CardDither/>
       <h2>Lessons</h2>
       <ul className="course-tree">
         {roots.map(item => <CourseResource key={item.id} material={item} catalog={materials} onRead={setSelected}/>)}

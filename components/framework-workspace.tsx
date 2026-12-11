@@ -1,5 +1,6 @@
 'use client'
 
+import { CardDither } from './ambient-background'
 import { useEffect } from 'react'
 import { answerCount, answerLimit, coreFields, domains, expansionSections, fields, fieldsById, frameworkFields, movements, nextAction, type Answers, type Domain, type Field } from '@/lib/examination'
 import type { FrameworkStore } from './use-framework'
@@ -98,6 +99,7 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
       </div>
     </div>
     {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code} aria-labelledby={'movement-' + movement.code}>
+      <CardDither/>
       <h3 id={'movement-' + movement.code}><strong>{movement.framing_command}</strong></h3>
       <p>{movement.framing_question}</p>
       <a className="secondary-button" href={'/codex-book?chapter=' + (movements.indexOf(movement) + 1)}>Read the {movement.name} chapter</a>
@@ -133,6 +135,7 @@ export function DomainSummary({ domain, answers }: { domain: Domain; answers: An
       <a className="secondary-button" href="#framework">Open framework</a>
     </div>
     {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code}>
+      <CardDither/>
       <h2>{movement.name}</h2>
       <AnswerList ids={fields.filter(field => field.domain === domain && field.movement === movement.code && field.type !== 'expansion').map(field => field.id)}
         answers={answers} showPrompts/>
@@ -172,6 +175,7 @@ export function ExpansionCards() {
   return <section className="examination-expansion-cards" aria-label="Expansion systems">
     <div className="examination-columns">
       {domains.map(domain => <a className="panel examination-movement expansion-card neon-card" href={'#expansions/' + domain.name.toLowerCase()} key={domain.name}>
+        <CardDither/>
         <small>{domain.name} expanded</small>
         <h2>{domain.expansion}</h2>
         <p>{domain.expansion_description}</p>

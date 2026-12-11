@@ -5,7 +5,7 @@ import { BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, Layout
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
-import { AmbientBackground } from './ambient-background'
+import { AmbientBackground, CardDither } from './ambient-background'
 import { AccountAccess } from './account-access'
 import { AppearanceSettings } from './appearance-settings'
 import { BrandMark } from './brand'
@@ -236,7 +236,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     ? studioAgentKey(expansionSlug) : !expansionSlug || expansionSlug === 'providers' || expansionSlug === 'library' ? artifactAgentId : 'artifact:' + expansionSlug
   const editing = (page === 'framework' && !reading) || Boolean(expansion)
 
-  return <div className={`app-shell simple-nexus ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
+  return <div className={`app-shell simple-nexus ambient-surface ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
+    <AmbientBackground colors={palette.colors} still={reduced || lite}/>
     <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
     <header className="topbar">
       <button className="icon-button mobile-menu" type="button" onClick={() => setMenuOpen(value => !value)}
@@ -260,10 +261,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </a>)}
       </nav>
     </aside>
-    <main id="main-content" className="page examination-page ambient-surface" tabIndex={-1}>
-      {page === 'dashboard' && <AmbientBackground kind="particles" still={reduced || lite}/>}
-      {['framework', 'mind', 'body', 'soul', 'roadmap', 'expansions', 'course'].includes(page) && <AmbientBackground kind="editorial"/>}
-      {page === 'studio' && <AmbientBackground kind="studio"/>}
+    <main id="main-content" className="page examination-page" tabIndex={-1}>
       {networkPage ? (
         <div className="intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div>
           <h1>VISIONS <em>Reality Codex</em></h1>
@@ -314,6 +312,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         <div className="nexus-dock">
           {page === 'dashboard' && <>
             <section className="panel workspace-surface nexus-framework-status neon-card" aria-label="Framework progress">
+              <CardDither/>
               <h2>Framework</h2>
               <Completion answers={store.answers}/>
               <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
@@ -322,6 +321,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
             </section>
             <DomainCards answers={store.answers}/>
             <section className="panel workspace-surface dashboard-books neon-card" aria-labelledby="dashboard-books-title">
+              <CardDither/>
               <h2 id="dashboard-books-title">Free ebooks</h2>
               <a className="dashboard-book-link neon-card" href="/codex-book">
                 <span className="book-orb" aria-hidden="true"/>

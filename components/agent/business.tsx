@@ -1,5 +1,6 @@
 'use client'
 
+import { CardDither } from '../ambient-background'
 import { useCallback, useEffect, useState } from 'react'
 import { GeminiConnection, useGeminiConnection } from './gemini-connection'
 import { agentFetch } from './client'
@@ -120,6 +121,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   const locked = tier === 'free' && (annualTool || welcome !== 0 || !userKey)
   return <div className="agent-columns">
     <section className="panel agent-card">
+      <CardDither/>
       <div className="agent-actions" role="group" aria-label="Business tools">
         {Object.entries(tabs).map(([key,label]) => <button key={key} className="secondary-button" type="button" aria-pressed={key === tool}
           disabled={busy} onClick={() => selectTool(key as Tool)}>{label}</button>)}
@@ -181,6 +183,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
       </div>}
     </section>
     <section className="panel agent-card">
+      <CardDither/>
       <h2>Private assets</h2>
       {asset?.url && <article className="agent-result">
         <h3>{asset.title}</h3>

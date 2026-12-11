@@ -1,5 +1,6 @@
 'use client'
 
+import { CardDither } from '../ambient-background'
 import { useEffect, useState } from 'react'
 import { roles } from '@/lib/ai/journey'
 import { agentFetch } from './client'
@@ -117,6 +118,7 @@ export function RelationshipsWorkbench() {
 
   return <div className="agent-columns">
     <section className="panel agent-card">
+      <CardDither/>
       <div className="agent-actions" aria-label="Relationship tools">{Object.entries(tools).map(([key,label]) =>
         <button type="button" key={key} className="secondary-button" aria-pressed={tool === key} disabled={busy}
           onClick={() => change(key as Skill)}>{label}</button>)}</div>
@@ -165,6 +167,7 @@ export function RelationshipsWorkbench() {
       </section>}
     </section>
     <section className="panel agent-card">
+      <CardDither/>
       {tool === 'vault' ? <>
         <h2>Private contacts</h2>
         <button className="secondary-button" type="button" onClick={() => setManual(value => !value)}>{manual ? 'Close manual contact form' : 'Add a contact manually'}</button>

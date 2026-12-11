@@ -1,9 +1,7 @@
 .page {
   min-height: 100vh;
   padding-inline: clamp(20px, 6vw, 92px);
-  background: radial-gradient(ellipse at 10% 16%, color-mix(in srgb, var(--theme-a) 13%, transparent), transparent 39%),
-    radial-gradient(ellipse at 87% 28%, color-mix(in srgb, var(--theme-c) 18%, transparent), transparent 38%),
-    linear-gradient(#08070ced, #06060af4), var(--theme-gradient);
+  background: var(--background);
   color: #f5effc;
   font-size: 1rem;
 }
@@ -244,7 +242,7 @@
   text-align: center;
   border: 1px solid #5e427c;
   border-radius: 18px;
-  background: radial-gradient(ellipse at bottom left, #1a447278, transparent 42%), radial-gradient(ellipse at top right, #6b295f77, transparent 51%), #100e1c;
+  background: #100e1c;
 }
 
 .closing h2 { margin: 0 0 13px; font: 500 clamp(2rem, 4vw, 3rem)/1 var(--display); }

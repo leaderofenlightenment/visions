@@ -18,7 +18,7 @@
 .agent-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
 .agent-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: .8rem; }
 .agent-page audio, .agent-page img { max-width: 100%; }
-.agent-result { border-top: 1px solid #463657; margin-top: 1rem; padding-top: 1rem; }
+.agent-result { border: 1px solid var(--line); border-radius: 8px; padding: .75rem; margin-top: 1rem; background: var(--inset); }
 @media (max-width: 770px) { .agent-columns { grid-template-columns: 1fr; } }
 .agent-details { display: grid; gap: .4rem; }
 .agent-details dt { font-weight: 600; }

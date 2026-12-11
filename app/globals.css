@@ -39,9 +39,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .muted { color: var(--muted); }
 .app-shell {
   min-height: 100vh;
-  background: radial-gradient(ellipse at 64% 48%, color-mix(in srgb, var(--theme-b) 7%, transparent), transparent 68%),
-    linear-gradient(165deg, #06080ceb, #07070df2 47%, #050508eb), var(--theme-gradient);
-  background-attachment: fixed;
+  background: var(--background);
 }
 .app-shell[data-theme="noir"] {
   --background: #000;
@@ -52,14 +50,9 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
   --text: #f8f8f8;
   --muted: #b1b1b1;
   --theme-field: #505050;
-  background: #050505;
 }
 .app-shell[data-theme="noir"] :is(.sidebar, .topbar, .network-panel, .workspace-dialog,
   .domain-summary, .knowledge-dock, .examination-answer, .course-reading, .course-resource-button) { filter: grayscale(1); }
-.app-shell[data-theme="sacramental"] {
-  background: radial-gradient(ellipse at 50% 37%, transparent, #03030680 71%),
-    linear-gradient(#030306e9, #050408ed), var(--theme-gradient);
-}
 .topbar {
   min-height: var(--header); display: flex; align-items: center; gap: 20px; padding: 0 25px 0 21px;
   position: sticky; top: 0; z-index: 4; background: color-mix(in srgb, var(--surface) 95%, transparent); border-bottom: 1px solid var(--line);
@@ -76,7 +69,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .sidebar {
   position: fixed; z-index: 3; top: var(--header); left: 0; bottom: 0; width: var(--sidebar); display: flex; flex-direction: column; justify-content: space-between;
   overflow-y: auto; gap: 20px; padding: 28px 12px 14px; border-right: 1px solid var(--line);
-  background: radial-gradient(ellipse at 0 98%, color-mix(in srgb, var(--theme-b) 10%, transparent), transparent 53%), var(--inset);
+  background: var(--inset);
 }
 .nav-link { display: flex; align-items: center; min-height: 39px; gap: 10px; padding: 0 10px; color: #c2b9d0; white-space: nowrap; border-radius: 8px; border: 1px solid transparent; font-size: .79rem; }
 .nav-link svg { color: #a49ab8; flex-shrink: 0; }
@@ -94,9 +87,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .intro p { color: #b4a8c6; margin: 0; font-size: .82rem; letter-spacing: .012em; }
 .panel {
   position: relative; overflow: hidden; min-width: 0; border: 1px solid var(--line); border-radius: 12px;
-  background: radial-gradient(ellipse at 6% 0%, color-mix(in srgb, var(--theme-a) 5%, transparent), transparent 60%),
-    radial-gradient(ellipse at 94% 100%, color-mix(in srgb, var(--theme-c) 7%, transparent), transparent 72%),
-    linear-gradient(145deg, var(--surface), var(--inset));
+  background: var(--surface);
 }
 .wave { position: absolute; bottom: 0; left: 0; width: 100%; height: 85px; pointer-events: none; filter: drop-shadow(0 0 5px #a04ce288); }
 .network-panel {
@@ -111,10 +102,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .network-frame {
   position: relative; flex: 1 0 auto; min-height: 363px; overflow: hidden; display: grid; place-items: center;
   container-type: inline-size; touch-action: pan-y; cursor: grab;
-  background:
-    radial-gradient(ellipse at 27% 30%, color-mix(in srgb, var(--theme-a) 5%, transparent), transparent 61%),
-    radial-gradient(ellipse at 74% 72%, color-mix(in srgb, var(--theme-c) 7%, transparent), transparent 60%),
-    radial-gradient(ellipse at 51% 46%, color-mix(in srgb, var(--theme-b) 9%, #050508), #050508 78%);
+  background: #08070d;
 }
 .network-frame:active { cursor: grabbing; }
 .network-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

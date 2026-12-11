@@ -28,17 +28,7 @@
   overflow: hidden;
   border: 1px solid #63507b;
   border-radius: 24px;
-  background: radial-gradient(ellipse at 84% 18%, #5620995e, transparent 58%),
-    radial-gradient(ellipse at 4% 78%, #087d7552, transparent 50%),
-    radial-gradient(ellipse at 100% 100%, #a5096647, transparent 55%), #100a1c;
-}
-.book-cover::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(circle, #eee8ff45 0 .6px, transparent 1px) 0 0 / 14px 14px;
-  mask-image: linear-gradient(150deg, transparent 15%, black 57%, transparent 96%);
+  background: color-mix(in srgb, #100a1c 74%, transparent);
 }
 .book-orb {
   display: block;
@@ -75,7 +65,7 @@
   border-radius: 18px;
   border: 1px solid #383044;
   padding: clamp(22px, 6vw, 62px);
-  background: radial-gradient(ellipse at 100% 0%, #7b2cbf18, transparent 55%), #100e17;
+  background: #100e17;
 }
 .book-contents h2, .book-chapter h2 {
   margin: 0 0 20px;
@@ -137,10 +127,7 @@
   padding: clamp(16px, 2.4vw, 34px);
   border: 1px solid var(--line);
   border-radius: 15px;
-  background:
-    radial-gradient(ellipse at 90% 4%, color-mix(in srgb, var(--theme-b) 27%, transparent), transparent 62%),
-    radial-gradient(ellipse at 4% 90%, color-mix(in srgb, var(--theme-a) 9%, transparent), transparent 54%),
-    var(--inset);
+  background: color-mix(in srgb, var(--inset) 85%, transparent);
 }
 .quantum-intro .book-orb {
   position: absolute;

@@ -145,3 +145,22 @@
 @media (max-width: 680px) {
   .quantum-intro .book-orb { right: -18px; opacity: .45; }
 }
+
+.book-chapter-card { scroll-margin-top: 24px; }
+.book-chapter-card summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font: 500 clamp(1.35rem, 3vw, 2rem)/1.2 var(--display);
+}
+.book-chapter-card summary + .book-chapter { margin-top: 16px; }
+
+.book-chapter-card#section-1 > summary {
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.book-chapter-card.neon-card {
+  margin-block: clamp(28px, 5vw, 52px);
+  border-color: var(--accent-border);
+}

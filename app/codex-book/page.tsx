@@ -13,7 +13,7 @@ export default async function Reader({ searchParams }: { searchParams: Promise<{
   const manuscript = await readFile(path.join(process.cwd(), 'content/ebooks/visions-of-divinity.md'), 'utf8')
   return <main className="book-page ambient-surface">
     <AmbientBackground/>
-    <Ebook title="VISIONS of Divinity" subtitle="The Divine Nature" manuscript={manuscript}
+    <Ebook title="VISIONS of Divinity" subtitle="The Divine Nature Seen Through Orthodox Anthropology" manuscript={manuscript} chapterCards
       back="/#framework" backLabel="Back to the Framework"/>
   </main>
 }

@@ -3,7 +3,7 @@
   margin: auto;
   font-size: 1rem;
 }
-.header, .header nav, .actions, .actions a, .footer, .label, .card h3 {
+.header, .header nav, .actions, .actions a, .footer, .card h3 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -23,15 +23,12 @@
 }
 .card p { color: #d6d0e0; line-height: 1.72; margin: 0 0 1em; }
 .card p:last-child { margin-bottom: 0; }
-.card .label, .card ol > li > span {
+.card ol > li > span {
   font: .78rem var(--mono);
   letter-spacing: .14em;
   color: var(--accent-text);
   text-transform: uppercase;
 }
-.card .label { margin: 0 0 24px; }
-.label span { display: flex; align-items: center; gap: 10px; }
-.label span::after { content: ""; width: 36px; height: 1px; background: currentColor; }
 .card h1, .page h2 {
   font: 500 clamp(2.35rem, 4.2vw, 3.75rem)/1 var(--display);
   letter-spacing: -.04em;

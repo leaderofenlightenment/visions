@@ -3,7 +3,7 @@ import { buildIntelligenceGraph } from '@/components/intelligence-graph'
 import { knowledgeDomainTag } from '@/lib/knowledge-domains'
 import { NetworkDemo } from './network-demo'
 import Link from 'next/link'
-import { ArrowDown, ArrowRight, BriefcaseBusiness, Heart, Leaf, Mountain, Blend, BookOpen, Lightbulb, ChartNoAxesCombined, CircleMinus, Layers } from 'lucide-react'
+import { ArrowDown, ArrowRight, BriefcaseBusiness, Heart, Leaf } from 'lucide-react'
 import { AmbientBackground } from '@/components/ambient-background'
 import { BrandMark } from '@/components/brand'
 import { VisionsPlans } from '@/components/visions-plans'
@@ -47,17 +47,6 @@ const graph = buildIntelligenceGraph({
     relation: 'RELATES_TO', origin: 'user', source_note: '', verification: '', created_at: '' })),
 }, {}, false)
 
-const movements = [
-  ['Vision', Mountain, '#ffe04c'], ['Integration', Blend, '#ffb547'], ['Story', BookOpen, '#ff69ae'],
-  ['Insight', Lightbulb, '#ee84ff'], ['Outcome', ChartNoAxesCombined, '#acfa6c'],
-  ['Negation', CircleMinus, '#ff7979'], ['System', Layers, '#63ccff'],
-] as const
-
-function Label({ index }: { index: number }) {
-  const [name, Icon, color] = movements[index]
-  return <p className={styles.label} style={{ color }}><Icon size={22} aria-hidden="true"/><span>0{index + 1}</span> {name}</p>
-}
-
 export default function Start() {
   const card = styles.card + ' neon-card'
   return <div className={styles.page + ' ambient-surface'}>
@@ -78,7 +67,6 @@ export default function Start() {
     <main id="start-content" tabIndex={-1}>
       <section id="vision" className={card + ' ' + styles.hero}>
         <div>
-          <Label index={0}/>
           <h1>Connect the Mind,<br/> Body, and Soul<br/> <em>with <AuroraText>VISIONS</AuroraText></em></h1>
           <p>What does it mean to live well? VISIONS brings the study of human nature into the way you work, care for your body and relate to others.</p>
           <div className={styles.actions}>
@@ -90,7 +78,6 @@ export default function Start() {
       </section>
 
       <section id="integration" className={card}>
-        <Label index={1}/>
         <h2>The cost of a divided life</h2>
         <p>Our convictions take shape in our work, our habits and the attention we give to others. When these parts of life pull in different directions, the conflict often appears in familiar forms.</p>
         <div className={styles.grid}>{domains.map(({ title, area, Icon, problems }) =>
@@ -101,7 +88,7 @@ export default function Start() {
       </section>
 
       <section id="story" className={card + ' ' + styles.story}>
-        <div><Label index={2}/><h2>Why I built VISIONS</h2><span className="book-orb" aria-hidden="true"/></div>
+        <div><h2>Why I built VISIONS</h2><span className="book-orb" aria-hidden="true"/></div>
         <div>
           <p>In the midst of addiction, loneliness and a profound lack of purpose, I kept returning to a question that philosophy had given me. What is freedom if I cannot live according to what I believe is good?</p>
           <p>I found purpose in God. As I came to know freedom and the belonging of a community, the question became more personal. What would it mean to love others through the work I do and the life I lead?</p>
@@ -112,7 +99,6 @@ export default function Start() {
 
       <section id="insight" className={card + ' ' + styles.split}>
         <div>
-          <Label index={3}/>
           <h2>How knowledge becomes self-knowledge</h2>
           <p>Metacognition is the capacity to examine our own thinking. What holds our attention? Which assumptions guide our judgments? How do repeated choices become habits?</p>
           <p>Use Quick capture to preserve a question from <Link href="/codex-book">VISIONS of Divinity</Link> or a reflection from The Master Creator course. Tag it with one or more Knowledge Domains, then link it to related notes. The Intelligence Network shows the connections you save.</p>
@@ -123,7 +109,6 @@ export default function Start() {
       </section>
 
       <section id="outcome" className={card}>
-        <Label index={4}/>
         <h2>The disciplines of a creative life</h2>
         <div className={styles.grid}>{domains.map(({ skill, Icon, practice }) =>
           <article key={skill}><h3><Icon size={21}/>{skill}</h3><p>{practice}</p></article>)}</div>
@@ -132,7 +117,6 @@ export default function Start() {
 
       <section id="negation" className={card + ' ' + styles.split}>
         <div>
-          <Label index={5}/>
           <h2>What must we refuse?</h2>
           <p>When productivity becomes the measure of human worth, rest feels like failure and relationships become transactions. VISIONS asks what you are willing to relinquish to protect the dignity of your work and the freedom of those you love.</p>
           <p>If you want a guaranteed income formula, a way to control someone else or an AI to make your moral choices, VISIONS is a poor fit.</p>
@@ -145,7 +129,6 @@ export default function Start() {
       </section>
 
       <section id="system" className={card}>
-        <Label index={6}/>
         <h2>From a question to a way of living</h2>
         <p>Psychology asks how we act. Philosophy asks what we ought to pursue. Anthropology asks how our shared ways of life shape who we become.</p>
         <ol>{steps.map(([lens, title, detail]) =>

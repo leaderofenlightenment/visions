@@ -18,3 +18,23 @@ Browser-only graphs and drafts remain in the previous browser keys `visions.fram
 4. In a separate browser profile, verify that a second account cannot read or change the first learner's answers.
 5. Open Course as an enrolled learner, open a lesson and save a worksheet answer. Sign out, then try the lesson and attachment URLs as a guest and an unenrolled account. Verify that a retired material link cannot open.
 6. Open `/start` to check the offer availability and follow the old Lifestyle, Business, and Relationships links to their new domains.
+
+## Account emails
+
+In Supabase Authentication → URL Configuration set Site URL to the production origin
+(`https://visions-blush.vercel.app` for this deployment). Allow both exact redirect URLs:
+
+- `https://visions-blush.vercel.app/auth/confirm`
+- `https://visions-blush.vercel.app/auth/recover`
+
+Add equivalent URLs for each trusted development origin. Enable Confirm email for verified
+signups. Default Supabase templates using `{{ .ConfirmationURL }}` use PKCE. Open the
+latest link in the browser that requested it. For cross-browser use, the Confirm signup
+and Reset password templates can instead link to
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}` and
+`{{ .SiteURL }}/auth/recover?token_hash={{ .TokenHash }}` respectively.
+These templates always return to Site URL. Avoid email link tracking or prefetching
+that consumes one-time links. Configure production SMTP for delivery to external testers.
+
+With a test account, verify signup, resend, and recovery from Account. Check expired
+links show a retry path, the new password works after logout, and the previous one fails.

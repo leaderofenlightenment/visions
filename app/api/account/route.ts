@@ -51,6 +51,29 @@ export async function POST(request: Request) {
       : 'Referral codes are currently unavailable.'
     return Response.json({ error: message }, { status: 409 })
   }
+  if (body.action === 'recover' || body.action === 'resend') {
+    const email = z.string().trim().max(254).pipe(z.email()).safeParse(body.email)
+    if (!email.success) return Response.json({ error: 'Enter a valid email address.' }, { status: 400 })
+    const origin = request.headers.get('origin')
+    const { error } = body.action === 'recover'
+      ? await db.auth.resetPasswordForEmail(email.data, { redirectTo: origin + '/auth/recover' })
+      : await db.auth.resend({ type: 'signup', email: email.data, options: { emailRedirectTo: origin + '/auth/confirm' } })
+    if (error && (error.status === 429 || !error.status || error.status >= 500)) {
+      return Response.json({ error: 'Unable to send email right now. Wait a few minutes and try again.' }, { status: 503 })
+    }
+    return Response.json({ requested: true })
+  }
+  if (body.action === 'password') {
+    const password = z.string().min(12).max(1024).safeParse(body.password)
+    if (!password.success) return Response.json({ error: 'Use at least 12 characters.' }, { status: 400 })
+    const { data } = await db.auth.getUser()
+    if (!data.user?.email || data.user.id !== body.userId || data.user.is_anonymous) {
+      return Response.json({ error: 'Session changed or expired. Request a new reset link.' }, { status: 401 })
+    }
+    const { error } = await db.auth.updateUser({ password: password.data })
+    if (error) return Response.json({ error: 'Could not save your password. Try a different password or request a fresh link.' }, { status: 400 })
+    return Response.json({ updated: true })
+  }
   const credentials = z.strictObject({
     action: z.enum(['signin', 'signup']), email: z.string().trim().max(254).pipe(z.email()),
     password: z.string().min(1).max(1024),

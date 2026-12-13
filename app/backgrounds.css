@@ -21,6 +21,21 @@
   opacity: .15;
   mask-image: radial-gradient(ellipse at 48% 2%, #000, transparent 75%);
 }
+.ambient-background[data-lightweight] {
+  height: 100lvh;
+  bottom: auto;
+  background: repeating-linear-gradient(133deg,
+    #07070b 0%,
+    color-mix(in srgb, var(--glow-b) 20%, #07070b) 13%,
+    color-mix(in srgb, var(--glow-a) 16%, #07070b) 26%,
+    #07070b 42%);
+}
+.ambient-background[data-lightweight]::before, .card-dither-static {
+  background: url('/textures/dither.png') 0 0 / 128px 128px;
+  opacity: .14;
+  mask-image: repeating-linear-gradient(133deg, transparent 0%, black 23%, transparent 44%);
+}
+@media print { .card-dither-static { display: none; } }
 .ambient-background:has(.ambient-dither[data-state="ready"])::before { display: none; }
 .ambient-dither, .ambient-light-rays {
   position: absolute;

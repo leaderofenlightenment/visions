@@ -5,7 +5,7 @@ import { BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, Layout
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
-import { AmbientBackground, CardDither } from './ambient-background'
+import { AmbientBackground, CardDither, useLightweightRendering } from './ambient-background'
 import { AccountAccess } from './account-access'
 import { AppearanceSettings } from './appearance-settings'
 import { BrandMark } from './brand'
@@ -69,7 +69,6 @@ function media(query: string) {
   }
 }
 const reducedMotion = media('(prefers-reduced-motion: reduce)')
-const smallScreen = media('(max-width: 700px)')
 const off = () => false
 
 const preferenceKey = 'visions.nexus.v1'
@@ -108,7 +107,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const store = useFramework()
   const focusField = focusRequested ? (coreFields.find(field => !store.answers[field.id]?.trim()) ?? coreFields[0]).id : null
   const systemReduced = useSyncExternalStore(reducedMotion.listen, reducedMotion.read, off)
-  const mobileRender = useSyncExternalStore(smallScreen.listen, smallScreen.read, off)
+  const mobileRender = useLightweightRendering()
   const preferenceSnapshot = useSyncExternalStore(subscribePreferences, readPreferences, emptyPreferences)
   const display = useMemo(() => preferencesOf(preferenceSnapshot), [preferenceSnapshot])
   const palette = useMemo(() => paletteFor(display.theme, display.customColors), [display.theme, display.customColors])

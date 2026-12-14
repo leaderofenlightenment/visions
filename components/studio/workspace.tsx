@@ -56,7 +56,7 @@ export function ArtifactStudio({ route, captures, onNavigate, onPick }: {
 
   return <section className="panel workspace-surface artifact-studio" aria-labelledby="studio-title">
     <header className="studio-heading">
-      <div><h2 id="studio-title">Artifact Studio</h2><p className="muted">Writing, art and music from your Intelligence Network.</p></div>
+      <div><h2 id="studio-title">Artifact Library</h2><p className="muted">Writing, art and music from your Intelligence Network.</p></div>
       {index?.configured && index.annual && index.workspace && route !== 'providers' &&
         <button className="icon-button" type="button" aria-label="Studio provider settings" onClick={() => onNavigate('studio/providers')}><Settings2 size={18}/></button>}
     </header>
@@ -66,7 +66,7 @@ export function ArtifactStudio({ route, captures, onNavigate, onPick }: {
     {index && !index.configured && <p className="studio-message" role="status">{setupHelp}</p>}
     {index?.configured && !index.workspace && <CreateStudioWorkspace onCreated={reload}/>}
     {index?.workspace && route === 'providers' && <>
-      <button className="secondary-button" type="button" onClick={() => onNavigate('studio')}><ArrowLeft size={14}/> Back to Studio</button>
+      <button className="secondary-button" type="button" onClick={() => onNavigate('studio/library')}><ArrowLeft size={14}/> Back to Studio</button>
       {index.configured && index.annual && <StudioConnections connected={index.connected} onChange={reload} open/>}
     </>}
     {index?.workspace && artifactId && <ArtifactEditor key={artifactId} id={artifactId} index={index} onChanged={reload} onNavigate={onNavigate}/>}
@@ -140,7 +140,7 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
     setPreviews([])
     try {
       const result = await studioRequest<ArtifactDetail | { deleted: true }>('', { action, id, revision: detail.artifact.revision, ...fields })
-      if ('deleted' in result) onNavigate('studio')
+      if ('deleted' in result) onNavigate('studio/library')
       else setDetail(result)
       if (action === 'commit') {
         setNotice('Artifact added to your Intelligence Network.')
@@ -193,7 +193,7 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
     else setNotice(batch[0].skill === 'eden' ? 'Writing saved to your Eden Library.' : 'Generation complete.')
   }
 
-  if (!detail) return <><button className="secondary-button" type="button" onClick={() => onNavigate('studio')}>Back to Studio</button>
+  if (!detail) return <><button className="secondary-button" type="button" onClick={() => onNavigate('studio/library')}>Back to Studio</button>
     {error ? <p role="alert">{error}</p> : <p role="status">Opening the artifact…</p>}</>
 
   const { artifact, sources, runs, image, audio } = detail
@@ -215,7 +215,7 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
   }
 
   return <div className="studio-editor">
-    <button className="secondary-button" type="button" onClick={() => onNavigate('studio')}><ArrowLeft size={14}/> All artifacts</button>
+    <button className="secondary-button" type="button" onClick={() => onNavigate('studio/library')}><ArrowLeft size={14}/> All artifacts</button>
     <h3>{artifact.title}</h3>
     {sources.length > 0 && <p className="studio-sources muted">Inspired by {sources.map(source => source.title).join(' · ')}</p>}
     {notice && <p role="status">{notice}</p>}

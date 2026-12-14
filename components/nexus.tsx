@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
@@ -43,6 +43,12 @@ const navigation = [
   { id: 'knowledge-domains', label: 'Knowledge Domains', icon: LibraryBig },
   { id: 'studio', label: 'Skillset Studio', icon: Sparkles },
   { id: 'course', label: 'Course', icon: BookOpen },
+] as const
+
+const studios = [
+  { id: 'artifact', name: 'Artifact Studio', href: '#studio' },
+  { id: 'lifestyle', name: 'Lifestyle Design', href: '#studio/lifestyle' },
+  { id: 'relationships', name: 'Relationship Mastery', href: '#studio/relationships' },
 ] as const
 
 const redirects = new Map(Object.entries({
@@ -129,7 +135,6 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const [area, expansionSlug, chapterCode] = destination.split('/')
   const reading = area === 'framework' && expansionSlug === 'book'
   const studioCategory = expansionSlug === 'lifestyle' || expansionSlug === 'relationships' ? expansionSlug : 'artifact'
-  const studioLibrary = area === 'studio' && expansionSlug && !['artifact','lifestyle','relationships'].includes(expansionSlug)
   const signedIn = store.mode === 'account'
   const testGraph = Boolean(loadExample) && area === 'test-graph'
   const page = testGraph || area === 'account' || navigation.some(item => item.id === area) ? area : 'dashboard'
@@ -140,7 +145,9 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     : page === 'course' ? 'The Master Creator'
     : expansion?.expansion ?? navigation.find(item => item.id === page)?.label
   const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
-  const networkPage = page === 'dashboard' || Boolean(workspaceView) || Boolean(studioLibrary) || testGraph
+  const artifactStudio = page === 'studio' && studioCategory === 'artifact' && signedIn
+  const artifactRoute = expansionSlug === 'library' || expansionSlug === 'artifact' ? undefined : expansionSlug
+  const networkPage = page === 'dashboard' || Boolean(workspaceView) || artifactStudio || testGraph
   const savedGraph = useKnowledgeGraph(signedIn)
   const graphData = testGraph ? signedIn && example ? example.previewData : emptyGraph : savedGraph.data
   const graphAnswers = testGraph ? signedIn && example ? example.frameworkAnswers : noAnswers : store.answers
@@ -182,6 +189,12 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     const movement = movements.find(item => item.code.toLowerCase() === chapterCode)
     if (movement) document.getElementById('movement-' + movement.code)?.scrollIntoView?.({ block: 'start' })
   }, [area, expansionSlug, chapterCode])
+
+  useEffect(() => {
+    if (artifactStudio && expansionSlug && expansionSlug !== 'artifact') {
+      document.querySelector('.artifact-studio')?.scrollIntoView?.({ block: 'start' })
+    }
+  }, [artifactStudio, expansionSlug])
 
   function navigate(target: string) {
     setMenuOpen(false)
@@ -231,8 +244,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   }
 
   const openAccount = () => navigate('account')
-  const studioSelection = expansionSlug === 'writing' || expansionSlug === 'art' || expansionSlug === 'music'
-    ? studioAgentKey(expansionSlug) : !expansionSlug || expansionSlug === 'providers' || expansionSlug === 'library' ? artifactAgentId : 'artifact:' + expansionSlug
+  const studioSelection = artifactRoute === 'writing' || artifactRoute === 'art' || artifactRoute === 'music'
+    ? studioAgentKey(artifactRoute) : !artifactRoute || artifactRoute === 'providers' ? artifactAgentId : 'artifact:' + artifactRoute
   const editing = (page === 'framework' && !reading) || Boolean(expansion)
 
   return <div className={`app-shell simple-nexus ambient-surface ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
@@ -261,7 +274,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
       </nav>
     </aside>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
-      {networkPage ? (
+      {networkPage && !artifactStudio ? (
         <div className="intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div>
           <h1>VISIONS <em>Reality Codex</em></h1>
           <p>Ancient wisdom. Modern intelligence.</p>
@@ -282,25 +295,22 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
       {page === 'studio' && <>
-        {studioLibrary && <div className="intro inner-intro"><div><h2>Skillset Studio</h2></div></div>}
         <nav className="skillset-links" aria-label="Skillset Studio">
-          <a className="secondary-button" aria-current={studioCategory === 'artifact' ? 'page' : undefined} href="#studio">Artifact Studio</a>
-          <a className="secondary-button" aria-current={studioCategory === 'lifestyle' ? 'page' : undefined} href="#studio/lifestyle">Lifestyle Design</a>
-          <a className="secondary-button" aria-current={studioCategory === 'relationships' ? 'page' : undefined} href="#studio/relationships">Relationship Mastery</a>
+          {studios.map(({ id, name, href }) => <a key={id} href={href} className="studio-tile neon-card"
+            data-studio={id} aria-current={studioCategory === id ? 'page' : undefined}>
+            <span className="studio-art" aria-hidden="true"/>
+            <span className="studio-name">{name}<ArrowUpRight size={18} aria-hidden="true"/></span>
+          </a>)}
         </nav>
-        {studioCategory === 'artifact' && <div className="skillset-links" aria-label="Artifact tools">
-          <a className="secondary-button" aria-current={!studioLibrary ? 'page' : undefined} href="#studio">Creative tools</a>
-          <a className="secondary-button" aria-current={studioLibrary ? 'page' : undefined} href="#studio/library">Artifact library and providers</a>
-        </div>}
         {signedIn ? <>
-          {studioCategory === 'artifact' && !studioLibrary && <BusinessWorkbench upgrade={upgrade}/>}
+          {artifactStudio && <BusinessWorkbench upgrade={upgrade}/>}
           {studioCategory === 'lifestyle' && <LifestyleWorkbench/>}
           {studioCategory === 'relationships' && <RelationshipsWorkbench/>}
-        </> : !studioLibrary && <section className="panel workspace-surface">
+        </> : <section className="panel workspace-surface">
           <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
         </section>}
       </>}
-      <div className={`nexus-network ${workspaceView || studioLibrary ? 'has-workspace' : ''}`} hidden={!networkPage}>
+      <div className={`nexus-network ${workspaceView || artifactStudio ? 'has-workspace' : ''}`} hidden={!networkPage}>
         {networkPage && <div className="nexus-network-stage">
           <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette}
             selected={testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
@@ -372,12 +382,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
             {store.mode === 'loading' ? <p role="status">Opening your workspace…</p>
               : <button className="primary-button" type="button" onClick={openAccount}>Sign in to VISIONS</button>}
           </section>}
-          {studioLibrary && (signedIn
-            ? <ArtifactStudio route={expansionSlug === 'library' ? undefined : expansionSlug} captures={graphData.nodes} onNavigate={navigate} onPick={setNetworkPicker}/>
-            : <section className="panel workspace-surface"><h2>Artifact Studio</h2>
-              {store.mode === 'loading' ? <p role="status">Opening your Studio…</p>
-                : <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your Studio</button>}
-            </section>)}
+          {artifactStudio && <ArtifactStudio route={artifactRoute} captures={graphData.nodes}
+            onNavigate={navigate} onPick={setNetworkPicker}/>}
           {signedIn && <KnowledgeWorkspace view={workspaceView} requestedNote={requestedNote} facet={libraryFacet}
             onFacet={setLibraryFacet} onHighlight={setSelectedNote} onSignIn={openAccount}/>}
         </div>

@@ -47,3 +47,59 @@
 .network-frame .node-skill { --node-size: 8px; }
 .node-agent .node-label { font-weight: 600; }
 .node-artifact .node-label { color: var(--accent-text); }
+
+.skillset-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.3vw, 22px);
+  margin-bottom: 22px;
+}
+.studio-tile {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--theme-b) 26%, transparent), transparent 68%), var(--inset);
+  isolation: isolate;
+  overflow: hidden;
+}
+.studio-tile[aria-current] {
+  box-shadow: 0 0 24px color-mix(in srgb, var(--theme-a) 18%, transparent);
+  background-color: var(--surface);
+}
+.studio-tile[aria-current]::after { opacity: 1; }
+.studio-tile[data-studio="lifestyle"] { --row: 50%; }
+.studio-tile[data-studio="relationships"] { --row: 100%; }
+/* The three illustrations share a grayscale sheet. Tint the light with the live palette. */
+.studio-art {
+  width: 100%;
+  aspect-ratio: 2;
+  background: linear-gradient(120deg, var(--theme-a) 12%, color-mix(in srgb, var(--theme-a) 45%, white) 33%,
+    color-mix(in srgb, var(--theme-b) 65%, white) 52%, var(--theme-c) 78%),
+    url('/studio-art.webp') center var(--row, 0%) / 100% 300% no-repeat;
+  background-blend-mode: multiply;
+  mix-blend-mode: screen;
+  filter: brightness(1.55);
+  transition: transform .4s ease;
+}
+.studio-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px clamp(14px, 1.5vw, 24px) 20px;
+  font: 500 clamp(1.35rem, 2vw, 2rem)/1.05 var(--display);
+  letter-spacing: -.025em;
+}
+.studio-name svg { flex: none; color: var(--accent-text); }
+.studio-tile[aria-current] .studio-name { color: var(--accent-text); }
+.studio-tile[aria-current] svg { transform: rotate(135deg); }
+.skillset-links + .agent-columns { margin-bottom: 16px; }
+.artifact-studio { scroll-margin-top: calc(var(--header) + 18px); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduced-motion) .studio-tile:is(:hover, :focus-visible) .studio-art { transform: scale(1.045); }
+}
+@media (max-width: 740px) {
+  .skillset-links { grid-template-columns: 1fr; gap: 9px; }
+  .studio-tile { grid-template-columns: min(30%, 146px) 1fr; grid-template-rows: auto; align-items: center; padding: 8px; border-radius: 14px; }
+  .studio-name { padding: 6px 8px; font-size: clamp(1.14rem, 4.8vw, 1.5rem); }
+}

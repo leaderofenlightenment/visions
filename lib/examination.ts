@@ -43,3 +43,7 @@ export function nextAction(answers: Answers, domain: typeof domains[number]) {
   const firstLine = answers[domain.next_action]?.split(/\r\n|\n|\r/, 1)[0]
   return firstLine?.trim() ? firstLine : undefined
 }
+
+export function frameworkComplete(saved: Answers) {
+  return answerCount(saved, coreFields) === coreFields.length
+}

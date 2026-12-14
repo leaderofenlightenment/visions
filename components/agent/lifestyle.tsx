@@ -6,17 +6,16 @@ import { agentFetch } from './client'
 import { uploadAgentPhoto } from './asset-client'
 import { AgentResult } from './result'
 
-const labels = { fitness: 'Fitness architect', meal: 'Meal estimate', habits: 'Habit Lab', 'habit-audit': 'Failure audit',
-  decisions: 'Daily plan and decisions', space: 'Environment studio' } as const
-type Skill = keyof typeof labels
+const labels = { habits: 'Habits', fitness: 'Fitness', meal: 'Nutrition' } as const
+type Skill = keyof typeof labels | 'habit-audit'
 type RecordItem = { id: string; title: string; revision?: number; details?: Record<string, unknown> }
 type Day = { habit_id: string; day: string; completed: boolean }
 type Inventory = { records: RecordItem[]; days: Day[] }
-const persistent = new Set<Skill>(['fitness','habits','decisions','habit-audit'])
+const persistent = new Set<Skill>(['fitness','habits','habit-audit'])
 const initial: Inventory = { records: [], days: [] }
 
 export function LifestyleWorkbench() {
-  const [skill, setSkill] = useState<Skill>('fitness')
+  const [skill, setSkill] = useState<Skill>('habits')
   const [saved, setSaved] = useState<Inventory>(initial)
   const [selected, setSelected] = useState<RecordItem>()
   const [draft, setDraft] = useState<Record<string, unknown>>()
@@ -31,7 +30,7 @@ export function LifestyleWorkbench() {
   const [manual, setManual] = useState(false)
   const [loadEntry, setLoadEntry] = useState('')
   const collection = skill === 'habit-audit' ? 'habits' : skill
-  const photoKind = skill === 'meal' ? 'meal_photo' : skill === 'space' ? 'room_photo' : ''
+  const photoKind = skill === 'meal' ? 'meal_photo' : ''
   const misses = saved.days.filter(log => log.habit_id === selected?.id && !log.completed).length
 
   useEffect(() => {
@@ -45,7 +44,7 @@ export function LifestyleWorkbench() {
   }, [collection, skill])
 
   function choose(next: Skill) {
-    setSkill(next); setSelected(undefined); setDraft(undefined); setSaved(initial); setPhoto(''); setEdit(false); setManual(false); setStatus('')
+    setConsent(false); setIncludeCodex(false); setSkill(next); setSelected(undefined); setDraft(undefined); setSaved(initial); setPhoto(''); setEdit(false); setManual(false); setStatus('')
   }
 
   function preview(value: Record<string, unknown>) { setDraft(value); setEdited(JSON.stringify(value, null, 2)); setEdit(false) }
@@ -95,17 +94,16 @@ export function LifestyleWorkbench() {
   return <div className="agent-columns">
     <section className="panel agent-card">
       <CardDither/>
-      <div className="agent-actions" aria-label="Lifestyle tools">{Object.entries(labels).map(([key,label]) =>
-        <button type="button" key={key} className="secondary-button" aria-pressed={key === skill} disabled={busy}
+      <div className="agent-actions" role="group" aria-label="Lifestyle tools">{Object.entries(labels).map(([key,label]) =>
+        <button type="button" key={key} className="secondary-button" aria-pressed={key === collection} disabled={busy}
           onClick={() => choose(key as Skill)}>{label}</button>)}</div>
       {(skill === 'fitness' || skill === 'meal') && <p className="muted">General exercise and nutrition guidance. Seek professional advice for pain, injury, medical conditions or individual nutrition needs.</p>}
       {status && <p role="status">{status}</p>}
       <form key={skill} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
         <label>{skill === 'fitness' ? 'Goals, experience, equipment, schedule and any adjustment'
-          : skill === 'habits' ? 'Habit to develop'
-          : skill === 'decisions' ? 'Decision, options, priorities and available time'
+          : skill === 'habits' ? 'Which daily cue could anchor a small, repeatable habit?'
           : skill === 'habit-audit' ? 'What gets in the way?'
-          : 'What would you like reviewed?'}<textarea name="prompt" required maxLength={5000} rows={4}/></label>
+          : 'Describe the portions and any ingredients hidden in your meal photo.'}<textarea name="prompt" required maxLength={5000} rows={4}/></label>
         {photoKind && <label>Private photo<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
           onChange={event => { const file = event.target.files?.[0]; if (file) void perform(async () => {
             setPhoto((await uploadAgentPhoto(file, photoKind)).id); setStatus('Photo ready.')
@@ -114,7 +112,7 @@ export function LifestyleWorkbench() {
         <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Allow VISIONS to send these details and any selected record or photo to an AI provider</label>
         <label><input type="checkbox" checked={includeCodex} onChange={event => setIncludeCodex(event.target.checked)}/> Include my Personal Codex</label>
         <button className="primary-button" disabled={busy || !consent || Boolean(photoKind && !photo) || (skill === 'habit-audit' && misses < 3)}>
-          {busy ? 'Working…' : 'Generate plan'}
+          {busy ? 'Working…' : skill === 'meal' ? 'Estimate meal nutrition' : skill === 'fitness' ? 'Build training plan' : skill === 'habits' ? 'Design habit loop' : 'Review missed days'}
         </button>
       </form>
       {skill === 'habits' && <section className="agent-result">
@@ -138,7 +136,7 @@ export function LifestyleWorkbench() {
         </form>}
       </section>}
       {draft && <section className="agent-result agent-print" aria-label="Lifestyle result">
-        <h2>{skill === 'fitness' ? 'Personal Trainer Handoff' : labels[skill]}</h2>
+        <h2>{skill === 'fitness' ? 'Personal Trainer Handoff' : skill === 'habit-audit' ? 'Habit review' : labels[skill]}</h2>
         {edit ? <label className="agent-form">Structured draft<textarea rows={14} value={edited} onChange={event => setEdited(event.target.value)}/></label> : <AgentResult value={draft}/>}
         {skill === 'fitness' && !edit && <form className="agent-form agent-no-print" onSubmit={event => {
           event.preventDefault()
@@ -174,7 +172,7 @@ export function LifestyleWorkbench() {
           <button type="button" className="secondary-button" disabled={!day || busy} onClick={() => void log(false)}>Missed</button></div>
         <p>{misses} days marked missed.</p>
         {misses >= 3 && <button type="button" className="secondary-button" onClick={() => {
-          setSkill('habit-audit'); setDraft(undefined); setEdit(false)
+          setConsent(false); setIncludeCodex(false); setSkill('habit-audit'); setDraft(undefined); setEdit(false)
         }}>Open Failure Audit</button>}
       </section>}
     </section>

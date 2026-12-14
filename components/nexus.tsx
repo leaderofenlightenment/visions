@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { ArrowUpRight, BookOpen, CircleHelp, Brain, Sparkles, Crosshair, Heart, Layers, LayoutDashboard, Leaf, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CircleHelp, Sparkles, Crosshair, Layers, LayoutDashboard, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
@@ -10,7 +10,7 @@ import { AccountAccess } from './account-access'
 import { AppearanceSettings } from './appearance-settings'
 import { BrandMark } from './brand'
 import { CourseLibrary } from './course-library'
-import { Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, SaveAnswers } from './framework-workspace'
+import { BookBonus, Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, RoadmapExample, SaveAnswers } from './framework-workspace'
 import { NeuralNetwork } from './neural-network'
 import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
 import { useFramework } from './use-framework'
@@ -27,17 +27,9 @@ import { emptyGraph, useKnowledgeGraph } from './knowledge/use-graph'
 const loadExample = process.env.NODE_ENV === 'development' ? () => import('./knowledge/visions-test-graph') : null
 const noAnswers = {}
 
-function bookChapterQuery(code?: string) {
-  const index = movements.findIndex(movement => movement.code.toLowerCase() === code)
-  return index === -1 ? '' : '?chapter=' + (index + 1)
-}
-
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'framework', label: 'Framework', icon: Crosshair },
-  { id: 'mind', label: 'Mind', icon: Brain },
-  { id: 'body', label: 'Body', icon: Leaf },
-  { id: 'soul', label: 'Soul', icon: Heart },
   { id: 'roadmap', label: 'Roadmap', icon: MapIcon },
   { id: 'expansions', label: 'Expansions', icon: Layers },
   { id: 'notes', label: 'Notes', icon: NotebookPen },
@@ -133,22 +125,21 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const lite = display.lite ?? mobileRender
 
   const destination = redirects.get(hash) ?? hash
-  const [area, expansionSlug, chapterCode] = destination.split('/')
-  const reading = area === 'framework' && expansionSlug === 'book'
+  const [area, expansionSlug, routeDetail] = destination.split('/')
   const studioCategory = expansionSlug === 'lifestyle' || expansionSlug === 'relationships' ? expansionSlug : 'artifact'
   const signedIn = store.mode === 'account'
   const testGraph = Boolean(loadExample) && area === 'test-graph'
-  const page = testGraph || area === 'account' || navigation.some(item => item.id === area) ? area : 'dashboard'
+  const page = testGraph || area === 'account' || domains.some(item => item.name.toLowerCase() === area) || navigation.some(item => item.id === area) ? area : 'dashboard'
   const domain = domains.find(item => item.name.toLowerCase() === page)
   const expansion = page === 'expansions' ? domains.find(item => item.name.toLowerCase() === expansionSlug) : undefined
   const heading = testGraph ? 'VISIONS test graph'
     : page === 'account' ? 'Account and settings'
     : page === 'course' ? 'The Master Creator'
-    : expansion?.expansion ?? navigation.find(item => item.id === page)?.label
+    : domain?.name ?? expansion?.expansion ?? navigation.find(item => item.id === page)?.label
   const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
   const artifactStudio = page === 'studio' && studioCategory === 'artifact' && signedIn
   const artifactRoute = expansionSlug === 'library' || expansionSlug === 'artifact' ? undefined : expansionSlug
-  const networkPage = page === 'dashboard' || Boolean(workspaceView) || artifactStudio || testGraph
+  const dockNetwork = page === 'dashboard' || Boolean(workspaceView) || testGraph
   const savedGraph = useKnowledgeGraph(signedIn)
   const graphData = testGraph ? signedIn && example ? example.previewData : emptyGraph : savedGraph.data
   const graphAnswers = testGraph ? signedIn && example ? example.frameworkAnswers : noAnswers : store.answers
@@ -187,9 +178,9 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
 
   useEffect(() => {
     if (area !== 'framework' || expansionSlug !== 'movement') return
-    const movement = movements.find(item => item.code.toLowerCase() === chapterCode)
+    const movement = movements.find(item => item.code.toLowerCase() === routeDetail)
     if (movement) document.getElementById('movement-' + movement.code)?.scrollIntoView?.({ block: 'start' })
-  }, [area, expansionSlug, chapterCode])
+  }, [area, expansionSlug, routeDetail])
 
   useEffect(() => {
     if (artifactStudio && expansionSlug && expansionSlug !== 'artifact') {
@@ -247,7 +238,27 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const openAccount = () => navigate('account')
   const studioSelection = artifactRoute === 'writing' || artifactRoute === 'art' || artifactRoute === 'music'
     ? studioAgentKey(artifactRoute) : !artifactRoute || artifactRoute === 'providers' ? artifactAgentId : 'artifact:' + artifactRoute
-  const editing = (page === 'framework' && !reading) || Boolean(expansion)
+  const focusDomain = domain?.name ?? expansion?.name ?? (page === 'studio' && !artifactStudio
+    ? studioCategory === 'lifestyle' ? 'Body' : studioCategory === 'relationships' ? 'Soul' : 'Mind'
+    : undefined)
+  const selection = testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
+    : page === 'knowledge-domains' && libraryFacet ? facetKey(libraryFacet.type, libraryFacet.value)
+    : page === 'notes' && selectedNote ? `capture:${selectedNote}`
+    : artifactStudio ? studioSelection
+    : focusDomain ? 'extension:' + focusDomain
+    : page === 'framework' ? 'core' : undefined
+  const network = <div className="nexus-network-stage">
+    <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette} selected={selection}/>
+    {!testGraph && savedGraph.error && <p className="muted" role="status">{savedGraph.error}</p>}
+  </div>
+
+  useEffect(() => {
+    if (pickSource && artifactStudio) {
+      const panel = document.querySelector<HTMLDetailsElement>('.section-network')
+      if (panel) { panel.open = true; panel.scrollIntoView?.({ block: 'start' }) }
+    }
+  }, [pickSource, artifactStudio])
+  const editing = page === 'framework' || Boolean(expansion)
 
   return <div className={`app-shell simple-nexus ambient-surface ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
     <AmbientBackground colors={palette.colors} still={reduced || lite}/>
@@ -275,23 +286,29 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
       </nav>
     </aside>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
-      {networkPage && !artifactStudio ? (
+      {dockNetwork ? (
         <div className="intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div>
           <h1>VISIONS <em>Reality Codex</em></h1>
           <p>Ancient wisdom. Modern intelligence.</p>
         </div></div>
       ) : <>
         <div className="intro inner-intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div><h1>{heading}</h1></div></div>
+        <details className="section-network" key={page} open>
+          <summary><span>VISIONS Intelligence Network</span></summary>
+          {network}
+        </details>
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
-        {page === 'framework' && reading && <a className="panel workspace-surface book-launch neon-card" href={'/codex-book' + bookChapterQuery(chapterCode)}>
-            <span className="book-orb" aria-hidden="true"/><span><strong>VISIONS of Divinity</strong><small>Open ebook</small></span>
-          </a>}
-        {page === 'framework' && !reading && <>
+        {page === 'framework' && <>
           <FrameworkWorkspace store={store} coreOnly={coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
           <ExpansionCards/>
         </>}
         {domain && <DomainSummary domain={domain.name} answers={store.answers}/>}
-        {page === 'roadmap' && <Roadmap answers={store.answers}/>}
+        {page === 'roadmap' && <>
+          <p>Your roadmap brings together your vision, daily practices, measures and boundaries. Review the first action in each area and edit its source in the Framework.</p>
+          {expansionSlug === 'example' && routeDetail
+            ? signedIn ? <RoadmapExample key={routeDetail} secret={routeDetail}/> : <p>Sign in, then reopen your private example link.</p>
+            : <Roadmap answers={store.answers}/>}
+        </>}
         {page === 'expansions' && (expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
@@ -311,20 +328,14 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
         </section>}
       </>}
-      <div className={`nexus-network ${workspaceView || artifactStudio ? 'has-workspace' : ''}`} hidden={!networkPage}>
-        {networkPage && <div className="nexus-network-stage">
-          <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette}
-            selected={testGraph ? exampleFacet ? facetKey(exampleFacet.type, exampleFacet.value) : exampleSelection && `capture:${exampleSelection}`
-              : page === 'knowledge-domains' && libraryFacet ? facetKey(libraryFacet.type, libraryFacet.value)
-                : page === 'notes' && selectedNote ? `capture:${selectedNote}` : page === 'studio' ? studioSelection : undefined}/>
-          {!testGraph && savedGraph.error && <p className="muted" role="status">{savedGraph.error}</p>}
-        </div>}
+      <div className={`nexus-network ${artifactStudio ? 'library-only' : ''} ${workspaceView ? 'has-workspace' : ''}`} hidden={!dockNetwork && !artifactStudio}>
+        {dockNetwork && network}
         <div className="nexus-dock">
           {page === 'dashboard' && <>
             <section className="panel workspace-surface nexus-framework-status neon-card" aria-label="Framework progress">
               <CardDither/>
               <h2>Framework</h2>
-              <Completion answers={store.answers}/>
+              <Completion answers={store.saved}/>
               <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
               {loadExample && signedIn && <a className="secondary-button" href="#test-graph">Open test graph</a>}
               {store.error && <p role="alert">{store.error}</p>}
@@ -332,11 +343,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
             <DomainCards answers={store.answers}/>
             <section className="panel workspace-surface dashboard-books neon-card" aria-labelledby="dashboard-books-title">
               <CardDither/>
-              <h2 id="dashboard-books-title">Free ebooks</h2>
-              <a className="dashboard-book-link neon-card" href="/codex-book">
-                <span className="book-orb" aria-hidden="true"/>
-                <span><strong>VISIONS of Divinity</strong><small>The Divine Nature</small></span>
-              </a>
+              <h2 id="dashboard-books-title">Ebooks</h2>
+              <BookBonus store={store}/>
               <a className="dashboard-book-link neon-card" href="/manual">
                 <span className="book-orb" aria-hidden="true"/>
                 <span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span>

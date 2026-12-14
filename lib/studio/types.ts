@@ -35,7 +35,7 @@ export type StudioPreview = { skill: StudioSkill; provider: Provider; fingerprin
 
 export const studioSkillNodes = [
   { skill: 'writing', label: 'Writing', color: '#aa9dfc' },
-  { skill: 'art', label: 'Art', color: '#e689cb' },
+  { skill: 'art', label: 'Design', color: '#e689cb' },
   { skill: 'music', label: 'Music', color: '#6ee8df' },
 ] as const
 export const artifactAgentId = 'artifact-agent'

@@ -56,7 +56,7 @@ export function ArtifactStudio({ route, captures, onNavigate, onPick }: {
 
   return <section className="panel workspace-surface artifact-studio" aria-labelledby="studio-title">
     <header className="studio-heading">
-      <div><h2 id="studio-title">Artifact Library</h2><p className="muted">Writing, art and music from your Intelligence Network.</p></div>
+      <div><h2 id="studio-title">Artifact Library</h2><p className="muted">Writing, design and music from your Intelligence Network.</p></div>
       {index?.configured && index.annual && index.workspace && route !== 'providers' &&
         <button className="icon-button" type="button" aria-label="Studio provider settings" onClick={() => onNavigate('studio/providers')}><Settings2 size={18}/></button>}
     </header>
@@ -71,7 +71,7 @@ export function ArtifactStudio({ route, captures, onNavigate, onPick }: {
     </>}
     {index?.workspace && artifactId && <ArtifactEditor key={artifactId} id={artifactId} index={index} onChanged={reload} onNavigate={onNavigate}/>}
     {index?.workspace && !artifactId && route !== 'providers' && <>
-      {skill && <p className="studio-message">{skill === 'writing' ? 'Writing develops the idea and shared brief.' : skill === 'art' ? 'Art turns your idea into an editorial thumbnail.' : 'Music creates an ambient instrumental for your idea.'} Open an artifact or create a draft to use this skill.</p>}
+      {skill && <p className="studio-message">{skill === 'writing' ? 'Writing develops the idea and shared brief.' : skill === 'art' ? 'Design turns your idea into an editorial thumbnail.' : 'Music creates an ambient instrumental for your idea.'} Open an artifact or create a draft to use this skill.</p>}
       {index.configured && <NewArtifact captures={captures} busy={creating} onPick={onPick} onCreate={(...input) => void create(...input)}/>}
       {index.artifacts.length > 0 && <div className="studio-library">
         <h3>Your artifacts</h3>
@@ -256,9 +256,9 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
         {committed && writing && <button className="secondary-button" type="button" onClick={() => downloadMarkdown(artifact.title, artifact.idea)}>Download Markdown</button>}
       </section>
       {editable && writing && !currentImage && !currentAudio && index.connected.includes('openai') && index.connected.includes('elevenlabs') &&
-        <button className="primary-button" disabled={blocked} type="button" onClick={() => void review(['art', 'music'])}>Generate art and music</button>}
+        <button className="primary-button" disabled={blocked} type="button" onClick={() => void review(['art', 'music'])}>Generate design and music</button>}
       <section className="studio-skill" aria-label="See">
-        <h4><ImageIcon size={16}/> See <small>Art · OpenAI</small></h4>
+        <h4><ImageIcon size={16}/> See <small>Design · OpenAI</small></h4>
         {state('art')}
         {editable && image && !currentImage && <p className="muted">This image uses an older idea. Regenerate it for the current draft.</p>}
         {image && <figure className="studio-image">
@@ -267,7 +267,7 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
           <img src={image} alt={'Generated thumbnail for ' + artifact.title} referrerPolicy="no-referrer"/>
           <a href={image} target="_blank" rel="noreferrer">Open image</a>
         </figure>}
-        {editable && runAction('art', image ? 'Regenerate art' : 'Generate art')}
+        {editable && runAction('art', image ? 'Regenerate design' : 'Generate design')}
       </section>
       <section className="studio-skill" aria-label="Hear">
         <h4><AudioLines size={16}/> Hear <small>Soundtrack · ElevenLabs Music</small></h4>
@@ -282,7 +282,7 @@ function ArtifactEditor({ id, index, onChanged, onNavigate }: {
           <button className="primary-button" type="button" disabled={blocked || !writing || !currentImage || !currentAudio} onClick={() => void apply('commit')}>Commit to Network</button>
           <button className="secondary-button" type="button" disabled={blocked} onClick={() => setDiscard(value => !value)}>Discard draft</button>
         </div>
-        {(!writing || !currentImage || !currentAudio) && <p className="muted">Add writing, art and music to commit the artifact.</p>}
+        {(!writing || !currentImage || !currentAudio) && <p className="muted">Add writing, design and music to commit the artifact.</p>}
         {discard && <div className="studio-message">
           <p>Remove this private draft and its generated media?</p>
           <button className="secondary-button" type="button" disabled={blocked} onClick={() => void apply('discard')}>Remove draft and media</button>

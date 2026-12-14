@@ -20,13 +20,13 @@ export const metadata: Metadata = {
 const domains = [
   { title: 'Mind', area: 'Business', Icon: BriefcaseBusiness,
     problems: ['The pursuit of recognition obscures the purpose of work.', 'Knowledge accumulates without finding expression in a craft.', 'Financial pressure erodes commitments to the people our work serves.'],
-    skill: 'Writing Studio', practice: 'Develop an argument from your notes. Use the Artifact Agent to draft an essay or a proposal, then examine its claims and decide how your work can serve others.' },
+    skill: 'Writing', practice: 'Develop an argument from your notes. Use the Artifact Agent to draft an essay or a proposal, then examine its claims and decide how your work can serve others.' },
   { title: 'Body', area: 'Lifestyle', Icon: Leaf,
     problems: ['Ambition makes exhaustion seem virtuous.', 'Daily habits contradict our professed values.', 'We lose the capacity for stillness when every moment demands stimulation.'],
-    skill: 'Habit Lab', practice: 'Record the rhythms of effort and rest that sustain your attention. Review your habits over time to distinguish a lasting discipline from a brief act of will.' },
+    skill: 'Habits', practice: 'Record the rhythms of effort and rest that sustain your attention. Review your habits over time to distinguish a lasting discipline from a brief act of will.' },
   { title: 'Soul', area: 'Relationships', Icon: Heart,
     problems: ['Fear of rejection keeps us from speaking truthfully.', 'The desire for approval compromises freedom of conscience.', 'Loneliness persists even in the company of others.'],
-    skill: 'Relationship Mastery', practice: 'Reflect privately on recurring conflicts. Distinguish what you observed from what you inferred, and consider what honesty and care require of you.' },
+    skill: 'Communication', practice: 'Reflect privately on recurring conflicts. Distinguish what you observed from what you inferred, and consider what honesty and care require of you.' },
 ]
 
 const steps = [
@@ -101,7 +101,7 @@ export default function Start() {
         <div>
           <h2>How knowledge becomes self-knowledge</h2>
           <p>Metacognition is the capacity to examine our own thinking. What holds our attention? Which assumptions guide our judgments? How do repeated choices become habits?</p>
-          <p>Use Quick capture to preserve a question from <Link href="/codex-book">VISIONS of Divinity</Link> or a reflection from The Master Creator course. Tag it with one or more Knowledge Domains, then link it to related notes. The Intelligence Network shows the connections you save.</p>
+          <p>Use Quick capture to preserve a question from the VISIONS framework or a reflection from The Master Creator course. Tag it with one or more Knowledge Domains, then link it to related notes. The Intelligence Network shows the connections you save.</p>
           <p>Explore how Metacognition connects Psychology and Philosophy in the demonstration. Bring your own insights into the Framework and use Expansions to examine their implications for your life.</p>
           <Link href="/manual">Read The Nexus Manual →</Link>
         </div>

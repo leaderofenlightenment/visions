@@ -133,7 +133,7 @@ export function useFramework() {
   }
 
   return {
-    mode: access.mode, error: access.mode === 'failed' ? access.error : '', answers,
+    mode: access.mode, error: access.mode === 'failed' ? access.error : '', answers, saved,
     busy, dirty, editable, status, edit, save, retry: () => setReload(value => value + 1),
   }
 }

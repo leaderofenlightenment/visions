@@ -20,7 +20,7 @@ Open **Account and settings** from the top bar to change your theme, reduce moti
 
 Use **Expansions** when you want to take the work further. Once your core fields are complete, **Roadmap** brings your next actions and review markers into one place. Review the quoted daily action and return to its source field when your priorities change.
 
-**VISIONS of Divinity** is available inside the Framework. Open the book to read through it from the beginning, or enter through a movement to jump to the corresponding chapter.
+**VISIONS of Divinity** unlocks on the Dashboard when you save all 21 core answers to your account. The two rings track saved core and full answers.
 
 ## Capture and connect knowledge
 
@@ -33,11 +33,11 @@ If a note is missing from a domain, open it in Notes and check its saved domain 
 
 ## Work in Skillset Studio
 
-**Artifact Studio** contains the YouTube Extractor, Writing Studio, Thumbnail Studio, and Music Studio. The extractor takes a public YouTube URL and returns timestamped highlights. You can carry highlights into Writing Studio or use your own material to draft an article, newsletter, or social post. You can edit or copy the text from the result.
+**Artifact Studio** offers Writing, Design and Music. Draft an article from your source material, turn it into a thumbnail brief or develop a musical direction. Copy session text into a Note or an Artifact Library draft to keep it. Use the settings icon in the library to manage provider connections.
 
-Thumbnail Studio and Music Studio display their results inside VISIONS and keep generated media in the private assets list. Writing and YouTube highlights are available in the current session, so copy anything you want to keep into a Note or an Artifact Library draft. Scroll down in **Artifact Studio** to the **Artifact Library** to work with saved drafts. Use the settings icon there to manage eligible provider connections.
+**Lifestyle Design** offers Habits, Fitness and Nutrition. Add a habit manually, review a training plan or request an estimate from a meal photo.
 
-**Lifestyle Design** includes Habit Lab and other tools for reviewing routines. **Relationship Mastery** includes People Vault and private relationship exercises. Use the manual habit and contact controls to record your own material. Annual unlocks the managed generation tools where available.
+**Relationship Mastery** offers Emotional Mastery, Presence and Communication. Rehearse a boundary, use the listening journal or reconsider a message before sending it. Open Presence to review private contacts. Annual unlocks managed generation tools where available.
 
 ## Use VISIONS Coach
 

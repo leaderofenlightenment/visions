@@ -598,3 +598,23 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .custom-colors label { display: flex; align-items: center; gap: 6px; font-size: .74rem; }
 .custom-colors input[type=color] { width: 32px; height: 31px; padding: 0; border: 1px solid var(--theme-field); border-radius: 5px; cursor: pointer; background: var(--inset); }
 .custom-colors small { display: block; color: var(--muted); font: .62rem var(--mono); }
+
+.section-network { margin-block: 12px 20px; scroll-margin-top: calc(var(--header) + 14px); }
+.section-network summary { cursor: pointer; color: var(--accent-text); padding-block: 8px; font-size: .92rem; }
+.section-network .nexus-network-stage { position: relative; top: auto; }
+.section-network .network-frame { min-height: clamp(288px, 38vh, 420px); }
+.nexus-network.library-only { grid-template-columns: minmax(0, 1fr); }
+.examination-completion > div { justify-items: center; }
+.examination-completion svg { width: min(78px, 100%); }
+.examination-completion span { flex-wrap: wrap; justify-content: center; color: inherit; }
+.examination-completion strong { color: var(--accent-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduced-motion) .progress-ring { transition: stroke-dashoffset 1s ease-out; }
+}
+.section-network[open] summary span { display: none; }
+.section-network[open] summary::after { content: 'Collapse network'; }
+.section-network .node-domain[data-domain-label] .node-label { font-size: clamp(.63rem, 1.55cqw, .88rem); }
+.section-network .network-frame .node-core { --node-size: clamp(43px, 6cqw, 64px); }
+@media (min-width: 741px) {
+  .section-network .network-frame { min-height: clamp(365px, 44vh, 460px); }
+}

@@ -7,7 +7,6 @@ export function AgentNavigation() {
     <Link href="/business">Business Studio</Link>
     <Link href="/lifestyle">Lifestyle Lab</Link>
     <Link href="/relationships">Relationships Studio</Link>
-    <Link href="/codex-book">Visions of Divinity</Link>
     <Link href="/#course">Course</Link>
   </nav>
 }

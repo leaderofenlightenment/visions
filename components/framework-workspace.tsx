@@ -1,20 +1,44 @@
 'use client'
 
 import { CardDither } from './ambient-background'
-import { useEffect } from 'react'
-import { answerCount, answerLimit, coreFields, domains, expansionSections, fields, fieldsById, frameworkFields, movements, nextAction, type Answers, type Domain, type Field } from '@/lib/examination'
+import { useEffect, useId, useState } from 'react'
+import { answerCount, answerLimit, coreFields, domains, expansionSections, fields, fieldsById, frameworkFields, frameworkComplete, parseAnswers, movements, nextAction, type Answers, type Domain, type Field } from '@/lib/examination'
 import type { FrameworkStore } from './use-framework'
 
 export function Completion({ answers }: { answers: Answers }) {
+  const id = useId()
   return <div className="examination-completion" aria-label="Examination progress">
     {[{ label: 'Core fields', prompts: coreFields }, { label: 'All fields', prompts: frameworkFields }].map(({ label, prompts }) => {
       const count = answerCount(answers, prompts)
+      const percent = count / prompts.length
+      const gradient = id + prompts.length
       return <div key={label}>
+        <svg viewBox="0 0 100 100" role="progressbar" aria-label={label} aria-valuemin={0}
+          aria-valuenow={count} aria-valuemax={prompts.length} aria-valuetext={count + ' of ' + prompts.length}>
+          <defs><linearGradient id={gradient} x2="1" y2="1">
+            <stop stopColor="var(--theme-a)"/><stop offset=".55" stopColor="var(--theme-b)"/><stop offset="1" stopColor="var(--theme-c)"/>
+          </linearGradient></defs>
+          <g fill="none" strokeWidth="7" transform="rotate(-90 50 50)">
+            <circle cx="50" cy="50" r="45" stroke="currentColor" opacity=".14"/>
+            <circle className="progress-ring" cx="50" cy="50" r="45" stroke={'url(#' + gradient + ')'}
+              strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - percent * 100}/>
+          </g>
+          <text x="50" y="57" textAnchor="middle" fill="currentColor" fontSize="22">{Math.round(percent*100)}%</text>
+        </svg>
         <span>{label} <strong>{count} / {prompts.length}</strong></span>
-        <progress aria-label={label} value={count} max={prompts.length}>{count} of {prompts.length}</progress>
       </div>
     })}
   </div>
+}
+
+export function BookBonus({ store }: { store: FrameworkStore }) {
+  const unlocked = store.mode === 'account' && frameworkComplete(store.saved)
+  const action = unlocked ? 'Read your completion bonus' : store.mode === 'account'
+    ? 'Save all 21 core answers to unlock your bonus' : 'Sign in and save 21 core answers to unlock your bonus'
+  return <a className="dashboard-book-link neon-card" href={unlocked ? '/codex-book' : store.mode === 'account' ? '#framework' : '#account'}>
+    <span className="book-orb" aria-hidden="true"/>
+    <span><strong>VISIONS of Divinity</strong><small>{action}</small></span>
+  </a>
 }
 
 export function DomainCards({ answers }: { answers: Answers }) {
@@ -92,17 +116,17 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
   return <section aria-labelledby="framework-title" className="examination-workspace">
     <div className="examination-heading">
       <h2 id="framework-title" tabIndex={-1}>The VISIONS framework</h2>
-      <a className="secondary-button" href="/codex-book">Read Visions of Divinity</a>
+      <Completion answers={store.saved}/>
       <div role="group" aria-label="Examination length" className="examination-toggle">
         <button className="secondary-button" type="button" aria-pressed={coreOnly} onClick={() => setCoreOnly(true)}>Core ({coreFields.length})</button>
         <button className="secondary-button" type="button" aria-pressed={!coreOnly} onClick={() => setCoreOnly(false)}>Full ({frameworkFields.length})</button>
       </div>
     </div>
+    <BookBonus store={store}/>
     {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code} aria-labelledby={'movement-' + movement.code}>
       <CardDither/>
       <h3 id={'movement-' + movement.code}><strong>{movement.framing_command}</strong></h3>
       <p>{movement.framing_question}</p>
-      <a className="secondary-button" href={'/codex-book?chapter=' + (movements.indexOf(movement) + 1)}>Read the {movement.name} chapter</a>
       <div className="examination-columns">
         {domains.map(domain => <div key={domain.name} className="examination-domain">
           <h4>{domain.name}</h4>
@@ -208,5 +232,44 @@ export function Expansion({ domain, store }: { domain: Domain; store: FrameworkS
         {renderFields(section.fields)}
       </>}
     </section>)}
+  </section>
+}
+
+// Only the URL fragment contains the key. Never write example answers to the framework store.
+async function readExample(secret: string, signal: AbortSignal) {
+  if (!/^[\w-]{43}$/.test(secret)) throw new Error('Invalid link')
+  const bytes = Uint8Array.from(atob(secret.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))
+  const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt'])
+  const response = await fetch('/roadmap-example.bin', { signal })
+  if (!response.ok) throw new Error('Example unavailable')
+  const payload = await response.arrayBuffer()
+  const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: payload.slice(0, 12) }, key, payload.slice(12))
+  const answers = parseAnswers(JSON.parse(new TextDecoder().decode(data)))
+  if (!answers || !frameworkComplete(answers)) throw new Error('Invalid example')
+  return answers
+}
+
+export function RoadmapExample({ secret }: { secret: string }) {
+  const [answers, setAnswers] = useState<Answers | null>()
+  useEffect(() => {
+    const controller = new AbortController()
+    void readExample(secret, controller.signal).then(data => {
+      if (!controller.signal.aborted) setAnswers(data)
+    }).catch(() => { if (!controller.signal.aborted) setAnswers(null) })
+    return () => controller.abort()
+  }, [secret])
+  return <section className="examination-workspace">
+    <div className="panel examination-movement neon-card">
+      <h2>Example roadmap · Read only</h2>
+      <p>These are illustrative answers. They do not change your framework, network or ebook progress.</p>
+      <a className="secondary-button" href="#roadmap">Return to my roadmap</a>
+    </div>
+    {answers ? <>
+      <Roadmap answers={answers}/>
+      {domains.map(domain => <details key={domain.name}>
+        <summary>View all example answers for {domain.name}</summary>
+        <DomainSummary domain={domain.name} answers={answers}/>
+      </details>)}
+    </> : <p role="status">{answers === null ? 'Unable to open this example. Check the full private link.' : 'Opening example…'}</p>}
   </section>
 }

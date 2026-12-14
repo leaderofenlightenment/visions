@@ -6,18 +6,15 @@ import { GeminiConnection, useGeminiConnection } from './gemini-connection'
 import { agentFetch } from './client'
 import { uploadAgentPhoto, type MediaAsset } from './asset-client'
 
-const tabs = { extract: 'YouTube extractor', write: 'Writing Studio', thumbnail: 'Thumbnail Studio', music: 'Music Studio' } as const
+const tabs = { write: 'Writing', thumbnail: 'Design', music: 'Music' } as const
 type Tool = keyof typeof tabs
 const consentLabels: Record<Tool, string> = {
-  extract: 'Allow VISIONS to analyze this public video using its AI service.',
   write: 'Allow VISIONS to send my source material and reflection to an AI provider.',
   thumbnail: 'Allow VISIONS to send my creative direction and selected reference images to an AI provider.',
   music: 'Allow VISIONS to send my music brief and selected mood image to an AI provider.',
 }
-type Moment = { start_time: number; end_time: number; hook: string; thesis: string }
 type Copy = { x: string; threads: string; article: string }
 const copyLabels = { x: 'X thread', threads: 'Threads post', article: 'Article / newsletter' }
-const time = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 
 export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   const userKey = useGeminiConnection()
@@ -27,7 +24,6 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   const [busy, setBusy] = useState(false)
   const [consent, setConsent] = useState(false)
   const [codex, setCodex] = useState(false)
-  const [moments, setMoments] = useState<Moment[]>([])
   const [source, setSource] = useState('')
   const [writing, setWriting] = useState<Copy>()
   const [format, setFormat] = useState<keyof Copy>('x')
@@ -64,10 +60,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
     const common = { consent: true, includeCodex: codex, requestId: crypto.randomUUID() }
     const fields = Object.fromEntries(form)
     try {
-      if (tool === 'extract') {
-        const result = await agentFetch<{ moments: Moment[] }>('/api/business/extract', { ...common, url: fields.url })
-        setMoments(result.moments)
-      } else if (tool === 'write') {
+      if (tool === 'write') {
         setWriting(await agentFetch<Copy>('/api/business/write', { ...common, source, reflection: fields.reflection }, 'POST', tier === 'free' ? userKey || undefined : undefined))
       } else {
         const payload = tool === 'thumbnail'
@@ -131,15 +124,14 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
         : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Annual.</p>
         {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</>
         : welcome === 0 ? <GeminiConnection upgrade={upgrade}/>
-          : <><p>Use your welcome messages in VISIONS Coach, then connect a Gemini key for Writing Studio.</p>
+          : <><p>Use your welcome messages in VISIONS Coach, then connect a Gemini key for Writing.</p>
             {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</> :
         <form key={tool} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
-          {tool === 'extract' && <label>Public YouTube video<input type="url" name="url" maxLength={220} required/></label>}
           {tool === 'write' && <>
-            <label>Source ideas or previous extraction<textarea rows={4} maxLength={6500} required value={source} onChange={event => setSource(event.target.value)}/></label>
+            <label>Source material and central argument<textarea rows={4} maxLength={6500} required value={source} onChange={event => setSource(event.target.value)}/></label>
             <label>What stood out to you or connects to your own story?<textarea name="reflection" rows={3} minLength={12} maxLength={700} required/></label>
           </>}
-          {(tool === 'thumbnail' || tool === 'music') && <label>Creative direction<textarea required rows={4} maxLength={tool === 'music' ? 2200 : 3600} value={direction} onChange={event => setDirection(event.target.value)}/></label>}
+          {(tool === 'thumbnail' || tool === 'music') && <label>{tool === 'music' ? 'Mood, tempo, instrumentation and purpose' : 'Thumbnail subject, composition, lighting and colour'}<textarea required rows={4} maxLength={tool === 'music' ? 2200 : 3600} value={direction} onChange={event => setDirection(event.target.value)}/></label>}
           {tool === 'thumbnail' && <>
             <label>Style<select name="style">{['editorial','cinematic','minimal','VISIONS spectral'].map(style => <option key={style}>{style}</option>)}</select></label>
             <label>Ratio<select name="ratio"><option>16:9</option><option>9:16</option></select></label>
@@ -160,26 +152,19 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
             {moodImage && <button type="button" className="secondary-button" onClick={() => setMoodImage('')}>Clear mood image selection</button>}
           </>}
           <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> {consentLabels[tool]}</label>
-          {tool === 'extract' && <p className="muted">Your highlights will appear here in VISIONS.</p>}
           <details>
             <summary>How AI works</summary>
             <p>VISIONS uses Google’s AI API for these tools. With managed access, you use your VISIONS account and see your results here. If you connect your own Gemini API key, eligible requests count against your Google API usage.</p>
           </details>
-          {(tool === 'write' || tool === 'extract' || tool === 'thumbnail') && <label><input type="checkbox" checked={codex} onChange={event => setCodex(event.target.checked)}/> Include relevant Personal Codex details in the request</label>}
+          {(tool === 'write' || tool === 'thumbnail') && <label><input type="checkbox" checked={codex} onChange={event => setCodex(event.target.checked)}/> Include relevant Personal Codex details in the request</label>}
           <button className="primary-button" disabled={!consent || busy}>{busy ? 'Working…' : 'Generate'}</button>
         </form>}
-      {tool === 'extract' && moments.map(moment => <article className="agent-result" key={moment.start_time + ':' + moment.end_time}>
-        <h3>{time(moment.start_time)}–{time(moment.end_time)} · {moment.hook}</h3><p>{moment.thesis}</p>
-        <button className="secondary-button" type="button" onClick={() => void copy(moment.hook + '\n' + moment.thesis)}>Copy moment</button>
-      </article>)}
-      {tool === 'extract' && moments.length > 0 && <button className="secondary-button" type="button"
-        onClick={() => { setSource(moments.map(item => item.hook + ' — ' + item.thesis).join('\n')); selectTool('write') }}>Use moments in Writing Studio</button>}
       {tool === 'write' && writing && <div className="agent-result agent-form">
         <div className="agent-actions">{Object.entries(copyLabels).map(([key, label]) => <button type="button" className="secondary-button"
           key={key} aria-pressed={key === format} onClick={() => setFormat(key as keyof Copy)}>{label}</button>)}</div>
         <label>{copyLabels[format]}<textarea rows={14} value={writing[format]} onChange={event => setWriting({ ...writing, [format]: event.target.value })}/></label>
         <div className="agent-actions"><button type="button" className="secondary-button" onClick={() => void copy(writing[format])}>Copy writing</button>
-          <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Thumbnail Studio</button></div>
+          <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Design</button></div>
       </div>}
     </section>
     <section className="panel agent-card">

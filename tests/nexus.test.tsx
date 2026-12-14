@@ -145,12 +145,12 @@ test('keeps the centered core and opens the first unanswered short-path question
   render(<Nexus/>)
   const network = within(screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' }))
   assert.deepEqual(network.getAllByRole('button').filter(button => button.classList.contains('intelligence-node')).map(button => button.getAttribute('aria-label')),
-    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name), 'Artifact Agent', 'Writing', 'Art', 'Music'])
+    ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name), 'Artifact Agent', 'Writing', 'Design', 'Music'])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
-    ['Dashboard', 'Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Skillset Studio', 'Course'])
+    ['Dashboard', 'Framework', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Skillset Studio', 'Course'])
   await screen.findByText('Protect the morning for writing.')
-  assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('value'), '1')
-  assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('max'), '63')
+  assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('aria-valuenow'), '1')
+  assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('aria-valuemax'), '63')
   fireEvent.click(network.getByRole('button', { name: 'VISIONS Core' }))
   await waitFor(() => assert.equal(document.activeElement?.id, coreFields[1].id))
   assert.equal(screen.getAllByRole('textbox').length, 21)
@@ -262,8 +262,9 @@ test('keeps ratings and barred terms out of the free UI', async () => {
     assert.doesNotMatch(view.container.textContent ?? '', /\b(theosis|nepsis|ascesis|orthodox|saint|prayer)\b|—|relationship condition/i)
   }
   check()
-  for (const page of ['Framework', 'Mind', 'Body', 'Soul', 'Roadmap', 'Expansions']) {
+  for (const page of ['Framework', 'Roadmap', 'Expansions']) {
     navigate(page)
+    assert.equal(document.querySelectorAll('.network-frame').length, 1)
     check()
   }
   for (const domain of domains) {
@@ -424,10 +425,10 @@ test('previews note equations and wiki links together', () => {
   assert.match(result, /<button[^>]*>Related note<\/button>/)
 })
 
-test('opens Skillset Studio and links to the continuous ebook', async () => {
+test('opens Skillset Studio and keeps chapter links out of the framework', async () => {
   render(<Nexus/>)
-  const books = within(screen.getByRole('region', { name: 'Free ebooks' }))
-  assert.equal(books.getByRole('link', { name: /VISIONS of Divinity/ }).getAttribute('href'), '/codex-book')
+  const books = within(screen.getByRole('region', { name: 'Ebooks' }))
+  assert.equal(books.queryByRole('link', { name: /Read your completion bonus/ }), null)
   assert.equal(books.getByRole('link', { name: /The Nexus Manual/ }).getAttribute('href'), '/manual')
   const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }))
   fireEvent.click(navigation.getByRole('link', { name: 'Skillset Studio' }))
@@ -438,12 +439,10 @@ test('opens Skillset Studio and links to the continuous ebook', async () => {
   assert.equal(within(skills).getByRole('link', { name: 'Lifestyle Design' }).getAttribute('href'), '#studio/lifestyle')
   assert.equal(within(skills).getByRole('link', { name: 'Relationship Mastery' }).getAttribute('href'), '#studio/relationships')
   fireEvent.click(navigation.getByRole('link', { name: 'Framework' }))
-  const chapter = screen.getByRole('link', { name: 'Read the Insight chapter' })
-  assert.equal(chapter.getAttribute('href'), '/codex-book?chapter=4')
+  assert.equal(screen.queryByRole('link', { name: /chapter/i }), null)
   window.history.pushState(null, '', '#framework/book/ins')
   act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
-  const legacyLink = await screen.findByRole('link', { name: /VISIONS of Divinity/ })
-  assert.equal(legacyLink.getAttribute('href'), '/codex-book?chapter=4')
+  assert.equal(document.querySelector('a[href^="/codex-book"]'), null)
   assert.equal(screen.getByRole('link', { name: 'The Nexus Manual' }).getAttribute('href'), '/manual')
   assert.ok(screen.getByRole('navigation', { name: 'Main navigation' }))
 })
@@ -502,4 +501,21 @@ test('opens creative tools and the private artifact library together', async () 
   assert.ok(screen.getByRole('group', { name: 'Business tools' }))
   assert.ok(screen.getByRole('button', { name: 'Studio provider settings' }))
   assert.equal(screen.queryByRole('link', { name: 'Creative tools' }), null)
+})
+
+test('the completion bonus depends on saved core answers and ignores unsaved edits', async () => {
+  const answers = Object.fromEntries(coreFields.slice(1).map(field => [field.id, 'Saved']))
+  mockFetch(async (path, init) => Response.json(path === '/api/framework'
+    ? { mode: 'account', answers, revision: init?.method === 'POST' ? 2 : 1 }
+    : { nodes: [], edges: [], items: [] }))
+  render(<Nexus/>)
+  navigate('Framework')
+  const first = await screen.findByRole('textbox', { name: prompt(coreFields[0].id) })
+  await waitFor(() => assert.equal(first.hasAttribute('disabled'), false))
+  fireEvent.change(first, { target: { value: 'My vision' } })
+  assert.equal(document.querySelector('a[href="/codex-book"]'), null)
+  fireEvent.click(screen.getByRole('button', { name: 'Save answers' }))
+  await waitFor(() => assert.ok(document.querySelector('a[href="/codex-book"]')))
+  navigate('Dashboard')
+  assert.ok(screen.getByRole('link', { name: /Read your completion bonus/ }))
 })

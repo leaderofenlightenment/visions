@@ -18,6 +18,7 @@ import { BusinessWorkbench } from './agent/business'
 import { LifestyleWorkbench } from './agent/lifestyle'
 import { RelationshipsWorkbench } from './agent/relationships'
 import { ArtifactStudio } from './studio/workspace'
+import { StudioOrb } from './studio/orb'
 import { artifactAgentId, studioAgentKey, type InspirationChoice } from '@/lib/studio/types'
 import { QuickCapture } from './knowledge/capture'
 import { KnowledgeWorkspace } from './knowledge/workspace'
@@ -298,8 +299,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         <nav className="skillset-links" aria-label="Skillset Studio">
           {studios.map(({ id, name, href }) => <a key={id} href={href} className="studio-tile neon-card"
             data-studio={id} aria-current={studioCategory === id ? 'page' : undefined}>
-            <span className="studio-art" aria-hidden="true"/>
-            <span className="studio-name">{name}<ArrowUpRight size={18} aria-hidden="true"/></span>
+            <StudioOrb studio={id}/>
+            <span className="studio-name">{name}<ArrowUpRight className="studio-arrow" size={18} aria-hidden="true"/></span>
           </a>)}
         </nav>
         {signedIn ? <>

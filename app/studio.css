@@ -75,7 +75,7 @@
   aspect-ratio: 2;
   background: linear-gradient(120deg, var(--theme-a) 12%, color-mix(in srgb, var(--theme-a) 45%, white) 33%,
     color-mix(in srgb, var(--theme-b) 65%, white) 52%, var(--theme-c) 78%),
-    url('/studio-geometry.webp') center var(--row, 0%) / 100% 300% no-repeat;
+    url('/studio-crystal-pyramid-circle.webp') center var(--row, 0%) / 100% 300% no-repeat;
   background-blend-mode: multiply;
   mix-blend-mode: screen;
   filter: brightness(1.55);

@@ -76,28 +76,18 @@
   transition: transform .4s ease;
 }
 .studio-art .studio-orb {
-  position: relative;
   width: 40%;
   font-size: 5cqw;
-  overflow: hidden;
-  box-shadow: 0 0 2.4em color-mix(in srgb, var(--theme-b) 62%, transparent),
-    0 .55em 1.4em color-mix(in srgb, var(--theme-c) 23%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--inset) 82%, transparent) 8%, transparent 72%),
+    radial-gradient(at 16% 80%, var(--theme-a), transparent 62%),
+    radial-gradient(at 86% 72%, var(--theme-c), transparent 62%), var(--theme-b);
+  box-shadow: inset 0 0 .45em #ffffff55,
+    0 0 1.6em color-mix(in srgb, var(--theme-b) 36%, transparent);
 }
-.studio-orb::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 .16em #fff9, inset 0 -.32em .85em #fffb,
-    inset 0 .7em 1.1em color-mix(in srgb, var(--inset) 56%, transparent);
+.studio-orb svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 740px) {
+  .studio-orb svg { stroke-width: 3; }
 }
-.studio-art .studio-orb {
-  background: radial-gradient(ellipse at 50% 30%, #07091b 6%, transparent 62%),
-    radial-gradient(at 20% 80%, var(--theme-a), transparent 53%),
-    radial-gradient(at 90% 60%, var(--theme-c), transparent 55%), var(--theme-b);
-}
-.studio-orb svg { display:block; width: 100%; height: 100%; background: #06091c61; }
-.orb-spark { filter: drop-shadow(0 0 3px var(--theme-a)) drop-shadow(0 0 5px white); }
 .studio-name {
   display: flex;
   gap: 8px;

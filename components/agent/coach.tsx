@@ -4,17 +4,15 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Markdown from 'react-markdown'
 import { emptyCodex, frameworks, pillars, type Codex, type Framework } from '@/lib/ai/journey'
-import { GeminiConnection, useGeminiConnection } from './gemini-connection'
 import { agentFetch } from './client'
 
-type Account = { welcomeRemaining?: number | null; codex: Codex; revision: number; tier: string; usage: Record<string, number>; limits: Record<string, number> }
+type Account = { codex: Codex; revision: number; tier: string; usage: Record<string, number>; limits: Record<string, number> }
 type Message = { role: 'user' | 'assistant'; text: string }
 const conversationKey = 'visions-active-conversation'
 const quotas = ['coach', 'voice', 'content', 'thumbnail', 'music']
 const usageLabels = { coach: 'Coach messages today', voice: 'Voice seconds this month', content: 'Content runs this month', thumbnail: 'Thumbnails this month', music: 'Music credits this month' }
 
 export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' | 'codex' | 'full'; upgrade?: string; onAccount?: () => void }) {
-  const userKey = useGeminiConnection()
   const [account, setAccount] = useState<Account>()
   const [codex, setCodex] = useState(emptyCodex)
   const [message, setMessage] = useState('')
@@ -24,8 +22,6 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
   const [consent, setConsent] = useState(false)
   const [memory, setMemory] = useState(false)
   const [busy, setBusy] = useState(false)
-  const needsKey = account?.tier === 'free' && account.welcomeRemaining === 0
-  const requiresVerification = account?.tier === 'free' && account.welcomeRemaining === null
   const [status, setStatus] = useState('Opening your workspace…')
 
   useEffect(() => {
@@ -64,7 +60,7 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
       const userMessage = message.trim()
       const result = await agentFetch<{ answer: string }>('/api/agent/chat', {
         message: userMessage, conversation, framework, includeCodex: memory, consent, requestId: crypto.randomUUID(),
-      }, 'POST', needsKey ? userKey || undefined : undefined)
+      })
       setMessages(current => [...current, { role: 'user', text: userMessage }, { role: 'assistant', text: result.answer }])
       setMessage('')
       const refreshed = await agentFetch<Account>('/api/agent/codex')
@@ -81,6 +77,11 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
     setStatus('New conversation ready.')
   }
 
+  if (account?.tier === 'free' && view !== 'codex') return <section className="agent-card">
+    <p>VISIONS Coach is included in the Expansion Codex. You can use all nine skills with your own AI in the free Studio.</p>
+    <Link className="secondary-button" href="/#studio" onClick={onAccount}>Open Skillset Studio</Link>
+    <a className="primary-button" href={upgrade ?? '/start#plans'}>Explore the Expansion Codex</a>
+  </section>
   return <>
     {status && <p role="status">{status}</p>}
     {!account && <Link href="/#account" onClick={onAccount}>Account and settings</Link>}
@@ -100,11 +101,8 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
           <label>Message<textarea required rows={5} maxLength={6000} value={message} onChange={event => setMessage(event.target.value)}/></label>
           <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> Allow VISIONS to send this message and recent turns to an AI provider</label>
           <label><input type="checkbox" checked={memory} onChange={event => setMemory(event.target.checked)}/> Include my saved Personal Codex</label>
-          <button className="primary-button" disabled={busy || !consent || requiresVerification || (needsKey && !userKey)}>{busy ? 'Working…' : 'Send message'}</button>
+          <button className="primary-button" disabled={busy || !consent}>{busy ? 'Working…' : 'Send message'}</button>
         </form>
-        {account.tier === 'free' && typeof account.welcomeRemaining === 'number' && <p>{account.welcomeRemaining} welcome messages remaining. The allowance is one-time.</p>}
-        {requiresVerification && <p>Confirm your account email to unlock your welcome messages.</p>}
-        {needsKey && <GeminiConnection upgrade={upgrade}/>}
       </section>}
       {view !== 'console' && <section className="panel agent-card">
         <h2>Personal Codex</h2>
@@ -115,7 +113,6 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
           <button className="primary-button" disabled={busy}>Save private Codex</button>
         </form>
         <h3>{account.tier === 'annual_333' ? 'Annual allowance' : 'Free allowance'}</h3>
-        {account.tier === 'free' && <p>Welcome messages remaining: {account.welcomeRemaining ?? 'Confirm your email'}</p>}
         {(account.tier === 'free' ? quotas.filter(key => key !== 'coach') : quotas).map(key => <div key={key} className="agent-quota">
           <span>{usageLabels[key as keyof typeof usageLabels]}</span>
           {account.limits[key] ? <><meter min={0} max={account.limits[key]} value={Math.min(account.limits[key], account.usage[key] ?? 0)}

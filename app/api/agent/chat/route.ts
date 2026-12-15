@@ -1,4 +1,3 @@
-import { ThinkingLevel } from '@google/genai'
 import { z } from 'zod'
 import { AgentRequestError, agentFailure, managedAgentAccess, textBilling, withGeminiQuota } from '@/lib/ai/router'
 import { assertDb, privateReply, readCodex, recentChat } from '@/lib/ai/workspace'
@@ -37,15 +36,14 @@ export async function POST(request: Request) {
     const guidance = frameworkInstruction(data.framework)
     const cache = await cachedKnowledge(access, basis, chapters)
     const context = JSON.stringify({ personalCodex: memory, conversation: history.slice(-8).map(row => ({ ...row, text: row.text.slice(0, 1200) })) })
-    const answer = await withGeminiQuota(access, 'coach', 1, data.requestId, async ({ ai, model, tier, mode }) => {
+    const answer = await withGeminiQuota(access, 'coach', 1, data.requestId, async ({ ai, model, tier }) => {
       const result = await ai.models.generateContent({
         model, contents: 'Active framework: ' + guidance + '\n' + delimitedContext(
-          mode === 'welcome' ? data.message.slice(0, 2400) : data.message, mode === 'welcome' ? context.slice(0, 3600) : context),
+          data.message, context),
         config: cache?.name && cache.model === model && tier === 'annual_333'
           ? { cachedContent: cache.name, maxOutputTokens: 1800 }
           : { systemInstruction: tier === 'annual_333' ? [basis, chapters].join('\n\n') : basis,
-            maxOutputTokens: mode === 'welcome' ? 600 : 1800,
-            ...(mode === 'welcome' ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL, includeThoughts: false } } : {}),
+            maxOutputTokens: 1800,
           },
       })
       const text = result.text?.trim()

@@ -12,13 +12,15 @@ Open **Account and settings** from the top bar to change your theme, reduce moti
 
 ## Complete your Framework
 
+Start with **Build my roadmap** on the Dashboard. Save one sentence for Mind, Body and Soul. On your daily roadmap, choose a priority, adapt each step and save your day. Return to a previous date to review it. The full Framework saves changes automatically. Check the save status before leaving.
+
 1. Select **VISIONS Core** or open **Framework** in the sidebar.
 2. Start with **Short (21)**. Work through Vision, Interest, Story, Insight, Outcome, Negation, and Systemization across Mind, Body, and Soul.
 3. Use **Full (63)** when you want room for a more detailed examination. Your short-path answers carry into the full view.
 4. Save your answers. Sign in to keep them in your account across devices.
 5. Open **Mind**, **Body**, or **Soul** to revisit the answers for that part of your life.
 
-Use **Expansions** when you want to take the work further. Once your core fields are complete, **Roadmap** brings your next actions and review markers into one place. Review the quoted daily action and return to its source field when your priorities change.
+With Expansion Codex, use **Expansions** when you want to take the work further. Once your core fields are complete, **Roadmap** brings your next actions and review markers into one place. Review the quoted daily action and return to its source field when your priorities change.
 
 **VISIONS of Divinity** unlocks on the Dashboard when you save all 21 core answers to your account. The two rings track saved core and full answers.
 
@@ -33,6 +35,8 @@ If a note is missing from a domain, open it in Notes and check its saved domain 
 
 ## Work in Skillset Studio
 
+Each skill has a brief and a working draft. Review the prompt, copy it into your own AI if you wish, then paste the result and select **Save privately** before switching skills. Free OS uses no managed generation allowance. Expansion Codex adds guided Newsletter, Landing page and Thread formats and managed AI. Each format keeps a separate working draft.
+
 **Artifact Studio** offers Writing, Design and Music. Draft an article from your source material, turn it into a thumbnail brief or develop a musical direction. Copy session text into a Note or an Artifact Library draft to keep it. Use the settings icon in the library to manage provider connections.
 
 **Lifestyle Design** offers Habits, Fitness and Nutrition. Add a habit manually, review a training plan or request an estimate from a meal photo.
@@ -41,7 +45,7 @@ If a note is missing from a domain, open it in Notes and check its saved domain 
 
 ## Use VISIONS Coach
 
-Select the floating **VISIONS Coach** button from anywhere in the Nexus. Use **Chat** for a question or reflection, **Personal Codex** for context you want to save, and **Voice** for a live conversation on Annual.
+With Expansion Codex, select the floating **VISIONS Coach** button from anywhere in the Nexus. Use **Chat** for a question or reflection, **Personal Codex** for context you want to save, and **Voice** for a live conversation on Annual.
 
 Before a generation request, the consent control tells you what information VISIONS will share for processing. If you want the AI to consider your saved Personal Codex, select that option separately. Results appear in VISIONS. **How AI works** explains the provider and when an eligible request uses a key you connected yourself.
 

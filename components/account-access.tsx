@@ -31,7 +31,7 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
     try {
       const response = await fetch('/api/account', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(signedIn ? { action: 'signout' } : { action, email: fields.get('email'), password: emailOnly ? undefined : fields.get('password') }),
+        body: JSON.stringify(signedIn ? { action: 'signout' } : { action, ...(register ? { terms: 'v1' } : {}), email: fields.get('email'), password: emailOnly ? undefined : fields.get('password') }),
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error ?? 'Could not change account access.')
@@ -80,6 +80,7 @@ export function AccountAccess({ mode }: { mode: FrameworkStore['mode'] }) {
       </>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
+      {!signedIn && register && <label><input type="checkbox" required/> I am at least 18 and accept the <a href="/legal#terms" target="_blank" rel="noreferrer">terms</a>. I have read the <a href="/legal#privacy" target="_blank" rel="noreferrer">privacy notice</a>.</label>}
       <button className="primary-button" disabled={busy || mode === 'loading'}>{signedIn ? 'Sign out' : register ? 'Create account' : action === 'recover' ? 'Send reset link' : action === 'resend' ? 'Send confirmation link' : 'Sign in'}</button>
       {!signedIn && ([
         ['signin', 'Back to sign in'], ['recover', 'Forgot password?'],

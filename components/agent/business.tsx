@@ -1,5 +1,6 @@
 'use client'
 
+import { SkillDesk } from '../os'
 import { CardDither } from '../ambient-background'
 import { useCallback, useEffect, useState } from 'react'
 import { GeminiConnection, useGeminiConnection } from './gemini-connection'
@@ -18,7 +19,6 @@ const copyLabels = { x: 'X thread', threads: 'Threads post', article: 'Article /
 
 export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   const userKey = useGeminiConnection()
-  const [welcome, setWelcome] = useState<number | null>()
   const [tool, setTool] = useState<Tool>('write')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -35,14 +35,14 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   const [refine, setRefine] = useState('')
   const [moodImage, setMoodImage] = useState('')
   const load = useCallback(async () => {
-    const data = await agentFetch<{ assets: MediaAsset[]; tier: string; welcomeRemaining?: number | null }>('/api/business/assets')
+    const data = await agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets')
     setAssets(data.assets)
-    setTier(data.tier); setWelcome(data.welcomeRemaining)
+    setTier(data.tier)
   }, [])
   useEffect(() => {
     let current = true
-    void agentFetch<{ assets: MediaAsset[]; tier: string; welcomeRemaining?: number | null }>('/api/business/assets').then(data => {
-      if (current) { setAssets(data.assets); setTier(data.tier); setWelcome(data.welcomeRemaining) }
+    void agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets').then(data => {
+      if (current) { setAssets(data.assets); setTier(data.tier) }
     }).catch(error => { if (current) setStatus(error.message) })
     return () => { current = false }
   }, [])
@@ -111,7 +111,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
   }
 
   const annualTool = tool !== 'write'
-  const locked = tier === 'free' && (annualTool || welcome !== 0 || !userKey)
+  const locked = tier === 'free' && (annualTool || !userKey)
   return <div className="agent-columns">
     <section className="panel agent-card">
       <CardDither/>
@@ -120,12 +120,11 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
           disabled={busy} onClick={() => selectTool(key as Tool)}>{label}</button>)}
       </div>
       {status && <p role="status">{status}</p>}
+      <SkillDesk key={'desk-'+tool} skill={tool} paid={tier==='annual_333'}/>
       {!tier ? !status && <p role="status">Checking your studio access…</p>
-        : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Annual.</p>
+        : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Expansion Codex.</p>
         {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</>
-        : welcome === 0 ? <GeminiConnection upgrade={upgrade}/>
-          : <><p>Use your welcome messages in VISIONS Coach, then connect a Gemini key for Writing.</p>
-            {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</> :
+        : <GeminiConnection upgrade={upgrade}/> :
         <form key={tool} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
           {tool === 'write' && <>
             <label>Source material and central argument<textarea rows={4} maxLength={6500} required value={source} onChange={event => setSource(event.target.value)}/></label>

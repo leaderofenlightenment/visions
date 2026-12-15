@@ -1,4 +1,6 @@
-# Eden checkout and fulfillment
+# Legacy Eden checkout and fulfillment
+
+Historical reference only. Use [OS rollout](os-launch.md) for current offers and payment setup.
 
 The public VISIONS landing page is `/start`. It leads with the free framework. Existing buyers open `/#course` and sign in with their enrolled VISIONS account.
 

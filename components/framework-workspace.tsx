@@ -170,7 +170,7 @@ export function DomainSummary({ domain, answers }: { domain: Domain; answers: An
 export function Roadmap({ answers }: { answers: Answers }) {
   if (answerCount(answers, coreFields) < coreFields.length) return <section className="panel examination-movement neon-card">
     <h2>Complete the core path</h2>
-    <p>Answer the {coreFields.length} core questions to open your roadmap.</p>
+    <p>Answer the {coreFields.length} core questions to see your full vision, measures and boundaries here. Your daily plan needs only the first three.</p>
     <a className="secondary-button" href="#framework">Open framework</a>
   </section>
 

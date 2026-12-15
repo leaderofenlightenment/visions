@@ -13,6 +13,8 @@ import { CourseLibrary } from './course-library'
 import { BookBonus, Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, RoadmapExample, SaveAnswers } from './framework-workspace'
 import { NeuralNetwork } from './neural-network'
 import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
+import { Begin, Daily, Requests } from './os'
+import { started } from '@/lib/os'
 import { useFramework } from './use-framework'
 import { BusinessWorkbench } from './agent/business'
 import { LifestyleWorkbench } from './agent/lifestyle'
@@ -129,11 +131,11 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const studioCategory = expansionSlug === 'lifestyle' || expansionSlug === 'relationships' ? expansionSlug : 'artifact'
   const signedIn = store.mode === 'account'
   const testGraph = Boolean(loadExample) && area === 'test-graph'
-  const page = testGraph || area === 'account' || domains.some(item => item.name.toLowerCase() === area) || navigation.some(item => item.id === area) ? area : 'dashboard'
+  const page = testGraph || area === 'begin' || area === 'account' || domains.some(item => item.name.toLowerCase() === area) || navigation.some(item => item.id === area) ? area : 'dashboard'
   const domain = domains.find(item => item.name.toLowerCase() === page)
   const expansion = page === 'expansions' ? domains.find(item => item.name.toLowerCase() === expansionSlug) : undefined
   const heading = testGraph ? 'VISIONS test graph'
-    : page === 'account' ? 'Account and settings'
+    : page === 'begin' ? 'Your direction' : page === 'account' ? 'Account and settings'
     : page === 'course' ? 'The Master Creator'
     : domain?.name ?? expansion?.expansion ?? navigation.find(item => item.id === page)?.label
   const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
@@ -207,7 +209,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
       return
     }
     if (node.kind === 'core') { openFramework(); return }
-    if (node.extension) { navigate('expansions/' + node.extension.toLowerCase()); return }
+    if (node.extension) { navigate((expanded ? 'expansions/' : '') + node.extension.toLowerCase()); return }
     if (testGraph) {
       setExampleFacet(node.facet)
       setExampleSelection(node.capture?.id ?? '')
@@ -258,7 +260,14 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
       if (panel) { panel.open = true; panel.scrollIntoView?.({ block: 'start' }) }
     }
   }, [pickSource, artifactStudio])
-  const editing = page === 'framework' || Boolean(expansion)
+  const expanded = store.paid || (store.mode === 'device' && process.env.NODE_ENV !== 'production')
+  const editing = page === 'framework' || (expanded && Boolean(expansion))
+  const ready = started(store.saved)
+  const locked = <section className="panel workspace-surface neon-card">
+    <h2>VISIONS Expansion Codex</h2>
+    <p>Explore the Vortex Funnel, lifestyle and relationship expansions, the course, writing frameworks and AI Coach.</p>
+    <a className="primary-button" href="/start#plans">Explore annual access</a>
+  </section>
 
   return <div className={`app-shell simple-nexus ambient-surface ${reduced ? 'reduced-motion' : ''} ${lite ? 'lite-mode' : ''}`} data-theme={palette.theme} style={themeStyle}>
     <AmbientBackground colors={palette.colors} still={reduced || lite}/>
@@ -293,6 +302,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </div></div>
       ) : <>
         <div className="intro inner-intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div><h1>{heading}</h1></div></div>
+        {page === 'begin' && <Begin store={store}/>}
         <details className="section-network" key={page} open>
           <summary><span>VISIONS Intelligence Network</span></summary>
           {network}
@@ -300,16 +310,19 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
         {page === 'framework' && <>
           <FrameworkWorkspace store={store} coreOnly={coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
-          <ExpansionCards/>
+          {expanded && <ExpansionCards/>}
         </>}
         {domain && <DomainSummary domain={domain.name} answers={store.answers}/>}
         {page === 'roadmap' && <>
           <p>Your roadmap brings together your vision, daily practices, measures and boundaries. Review the first action in each area and edit its source in the Framework.</p>
           {expansionSlug === 'example' && routeDetail
             ? signedIn ? <RoadmapExample key={routeDetail} secret={routeDetail}/> : <p>Sign in, then reopen your private example link.</p>
-            : <Roadmap answers={store.answers}/>}
+            : <>
+              {signedIn && ready ? <Daily store={store}/> : <a className="secondary-button" href="#begin">Start with three questions</a>}
+              <Roadmap answers={store.saved}/>
+            </>}
         </>}
-        {page === 'expansions' && (expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
+        {page === 'expansions' && (!expanded ? locked : expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
       {page === 'studio' && <>
@@ -322,8 +335,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </nav>
         {signedIn ? <>
           {artifactStudio && <BusinessWorkbench upgrade={upgrade}/>}
-          {studioCategory === 'lifestyle' && <LifestyleWorkbench/>}
-          {studioCategory === 'relationships' && <RelationshipsWorkbench/>}
+          {studioCategory === 'lifestyle' && <LifestyleWorkbench paid={store.paid}/>}
+          {studioCategory === 'relationships' && <RelationshipsWorkbench paid={store.paid}/>}
         </> : <section className="panel workspace-surface">
           <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
         </section>}
@@ -332,6 +345,11 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         {dockNetwork && network}
         <div className="nexus-dock">
           {page === 'dashboard' && <>
+            {signedIn && ready ? <Daily store={store}/> : <section className="panel workspace-surface neon-card">
+              <h2>Start with three questions</h2>
+              <p>Choose a direction for your work, daily life and relationships. Return here to plan and review each day.</p>
+              <a className="primary-button" href="#begin">Build my roadmap</a>
+            </section>}
             <section className="panel workspace-surface nexus-framework-status neon-card" aria-label="Framework progress">
               <CardDither/>
               <h2>Framework</h2>
@@ -372,12 +390,15 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
             <a className="secondary-button" href="#dashboard">Back to dashboard</a>
           </section>}
           {page === 'account' && <>
-            <AppearanceSettings theme={display.theme} colors={display.customColors}
-              onChange={(theme, customColors) => updateDisplay({ ...display, theme, customColors })}/>
             <AccountAccess mode={store.mode}/>
+            {signedIn && <a className="primary-button" href="#begin">Open my three answers</a>}
+            {signedIn && <Requests plan={expansionSlug}/>}
+            <a className="secondary-button" href="/legal">Privacy and terms</a>
             {signedIn && <section className="panel workspace-surface settings-surface"><h2>Studio connections</h2>
               <button type="button" className="secondary-button" onClick={() => navigate('studio/providers')}>Manage provider API keys</button>
             </section>}
+            <AppearanceSettings theme={display.theme} colors={display.customColors}
+              onChange={(theme, customColors) => updateDisplay({ ...display, theme, customColors })}/>
             <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
               <label className="settings-option"><span><strong>Reduce motion</strong><small>Pause the movement of the neural mesh.</small></span>
                 <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => updateDisplay({ ...display, reduced: event.target.checked })}/></label>

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VISIONS · Offer economics</title>
+<style>
+body{margin:auto;padding:5vw;max-width:1060px;background:radial-gradient(ellipse at 80% -40%,#49235f,transparent 70%),#090b15;color:#f6f4fc;font:16px/1.6 system-ui} h1{font:normal clamp(35px,6vw,68px) Georgia;margin:15px 0}small,b{color:#6be2cf}p{max-width:74ch;color:#c7c4d6}.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}article{padding:20px;border:1px solid #78629c;border-radius:16px;background:#151525}h2{font:normal 26px Georgia}label,output div{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:14px}input{width:66px;background:#080814;color:white;border:1px solid #756593;padding:8px;border-radius:7px;font:inherit}output{display:block;border-top:1px solid #554468;margin-top:20px}button{background:#a1ffec;border:none;padding:10px 18px;border-radius:8px}strong{color:#ffa8d5}
+</style><body>
+<small>VISIONS &nbsp; / &nbsp; PLANNING MODEL &nbsp; / &nbsp; USD</small>
+<h1>What does each offer earn?</h1>
+<p>Change the assumptions to match your actual costs. Each column covers one complete billing unit per customer. Ascension assumes nine one-hour calls and 30 minutes of preparation and follow-up per call. All costs are estimates. All calculations run on this device.</p>
+<form><div class="grid"><label>Value of one hour ($)<input id="rate" type="number" min="0" value="75"></label><label>Processing (%)<input id="fee" type="number" min="0" max="100" value="3"></label></div>
+<div id="offers" class="grid"></div>
+<p>Other costs should include a share of hosting, AI use, overhead, customer acquisition, refunds and tools for the indicated period. Include prep, follow-up and support in delivery hours. For Illumination, spread acquisition costs over expected paid months.</p>
+<button type="reset">Reset assumptions</button></form>
+<h2>Reading the numbers</h2>
+<p>Cost = hours × hourly value + other costs + processing. Contribution = revenue − cost. Return on cost = contribution ÷ cost. Margin = contribution ÷ revenue. The target price covers the full period shown, including all three Ascension payments. Maximum hours are the break-even point before income taxes. The model excludes upfront development unless allocated to other costs. Customer ROI requires measured incremental benefits and customer time.</p>
+<script>
+const plans=[['Expansion Codex','one year',333,1,75],['Ascension','three months',2331,13.5,200],['Illumination','one month',999,8,125]]
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
+const val=e=>Math.max(0,Number(e.value)||0)
+const root=document.querySelector('#offers')
+root.innerHTML=plans.map(([title,unit,price,h,c])=>'<article><small>'+unit.toUpperCase()+'</small><h2>'+title+'</h2><b>'+money(price)+'</b><label>Delivery hours<input type="number" min="0" step=".25" value="'+h+'"></label><label>Other costs ($)<input type="number" min="0" value="'+c+'"></label><output></output></article>').join('')
+function render(){
+ const rate=val(document.querySelector('#rate')), fee=Math.min(100,val(document.querySelector('#fee')))/100
+ document.querySelectorAll('article').forEach((el,i)=>{
+ const [h,c]=[...el.querySelectorAll('input')].map(val),price=plans[i][2],cost=h*rate+c+price*fee,gain=price-cost
+ const values=[['Total cost',money(cost)],['Contribution',money(gain)],['Return on cost',cost?(100*gain/cost).toFixed(1)+'%':'N/A'],['Margin',(100*gain/price).toFixed(1)+'%'],['Price for 30% margin',fee<.7?money(Math.ceil((h*rate+c)/(.7-fee)*100)/100):'N/A'],['Hours at 30% margin',rate && price*(.7-fee)-c>=0?((price*(.7-fee)-c)/rate).toFixed(2):'N/A'],['Max hours',rate?Math.max(0,(price-price*fee-c)/rate).toFixed(2):'N/A']]
+ el.querySelector('output').innerHTML=values.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')
+ })
+}
+document.oninput=render;document.querySelector('form').onreset=()=>setTimeout(render);render()
+</script></body></html>

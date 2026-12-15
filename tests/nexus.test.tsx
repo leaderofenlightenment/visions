@@ -519,3 +519,66 @@ test('the completion bonus depends on saved core answers and ignores unsaved edi
   navigate('Dashboard')
   assert.ok(screen.getByRole('link', { name: /Read your completion bonus/ }))
 })
+
+test('free OS onboarding saves the canonical visions, opens a practical day and excludes paid expansions', async()=>{
+  let answers: Record<string,string> = {}
+  let day: Record<string,string> = {}
+  mockFetch(async (path,init)=>{
+    if (path === '/api/framework') {
+      if (init?.method==='POST') answers=JSON.parse(String(init.body)).answers
+      return Response.json({mode:'account',paid:false,revision:1,answers})
+    }
+    if (path.startsWith('/api/os')) {
+      if (init?.method==='POST') day=JSON.parse(String(init.body)).value
+      return Response.json({revision:1,value:day})
+    }
+    return Response.json({nodes:[],edges:[],items:[]})
+  })
+  window.history.replaceState(null,'','#begin')
+  render(<Nexus/>)
+  await screen.findByText('Save my direction')
+  screen.getAllByRole('textbox').forEach((box,i)=>fireEvent.change(box,{target:{value:domains[i].name}}))
+  fireEvent.click(screen.getByText('Save my direction'))
+  await screen.findByText('Open my roadmap')
+  assert.deepEqual(Object.keys(answers),domains.map(d=>d.vision))
+  navigate('Roadmap')
+  await screen.findByText('Daily roadmap')
+  const save=screen.getByRole('button',{name:'Save privately'})
+  await waitFor(()=>assert.equal(save.hasAttribute('disabled'),false))
+  fireEvent.change(screen.getAllByLabelText('Next step')[1],{target:{value:'Walk to the park'}})
+  fireEvent.click(save)
+  await screen.findByText('Saved privately.')
+  assert.equal(day.Body,'Walk to the park')
+  assert.ok(day.Soul && day.Mind)
+  navigate('Expansions')
+  assert.ok(screen.getByText('Explore annual access'))
+  assert.equal(document.querySelectorAll('.expansion-card').length,0)
+})
+
+test('writing templates are offered to paid workspaces with independent private drafts',async()=>{
+  const {SkillDesk}=await import('../components/os')
+  const {guides}=await import('../lib/writing-guides')
+  const saved:Record<string,string>={}
+  mockFetch(async(path,init)=>{
+    if(path==='/api/writing-guides') return Response.json(guides)
+    const slot=path.split('=')[1]
+    if(init?.method==='POST'){
+      const body=JSON.parse(String(init.body))
+      saved[body.slot]=body.value.draft
+    }
+    return Response.json({revision:1,value:{draft:saved[slot]??''}})
+  })
+  render(<SkillDesk skill="write" paid/>)
+  await screen.findByRole('option',{name:'Landing page'})
+  fireEvent.change(screen.getByRole('combobox'),{target:{value:'landing'}})
+  await screen.findByText('Verifiable proof')
+  fireEvent.change(screen.getByLabelText(/Working draft/),{target:{value:'Original page'}})
+  const button=screen.getByRole('button',{name:'Save privately'})
+  await waitFor(()=>assert.equal(button.hasAttribute('disabled'),false))
+  fireEvent.click(button)
+  await screen.findByText('Saved privately.')
+  assert.equal(saved['draft-landing'],'Original page')
+  fireEvent.change(screen.getByRole('combobox'),{target:{value:'thread'}})
+  await screen.findByText('Common mistake')
+  assert.equal((screen.getByLabelText(/Working draft/) as HTMLTextAreaElement).value,'')
+})

@@ -3,6 +3,12 @@
 ---
 ## Front Matter
 
+I write from within Orthodox Christianity. You may come to these pages with a different conviction, or with a question you cannot yet put into words. I invite you to begin with an experience you know well. When have you understood what was good and still found yourself unable to live it?
+
+Each chapter opens with a question. Stay with it before considering the answer I give. Where we disagree, try to name the premise on which our paths diverge. That is already a way of reading together.
+
+**A few words for the journey.** By *theosis* I mean participation in the life of God by grace, while remaining fully human. *Logos* means Word and names Christ in the Christian tradition. *Ascesis* is the work of training desire. *Hesychasm* is a tradition of prayer and inner stillness. These words carry a history. Let the chapters give them substance as you read.
+
 Scripture quotations in this work follow the New King James Version, in keeping with the Orthodox Study Bible, except where a passage is given in a liturgical rendering. Patristic quotations are given in their standard English translations, and any line adapted from ancient hymnody is noted as such.
 
 ---
@@ -58,6 +64,9 @@ The book follows the seven movements of the acronym VISIONS. Each chapter contai
 The movement runs from vision to system because a vision without a form decays into sentiment, and a system without a vision hardens into method. The reader who completes the seven chapters will have a definition of the person, an account of how the person is transformed, a set of exemplars, a body of teaching, a standard of verification, an account of resistance, and a practice.
 ---
 ## Chapter 1: Vision
+
+*What makes a life worth wanting, and how would we recognise a desire that leads us away from it?*
+
 ### The Vision of the Divine Nature
 ### I. The Universal Question of the Divine
 Every civilization, in every geography and era, has produced some account of the divine. The forms differ widely: the polytheism of the ancient Mediterranean, the Vedic and Upanishadic traditions of India, the Buddhist analysis of suffering and release, the strict monotheism of Islam, the modern syntheses of the New Age, and the secular substitutes that locate ultimate meaning in science, the nation, or the self. Each tradition makes a claim about what stands behind the visible world and what the human person owes to it.
@@ -84,6 +93,9 @@ The vision of the divine nature in this book therefore reduces to a single propo
 - A God who has a face makes possible a relationship in which the human person is known and is fully known in return.
 ---
 ## Chapter 2: Integration
+
+*Can we share in the life of another without losing our identity? Consider what happens when a friendship changes you.*
+
 ### The Integration of the Divine Nature
 ### I. Participation Without Absorption
 The first chapter closed on a person: the divine nature has a face in Christ the Logos. The question that follows concerns the human response. If God has become man, what becomes of man? The Orthodox answer carries the name *theosis*, deification, and St. Athanasius states it in the sentence that the whole tradition repeats: "For He was made man that we might be made god," or in another standard rendering, "He became man that we might become god" (*On the Incarnation* 54).
@@ -108,6 +120,9 @@ Humility holds the other two together. The first temptation in Eden was an offer
 - Humility receives deification as gift, and the same Adam who seized it was given it freely in Christ.
 ---
 ## Chapter 3: Story
+
+*Which story has taught you what a good life looks like? Who first made that story believable?*
+
 ### The Story of the Divine Nature
 ### I. The Narrative Form of Revelation
 The Gospel is told as a story and has never been offered as a system. It testifies to the life of Christ, who was born of the Virgin Mary and who, at the Council of Ephesus in 431, was confessed as God incarnate, so that Mary bears the title *Theotokos*, the God-Bearer. The form matters. A person is known by what he does across time, and the Church holds that the divine nature is known the same way, through a life lived among men.
@@ -132,6 +147,9 @@ The same pattern governs creative and commercial work in the Church's tradition.
 - Skill that serves a tradition larger than the maker, as the icon does, shows what it means to work with God and not for the self.
 ---
 ## Chapter 4: Insight
+
+*When two people interpret the same experience differently, what could help either of them recognise the truth?*
+
 ### The Insight of the Divine Nature
 ### I. Three Modes of Teaching
 A tradition that claims to hold the truth about God must say how that truth is held. The Orthodox Church answers with a distinction among three modes of teaching: doctrine, dogma, and discipline. Each carries a different degree of authority, and the wisdom of the Church lies partly in knowing which is which. St. Basil the Great drew the first outline of the distinction in *On the Holy Spirit* (ch. 27), where he separates *dogma*, the teaching guarded in the Church's public confession, from *kerygma*, the proclamation openly preached, and observes that both descend from the apostles, some in writing and some in a handed-down mystery.
@@ -157,6 +175,9 @@ The seeds of insight appear elsewhere. The *logos spermatikos* is present in oth
 - Apostolic continuity supplies the interpretive context that guards Scripture from private distortion.
 ---
 ## Chapter 5: Outcome
+
+*What evidence of a changed life would the people closest to us notice before we did?*
+
 ### The Outcome of the Divine Nature
 ### I. The Test of Fruit
 Every claim about the highest things invites the same examination: what follows from it in a life? Christ states the criterion in the Sermon on the Mount: "By their fruits you will know them" (Matthew 7:20). St. James applies it to faith: "Faith without works is dead" (James 2:26). A theology that has produced no change in the one who holds it has failed its own test, however exact its propositions. A man may know the whole of Scripture and the most refined account of the Trinity and still keep his heart far from God. He may also turn Scripture into an instrument of self-justification, and the history of interpretation shows how often this happens.
@@ -181,6 +202,9 @@ Together these outcomes disclose the world as sacrament. Matter, work, and relat
 - Matter, work, and relationship are sacramental when they are offered to God, and the same world appears differently to the person who offers it.
 ---
 ## Chapter 6: Negation
+
+*What might we need to relinquish to become more free? Think of a habit that once offered relief.*
+
 ### The Negation of the Divine Nature
 ### I. The Problem of Evil and the Gift of Freedom
 Every account of the divine nature must answer the question of evil. If God is good and all-powerful, the existence of evil seems to require either a limit on His power or a stain on His goodness. The Orthodox tradition answers with a distinction between what God creates and what creatures do with what they are given. St. Basil the Great addresses the question directly in his homily "That God Is Not the Author of Evil." Evil, in his account, has no independent existence. It arises when a free creature turns from the good, and it is the privation of the good, as blindness is the privation of sight. St. Augustine reached the same conclusion in the West, and St. Gregory of Nyssa and St. Maximus the Confessor hold the same view in the East.
@@ -205,6 +229,9 @@ The third field is teaching. Heresy is a serious matter in the Orthodox view, si
 - Heresy is dangerous because a false account of God yields a false account of the person, and the sense of conviction is the first sign.
 ---
 ## Chapter 7: Systems
+
+*How can a daily practice shape our loves without turning spiritual life into a measure of performance?*
+
 ### The Systemization of the Divine Nature
 ### I. Hesychasm as the Form of the Whole
 Six movements have described the divine nature as a vision, an integration, a story, a body of teaching, a fruit, and a warfare. A seventh gathers them into a form that can be lived, and the Orthodox tradition calls it *hesychasm*, from *hesychia*, stillness. The hesychast seeks the unity of mind, body, and soul in God, and the tradition holds this unity to be the practical meaning of theosis. St. Paul gives its summary: "I have been crucified with Christ; it is no longer I who live, but Christ lives in me" (Galatians 2:20). The sentence describes the surrender of the self-originating ego to the One in whom the person finds his own life.

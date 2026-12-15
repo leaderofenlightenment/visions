@@ -1,5 +1,6 @@
 'use client'
 
+import { SkillDesk } from '../os'
 import { CardDither } from '../ambient-background'
 import { useEffect, useState } from 'react'
 import { agentFetch } from './client'
@@ -14,7 +15,7 @@ type Inventory = { records: RecordItem[]; days: Day[] }
 const persistent = new Set<Skill>(['fitness','habits','habit-audit'])
 const initial: Inventory = { records: [], days: [] }
 
-export function LifestyleWorkbench() {
+export function LifestyleWorkbench({paid=false}:{paid?:boolean} = {}) {
   const [skill, setSkill] = useState<Skill>('habits')
   const [saved, setSaved] = useState<Inventory>(initial)
   const [selected, setSelected] = useState<RecordItem>()
@@ -99,7 +100,8 @@ export function LifestyleWorkbench() {
           onClick={() => choose(key as Skill)}>{label}</button>)}</div>
       {(skill === 'fitness' || skill === 'meal') && <p className="muted">General exercise and nutrition guidance. Seek professional advice for pain, injury, medical conditions or individual nutrition needs.</p>}
       {status && <p role="status">{status}</p>}
-      <form key={skill} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
+      <SkillDesk key={'desk-'+collection} skill={collection} paid={paid}/>
+      {paid && <form key={skill} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
         <label>{skill === 'fitness' ? 'Goals, experience, equipment, schedule and any adjustment'
           : skill === 'habits' ? 'Which daily cue could anchor a small, repeatable habit?'
           : skill === 'habit-audit' ? 'What gets in the way?'
@@ -114,7 +116,7 @@ export function LifestyleWorkbench() {
         <button className="primary-button" disabled={busy || !consent || Boolean(photoKind && !photo) || (skill === 'habit-audit' && misses < 3)}>
           {busy ? 'Working…' : skill === 'meal' ? 'Estimate meal nutrition' : skill === 'fitness' ? 'Build training plan' : skill === 'habits' ? 'Design habit loop' : 'Review missed days'}
         </button>
-      </form>
+      </form>}
       {skill === 'habits' && <section className="agent-result">
         <button className="secondary-button" type="button" onClick={() => setManual(value => !value)}>{manual ? 'Close manual habit form' : 'Add a habit manually'}</button>
         {manual && <form className="agent-form" onSubmit={event => {
@@ -171,7 +173,7 @@ export function LifestyleWorkbench() {
         <div className="agent-actions"><button type="button" className="secondary-button" disabled={!day || busy} onClick={() => void log(true)}>Completed</button>
           <button type="button" className="secondary-button" disabled={!day || busy} onClick={() => void log(false)}>Missed</button></div>
         <p>{misses} days marked missed.</p>
-        {misses >= 3 && <button type="button" className="secondary-button" onClick={() => {
+        {paid && misses >= 3 && <button type="button" className="secondary-button" onClick={() => {
           setConsent(false); setIncludeCodex(false); setSkill('habit-audit'); setDraft(undefined); setEdit(false)
         }}>Open Failure Audit</button>}
       </section>}

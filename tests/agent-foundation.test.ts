@@ -63,7 +63,7 @@ test('isolates untrusted context and routes the published models with bounded bu
   assert.equal(prompt.match(/<\/user_input>/g)?.length, 1)
   assert.equal(prompt.match(/<\/external_context>/g)?.length, 1)
   assert.ok(prompt.includes('\\u003c/user_input\\u003e'))
-  assert.equal(modelFor('free', 'coach', 1, {}), 'gemini-3.5-flash-lite')
+  assert.equal(modelFor('free', 'coach', 1, {}), null)
   assert.equal(modelFor('annual_333', 'coach', 1, {}), 'gemini-4-hydrogen')
   assert.equal(modelFor('free', 'music', 1, {}), null)
   assert.equal(modelFor('annual_333', 'music', 2, {}), 'lyria-3.5')

@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     if (access.response) return access.response
     if (!hasStudio(access)) return cognitiveError('Studio needs a private workspace and server configuration.', 503)
     if (body.action === 'save-key' || body.action === 'test-key' || body.action === 'disconnect-key') {
-      if (body.action !== 'disconnect-key' && !await studioAnnual(access)) throw new StudioError('Provider connections require VISIONS Annual.', 402)
+      if (body.action !== 'disconnect-key' && !await studioAnnual(access)) throw new StudioError('Provider connections require VISIONS Expansion Codex.', 402)
       return await credentials(access, body)
     }
     if (body.action === 'create') {
@@ -128,7 +128,7 @@ export async function POST(request: Request) {
     if (body.action === 'preview' || body.action === 'run') {
       const skill = (Object.keys(skillProviders) as StudioSkill[]).find(value => body.skill === value)
       if (!skill) throw new StudioError('Select a Studio action.')
-      if (skill !== 'eden' && !await studioAnnual(access)) throw new StudioError('Artifact generation requires VISIONS Annual.', 402)
+      if (skill !== 'eden' && !await studioAnnual(access)) throw new StudioError('Artifact generation requires VISIONS Expansion Codex.', 402)
       return await generate(access, body, id, skill)
     }
     const artifact = await getArtifact(access, id)

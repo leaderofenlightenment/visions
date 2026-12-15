@@ -19,7 +19,7 @@ function VoicePanel({ upgrade }: { upgrade?: string }) {
   }, [])
   if (state) return <p role="status">{state}</p>
   if (annual) return <VoiceAgent embedded/>
-  return <div><p>Live voice is part of VISIONS Annual.</p>{upgrade && <a href={upgrade}>Explore Annual · $333/year</a>}</div>
+  return <div><p>Live voice is part of VISIONS Expansion Codex.</p>{upgrade && <a href={upgrade}>Explore Annual · $333/year</a>}</div>
 }
 
 export function CoachLauncher({ upgrade }: { upgrade?: string }) {

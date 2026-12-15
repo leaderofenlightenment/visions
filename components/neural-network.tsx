@@ -120,10 +120,16 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
     })
     observer.observe(element)
     void document.fonts?.ready.then(() => { if (!disposed) { measureLabels(); paint(performance.now()) } })
-    if (animate) animation = requestAnimationFrame(tick)
+    const visibility = animate && typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(animation)
+      if (!disposed && entry.isIntersecting) animation = requestAnimationFrame(tick)
+    }) : null
+    if (visibility) visibility.observe(element)
+    else if (animate) animation = requestAnimationFrame(tick)
     return () => {
       disposed = true
       redraw.current = undefined
+      visibility?.disconnect()
       observer.disconnect()
       cancelAnimationFrame(animation)
     }

@@ -1,5 +1,6 @@
 'use client'
 
+import { SkillDesk } from '../os'
 import { CardDither } from '../ambient-background'
 import { useEffect, useState } from 'react'
 import { roles } from '@/lib/ai/journey'
@@ -13,7 +14,7 @@ type SpeakerTurn = { user: string; partner: string }
 type Contact = { id: string; revision: number; value: Record<string, unknown> }
 type Reflection = { date: string; reflection: string }
 
-export function RelationshipsWorkbench() {
+export function RelationshipsWorkbench({paid=false}:{paid?:boolean} = {}) {
   const [tool, setTool] = useState<Skill>('roleplay')
   const [people, setPeople] = useState<Contact[]>([])
   const [reflections, setReflections] = useState<Reflection[]>([])
@@ -120,8 +121,9 @@ export function RelationshipsWorkbench() {
       <div className="agent-actions" role="group" aria-label="Relationship tools">{Object.entries(tools).map(([key,label]) =>
         <button type="button" key={key} className="secondary-button" aria-pressed={(tool === 'vault' ? 'romance' : tool) === key} disabled={busy}
           onClick={() => change(key as Skill)}>{label}</button>)}</div>
+      {tool !== 'vault' && <SkillDesk key={tool} skill={tool} paid={paid}/>}
       {status && <p role="status">{status}</p>}
-      {tool === 'vault' && <div className="agent-actions">
+      {paid && tool === 'vault' && <div className="agent-actions">
         <button type="button" className="secondary-button" disabled={busy} onClick={() => void openVoiceNotes()}>Open saved voice notes</button>
         {voiceNotes.map((note, index) => <button type="button" key={note.id} className="secondary-button"
           onClick={() => setMessage(note.transcript.slice(0, 5000))}>Use note {index + 1}</button>)}
@@ -131,7 +133,7 @@ export function RelationshipsWorkbench() {
         <h2>Practise listening</h2>
         <p>Set aside distractions. Ask one open question, then listen without preparing a reply. Reflect back what you heard and leave space for correction.</p>
         <button className="secondary-button" disabled={busy} onClick={() => change('vault')}>Review private contacts</button>
-      </> : <form className="agent-form" onSubmit={event => { event.preventDefault(); void (tool === 'roleplay' ? roleplay() : generate()) }}>
+      </> : paid && <form className="agent-form" onSubmit={event => { event.preventDefault(); void (tool === 'roleplay' ? roleplay() : generate()) }}>
         {tool === 'roleplay' && <>
           <p>Notice the emotion and the impulse it brings. Pause before answering. Practise naming a need and setting a boundary without assigning blame.</p>
           <label>Practice type<select value={mode} disabled={turns.length > 0} onChange={event => setMode(event.target.value as Mode)}>
@@ -202,7 +204,7 @@ export function RelationshipsWorkbench() {
           <strong>{String(item.value.name)}</strong>
           <button type="button" className="secondary-button" onClick={() => { setSelected(item); setBrief(false); show(item.value) }}>Open contact</button>
         </article>)}
-        {selected && <button type="button" className="primary-button" disabled={busy || !consent}
+        {paid && selected && <button type="button" className="primary-button" disabled={busy || !consent}
           onClick={() => void generate(true)}>Generate pre-conversation brief</button>}
       </> : tool === 'romance' ? <>
         <h2>Listening journal</h2>

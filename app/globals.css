@@ -618,3 +618,15 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 @media (min-width: 741px) {
   .section-network .network-frame { min-height: clamp(365px, 44vh, 460px); }
 }
+
+.plan-card .plan-price small { display: block; font: 400 .88rem/1.5 Inter,sans-serif; color: var(--muted); margin-top: 6px; }
+.plan-card[data-plan="codex"] { border-color: var(--accent-border); }
+.app-shell .agent-form { grid-template-columns: minmax(0,1fr); min-width: 0; overflow-wrap: anywhere; }
+.app-shell .agent-form :is(input,textarea,select) { min-width: 0; max-width: 100%; }
+.app-shell .agent-form a { text-underline-offset: .22em; }
+.app-shell .agent-form a:not([class]) { text-decoration: underline; color: var(--accent-text); }
+.app-shell .agent-form .agent-actions { margin-block: 4px; align-items: center; }
+@media (max-width: 740px) {
+  .app-shell .agent-form :is(input,textarea,select) { font-size: 16px; }
+  .app-shell .agent-form :is(button,.primary-button,.secondary-button) { min-height: 44px; }
+}

@@ -70,7 +70,7 @@ export default function Start() {
           <h1>Connect the Mind,<br/> Body, and Soul<br/> <em>with <AuroraText>VISIONS</AuroraText></em></h1>
           <p>What does it mean to live well? VISIONS brings the study of human nature into the way you work, care for your body and relate to others.</p>
           <div className={styles.actions}>
-            <RainbowButton href="/#framework">Start the free Codex <ArrowRight size={17}/></RainbowButton>
+            <RainbowButton href="/#begin">Try for free <ArrowRight size={17}/></RainbowButton>
             <a href="#integration">See how it works <ArrowDown size={16}/></a>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function Start() {
         <div>
           <details open><summary>Do I need a philosophy background?</summary><p>No. The questions begin with your own experience. You can examine what you believe and how you live without prior study.</p></details>
           <details><summary>Do I have to share Eric’s faith?</summary><p>No. Christianity informs the work. You can examine its ideas and answer in your own words.</p></details>
-          <details><summary>Do I need to pay or use AI?</summary><p>The core framework and both ebooks are free. You can answer the prompts yourself. Course enrollment and managed AI access are separate.</p></details>
+          <details><summary>Do I need to pay or use AI?</summary><p>The framework, roadmap and manual are free. Complete the 21 core answers to unlock the book. Use your own AI or work by hand. Expansion Codex includes the course and managed Coach.</p></details>
         </div>
       </section>
 
@@ -133,15 +133,18 @@ export default function Start() {
         <p>Psychology asks how we act. Philosophy asks what we ought to pursue. Anthropology asks how our shared ways of life shape who we become.</p>
         <ol>{steps.map(([lens, title, detail]) =>
           <li key={lens}><span>{lens}</span><div><h3>{title}</h3><p>{detail}</p></div></li>)}</ol>
-        <RainbowButton href="/#framework">Begin the 21 questions <ArrowRight size={17}/></RainbowButton>
+        <RainbowButton href="/#begin">Try for free <ArrowRight size={17}/></RainbowButton>
       </section>
       <section id="plans" className={styles.plans} aria-label="Plans">
-        <h2>Plans and access</h2>
+        <h2>Go further with VISIONS</h2>
+        <p>VISIONS OS is free. Start with three questions, build a daily roadmap, capture ideas and practise nine skills with your own AI. The manual and the full VISIONS Framework are included. Save the 21 core answers to unlock VISIONS of Divinity.</p>
+        <RainbowButton href="/#begin">Try for free</RainbowButton>
+        <p>Paid services are priced in USD. Review the <Link href="/legal#terms">terms and cancellation policy</Link> before purchasing.</p>
         <VisionsPlans offers={edenOfferLinks()}/>
       </section>
     </main>
     <footer className={styles.footer}>
-      <span>VISIONS Reality Codex</span>
+      <Link href="/legal">Privacy, terms and refunds</Link>
       <Link href="/#account">Sign in to your workspace</Link>
     </footer>
   </div>

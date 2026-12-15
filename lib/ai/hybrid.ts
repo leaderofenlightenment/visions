@@ -1,4 +1,4 @@
-export const welcomeMessages = 10
+export const welcomeMessages = 0
 export const geminiKeyHeader = 'x-user-gemini-key'
 export const geminiKeyPattern = /^AIza[A-Za-z0-9_-]{35}$/
 

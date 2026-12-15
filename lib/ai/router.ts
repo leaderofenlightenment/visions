@@ -93,36 +93,26 @@ function googleClient(apiKey: string, voice = false) {
   })
 }
 
-export async function remainingWelcome(access: Access) {
-  const result = await access.admin.rpc('visions_welcome_remaining', { p_user_id: access.userId })
-  if (result.error || (result.data !== null && !Number.isSafeInteger(result.data))) throw new AgentRequestError(503)
-  return result.data as number | null
-}
-
 export async function textBilling(access: Access, request: Request, surface: 'chat' | 'write') {
   if (access.tier === 'annual_333') return {}
   if (!access.verified) throw new AgentRequestError(403)
   const key = request.headers.get(geminiKeyHeader)
-  if (!key) {
-    if (surface === 'write') throw new AgentRequestError(402)
-    return { welcome: true }
-  }
+  if (surface !== 'write' || !key) throw new AgentRequestError(402)
   if (!byokTransport(request.url, process.env.NODE_ENV === 'development') || !geminiKeyPattern.test(key)) {
     throw new AgentRequestError(400)
   }
-  if (await remainingWelcome(access) !== 0) throw new AgentRequestError(402)
   return { userKey: key }
 }
 
-type Billing = { welcome?: boolean; userKey?: string }
-type ProviderContext = { ai: GoogleGenAI; model: string; reservationId: string; tier: 'free' | 'annual_333'; mode: 'welcome' | 'annual' | 'byok' }
+type Billing = { userKey?: string }
+type ProviderContext = { ai: GoogleGenAI; model: string; reservationId: string; tier: 'free' | 'annual_333'; mode: 'annual' | 'byok' }
 
 export async function withGeminiQuota<T>(
   access: Access, feature: AgentFeature, cost: number, requestId: string,
   requestProvider: (context: ProviderContext) => Promise<T>, billing: Billing = {},
 ) {
   if (billing.userKey) {
-    if (access.tier !== 'free' || !access.verified || (feature !== 'coach' && feature !== 'content')) throw new AgentRequestError(402)
+    if (access.tier !== 'free' || !access.verified || feature !== 'content') throw new AgentRequestError(402)
     try {
       return await requestProvider({ ai: googleClient(billing.userKey), model: 'gemini-3.5-flash-lite',
         reservationId: '', tier: 'free', mode: 'byok' })
@@ -131,7 +121,7 @@ export async function withGeminiQuota<T>(
       throw new AgentRequestError(502)
     }
   }
-  if (access.tier === 'free' && !(feature === 'coach' && billing.welcome && access.verified)) throw new AgentRequestError(402)
+  if (access.tier === 'free') throw new AgentRequestError(402)
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey) throw new AgentRequestError(503)
   const budget = dailyBudget()
@@ -149,11 +139,11 @@ export async function withGeminiQuota<T>(
 
   let output: T
   try {
-    if (reservation.tier === 'free' && !billing.welcome) throw new AgentRequestError(402)
+    if (reservation.tier === 'free') throw new AgentRequestError(402)
     const model = modelFor(reservation.tier, feature, cost)
     if (!model) throw new AgentRequestError(402)
     output = await requestProvider({ ai: googleClient(apiKey, feature === 'voice'), model,
-      reservationId: reservation.id, tier: reservation.tier, mode: reservation.tier === 'free' ? 'welcome' : 'annual' })
+      reservationId: reservation.id, tier: reservation.tier, mode: 'annual' })
   } catch (error) {
     await settleManagedQuota(access, reservation.id, 'refunded').catch(() => {
       console.warn('VISIONS managed quota refund could not be recorded.')

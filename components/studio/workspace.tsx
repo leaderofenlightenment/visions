@@ -62,7 +62,7 @@ export function ArtifactStudio({ route, captures, onNavigate, onPick }: {
     </header>
     {error && <p role="alert">{error}</p>}
     {!index && !error && <p role="status">Opening your Studio…</p>}
-    {index?.configured && index.annual === false && <p className="muted">Legacy artifact providers require VISIONS Annual. Your saved artifacts remain available here.</p>}
+    {index?.configured && index.annual === false && <p className="muted">Legacy artifact providers require VISIONS Expansion Codex. Your saved artifacts remain available here.</p>}
     {index && !index.configured && <p className="studio-message" role="status">{setupHelp}</p>}
     {index?.configured && !index.workspace && <CreateStudioWorkspace onCreated={reload}/>}
     {index?.workspace && route === 'providers' && <>

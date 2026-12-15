@@ -37,14 +37,12 @@ test('rejects cross-origin draft requests before checking course access', async 
 
 test('uses only configured HTTPS links for Eden checkout and applications', async () => {
   const { edenOfferLinks } = await import('../lib/eden-checkout.ts')
-  assert.deepEqual(edenOfferLinks({}), { course: undefined, ai: undefined, concierge: undefined })
-  assert.deepEqual(edenOfferLinks({
-    VISIONS_EDEN_COURSE_CHECKOUT_URL: 'https://app.eden.so/example/checkout?ref=test',
-    VISIONS_EDEN_AI_CHECKOUT_URL: 'http://app.eden.so/example/checkout',
-    VISIONS_EDEN_COACHING_APPLICATION_URL: 'https://example.com/apply',
-  }), {
-    course: 'https://app.eden.so/example/checkout?ref=test', ai: undefined, concierge: 'https://example.com/apply',
-  })
-  assert.equal(edenOfferLinks({ VISIONS_EDEN_COURSE_CHECKOUT_URL: 'https://username:secret@example.com/checkout' }).course, undefined)
-  assert.equal(edenOfferLinks({ VISIONS_EDEN_COURSE_CHECKOUT_URL: '/start' }).course, undefined)
+  const enabled = { VISIONS_OFFERS_LIVE: 'true', VISIONS_SUPPORT_EMAIL: 'help@example.com', VISIONS_OPERATOR: 'Test' }
+  assert.deepEqual(edenOfferLinks({VISIONS_EDEN_COURSE_CHECKOUT_URL:'https://old.example.com'}), {})
+  assert.deepEqual(edenOfferLinks({...enabled,
+    VISIONS_CODEX_CHECKOUT_URL: 'https://example.com/checkout',
+    VISIONS_ASCENSION_APPLICATION_URL: 'http://example.com/apply',
+    VISIONS_ILLUMINATION_APPLICATION_URL: 'https://example.com/call',
+  }), {codex:'https://example.com/checkout',ascension:undefined,illumination:'https://example.com/call'})
+  assert.equal(edenOfferLinks({...enabled,VISIONS_CODEX_CHECKOUT_URL:'https://user:secret@example.com'}).codex,undefined)
 })

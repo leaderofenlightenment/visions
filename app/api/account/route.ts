@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const { data: status, error } = await admin.rpc('redeem_visions_tester_access', { p_user_id: data.user.id, p_seat_limit: limit })
     if (error) return Response.json({ error: 'Referral codes are currently unavailable.' }, { status: 503 })
     if (status === 'granted' || status === 'active') {
-      return Response.json({ message: 'VISIONS Annual is active on this account.' })
+      return Response.json({ message: 'VISIONS Expansion Codex is active on this account.' })
     }
     const message = status === 'full' ? 'This referral code has reached its redemption limit.'
       : status === 'redeemed' ? 'This email has already used a referral code.'
@@ -76,15 +76,16 @@ export async function POST(request: Request) {
   }
   const credentials = z.strictObject({
     action: z.enum(['signin', 'signup']), email: z.string().trim().max(254).pipe(z.email()),
-    password: z.string().min(1).max(1024),
+    password: z.string().min(1).max(1024), terms: z.literal('v1').optional(),
   }).safeParse(body)
   if (!credentials.success || (credentials.data.action === 'signup' && credentials.data.password.length < 12)) {
     return Response.json({ error: 'Enter an email and password. New accounts require at least 12 password characters.' }, { status: 400 })
   }
   const { action, email, password } = credentials.data
   if (action === 'signup') {
+    if (!credentials.data.terms) return Response.json({ error: 'Please review the privacy notice and terms.' }, { status: 400 })
     const redirect = new URL('/auth/confirm', request.headers.get('origin') ?? new URL(request.url).origin)
-    const { error, data } = await db.auth.signUp({ email, password, options: { emailRedirectTo: redirect.href } })
+    const { error, data } = await db.auth.signUp({ email, password, options: { emailRedirectTo: redirect.href, data: { terms_version: credentials.data.terms, terms_accepted_at: new Date().toISOString() } } })
     if (error) return Response.json({ error: 'Could not create your account.' }, { status: 400 })
     return Response.json({ signedIn: Boolean(data.session), verifyEmail: !data.session }, { status: 201 })
   }

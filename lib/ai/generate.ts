@@ -6,7 +6,7 @@ import { readCodex, type ManagedAccess } from './workspace'
 import { agentRules, codexContext, frameworkInstruction, type Framework } from './frameworks'
 import { delimitedContext, type AgentFeature } from './policy'
 
-export type Generation = { requestId: string; includeCodex: boolean; billing?: { welcome?: boolean; userKey?: string } }
+export type Generation = { requestId: string; includeCodex: boolean; billing?: { userKey?: string } }
 type Options<T> = Generation & { framework: Framework; feature: AgentFeature; task: string; input: unknown; schema: z.ZodType<T>; parts?: Part[] }
 
 export async function structuredGeneration<T>(access: ManagedAccess, options: Options<T>) {

@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { parseAnswers, type Answers } from '@/lib/examination'
 
 type Access = { mode: 'loading' | 'device' | 'signed-out' }
   | { mode: 'failed'; error: string }
-  | { mode: 'account'; revision: number }
+  | { mode: 'account'; revision: number; paid?: boolean }
 
 const deviceKey = 'visions.examination.v1'
 
@@ -86,7 +86,7 @@ export function useFramework() {
     setStatus(null)
   }
 
-  async function save() {
+  const save = useCallback(async () => {
     if (!editable || !dirty || pending.current) return
     const next = parseAnswers(answers)
     if (!next) {
@@ -115,7 +115,7 @@ export function useFramework() {
         const data = await response.json()
         if (controller.signal.aborted || current !== session.current) return
         if (!response.ok) throw new Error(data.error ?? 'Could not save your answers.')
-        setAccess({ mode: 'account', revision: data.revision })
+        setAccess({ mode: 'account', paid: access.paid, revision: data.revision })
       }
       setAnswers(value => value === answers ? next : value)
       setSaved(next)
@@ -130,9 +130,18 @@ export function useFramework() {
         setBusy(false)
       }
     }
-  }
+  }, [access, answers, dirty, editable])
+
+  useEffect(() => {
+    if (!dirty || busy || status?.error || !editable) return
+    const timer = window.setTimeout(() => void save(), 1500)
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true }
+    window.addEventListener('beforeunload', warn)
+    return () => { window.clearTimeout(timer); window.removeEventListener('beforeunload', warn) }
+  }, [dirty, busy, editable, status, save])
 
   return {
+    paid: access.mode === 'account' && access.paid === true,
     mode: access.mode, error: access.mode === 'failed' ? access.error : '', answers, saved,
     busy, dirty, editable, status, edit, save, retry: () => setReload(value => value + 1),
   }

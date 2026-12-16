@@ -17,7 +17,7 @@ import { CourseLibrary } from './course-library'
 import { BookBonus, Completion, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, RoadmapExample, SaveAnswers } from './framework-workspace'
 import { NeuralNetwork } from './neural-network'
 import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
-import { Begin, Daily, Requests, RelationshipJournal } from './os'
+import { Begin, Daily, Requests, RelationshipJournal, LifestylePlanner } from './os'
 import { started } from '@/lib/os'
 import { useFramework } from './use-framework'
 import { BusinessWorkbench } from './agent/business'
@@ -191,12 +191,6 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     if (movement) document.getElementById('movement-' + movement.code)?.scrollIntoView?.({ block: 'start' })
   }, [area, expansionSlug, routeDetail])
 
-  useEffect(() => {
-    if (artifactStudio && expansionSlug && expansionSlug !== 'artifact') {
-      document.querySelector('.artifact-studio')?.scrollIntoView?.({ block: 'start' })
-    }
-  }, [artifactStudio, expansionSlug])
-
   function navigate(target: string) {
     if (readLocation() === target) return
     window.history.pushState(null, '', '#' + target)
@@ -261,6 +255,8 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     : artifactStudio ? studioSelection
     : focusDomain ? 'extension:' + focusDomain
     : page === 'framework' ? 'core' : undefined
+  const signal = <NeuralNetwork guide graph={graph} palette={palette} reduced={reduced} lite={lite}
+    onSelect={()=>document.querySelector<HTMLTextAreaElement>('.guide-box textarea')?.focus()}/>
   const network = <div className="nexus-network-stage">
     <NeuralNetwork graph={graph} onSelect={selectNode} reduced={reduced} lite={lite} palette={palette} selected={selection}/>
     {!testGraph && savedGraph.error && <p className="muted" role="status">{savedGraph.error}</p>}
@@ -303,7 +299,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     </nav>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
       {page==='dashboard' && <div className="guide-home">
-        <NexusGuide key={store.mode} signedIn={signedIn} paid={store.paid} initial="" answers={store.saved}
+        <NexusGuide signal={signal} key={store.mode} signedIn={signedIn} paid={store.paid} initial="" answers={store.saved}
           showGraph={expansionSlug==='network'} network={network} openChat={()=>openChat()}/>
         <div className="guide-today">
           {signedIn && ready ? <Daily store={store} compact/> : <section className="panel workspace-surface neon-card">
@@ -328,8 +324,17 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           <a className="dashboard-book-link neon-card" href="/manual"><span className="book-orb" aria-hidden="true"/><span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span></a>
         </section>
       </section>}
+      {active==='studio' && <>
+        <h1 className="hub-title">Artifact Studio</h1>
+        <nav className="studio-switch" aria-label="Studio tools">
+          {studios.map(({id,name,href})=><a key={id} href={href} aria-current={page==='studio'&&expansionSlug!=='library'&&!library&&studioCategory===id?'page':undefined}>{name}</a>)}
+          <a href="#notes" aria-current={page==='notes'?'page':undefined}>Notes</a>
+          <a href="#knowledge-domains" aria-current={page==='knowledge-domains'?'page':undefined}>Sort knowledge</a>
+          <a href="#studio/library" aria-current={library||expansionSlug==='library'?'page':undefined}>Library</a>
+        </nav>
+      </>}
       {page!=='dashboard' && page!=='learn' && !dockNetwork && <>
-        {page!=='framework' && <h1 className="hub-title">{heading}</h1>}
+        {page!=='framework' && page!=='studio' && <h1 className="hub-title">{heading}</h1>}
         {page==='begin' && <><Completion answers={store.saved}/><Begin store={store}/></>}
         {artifactStudio && library && <details className="section-network" key={page}>
           <summary>VISIONS Intelligence Network</summary>{network}
@@ -359,15 +364,10 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
       {page === 'studio' && <>
-        <nav className="studio-switch" aria-label="Studio tools">
-          {studios.map(({id,name,href})=><a key={id} href={href} aria-current={!library&&studioCategory===id?'page':undefined}>{name}</a>)}
-          <a href="#notes">Notes</a><a href="#knowledge-domains">Sort knowledge</a>
-          <a href="#studio/library" aria-current={library?'page':undefined}>Library</a>
-        </nav>
         {signedIn ? <>
           {artifactStudio && !library && <BusinessWorkbench upgrade={upgrade} answers={store.saved} ask={prepare} paid={store.paid}/>}
           {studioCategory === 'lifestyle' && <>
-            <Daily store={store} ask={prepare}/>
+            <LifestylePlanner store={store} ask={prepare}/>
             <details className="studio-more"><summary>Habits, fitness and nutrition</summary><LifestyleWorkbench paid={store.paid}/></details>
           </>}
           {studioCategory === 'relationships' && <>
@@ -378,7 +378,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
         </section>}
       </>}
-      <div className={`nexus-network ${artifactStudio ? 'library-only' : ''} ${workspaceView ? 'has-workspace' : ''}`} hidden={!dockNetwork && !library}>
+      <div className={`nexus-network ${active==="studio"?"studio-workspace":""} ${artifactStudio ? 'library-only' : ''} ${workspaceView ? 'has-workspace' : ''}`} hidden={!dockNetwork && !library}>
         {dockNetwork && network}
         <div className="nexus-dock">
           {testGraph && <section className="panel workspace-surface" aria-label="Test graph preview">
@@ -432,7 +432,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </div>
       </div>
       {signedIn&&page==='studio'&&handoff&&<Dialog title="Review with Nexus" onClose={()=>prepare('')}>
-        <NexusGuide signedIn embedded paid={store.paid} initial={handoff} answers={store.saved} network={null} showGraph={false} openChat={openChat}/>
+        <NexusGuide signal={signal} signedIn embedded paid={store.paid} initial={handoff} answers={store.saved} network={null} showGraph={false} openChat={openChat}/>
       </Dialog>}
       <footer className="footer"><span>VISIONS REALITY CODEX</span><span>Technology in service of the human person.</span></footer>
     </main>

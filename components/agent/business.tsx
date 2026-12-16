@@ -2,7 +2,7 @@
 
 import type { Answers } from '@/lib/examination'
 import { SkillDesk } from '../os'
-import { CardDither } from '../ambient-background'
+import { Dialog } from '../dialog'
 import { useCallback, useEffect, useState } from 'react'
 import { GeminiConnection, useGeminiConnection } from './gemini-connection'
 import { agentFetch } from './client'
@@ -31,19 +31,19 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
   const [direction, setDirection] = useState('')
   const [asset, setAsset] = useState<MediaAsset>()
   const [assets, setAssets] = useState<MediaAsset[]>([])
-  const [tier, setTier] = useState('')
+  const [tier, setTier] = useState(paid?'annual_333':'free')
   const [refs, setRefs] = useState<string[]>([])
   const [refine, setRefine] = useState('')
   const [moodImage, setMoodImage] = useState('')
   const load = useCallback(async () => {
     const data = await agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets')
     setAssets(data.assets)
-    setTier(data.tier)
+    setTier(data.tier==='annual_333'?'annual_333':'free')
   }, [])
   useEffect(() => {
     let current = true
     void agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets').then(data => {
-      if (current) { setAssets(data.assets); setTier(data.tier) }
+      if (current) { setAssets(data.assets); setTier(data.tier==='annual_333'?'annual_333':'free') }
     }).catch(error => { if (current) setStatus(error.message) })
     return () => { current = false }
   }, [])
@@ -87,25 +87,6 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
     finally { setBusy(false) }
   }
 
-  async function openAsset(item: MediaAsset) {
-    try {
-      const { url } = await agentFetch<{ url: string }>('/api/business/assets?id=' + item.id)
-      setAsset({ ...item, url })
-    } catch (error) { setStatus((error as Error).message) }
-  }
-
-  async function removeAsset(item: MediaAsset) {
-    if (!window.confirm('Remove this private asset?')) return
-    try {
-      await agentFetch('/api/business/assets', { id: item.id }, 'DELETE')
-      if (asset?.id === item.id) setAsset(undefined)
-      if (refine === item.id) setRefine('')
-      if (moodImage === item.id) setMoodImage('')
-      setRefs(current => current.filter(id => id !== item.id))
-      await load()
-    } catch (error) { setStatus((error as Error).message) }
-  }
-
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); setStatus('Copied.') }
     catch { setStatus('Select the text and copy it manually.') }
@@ -113,19 +94,7 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
 
   const annualTool = tool !== 'write'
   const locked = tier === 'free' && (annualTool || !userKey)
-  return <div className="agent-columns">
-    <section className="panel agent-card">
-      <CardDither/>
-      <div className="agent-actions" role="group" aria-label="Business tools">
-        {Object.entries(tabs).map(([key,label]) => <button key={key} className="secondary-button" type="button" aria-pressed={key === tool}
-          disabled={busy} onClick={() => selectTool(key as Tool)}>{label}</button>)}
-      </div>
-      {status && <p role="status">{status}</p>}
-      <div hidden={tool!=='write'}>
-        <SkillDesk skill="write" paid={paid} answers={answers} ask={ask} media={(next,text)=>{setDirection(text.slice(0,next==='thumbnail'?3600:2200));selectTool(next)}}/>
-      </div>
-      {tool!=='write'&&<SkillDesk key={'desk-'+tool} skill={tool} paid={paid}/>}
-      {tool!=='write'&&direction&&locked&&<label>Source for your media brief<textarea readOnly value={direction}/></label>}
+  const generator = <>
       <details key={tool} open={annualTool} className="studio-more"><summary>{tool==='write'?'Generate social posts':tabs[tool]+' generator'}</summary>
       {!tier ? !status && <p role="status">Checking your studio access…</p>
         : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Expansion Codex.</p>
@@ -172,10 +141,20 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
           <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Design</button></div>
       </div>}
       </details>
-    </section>
-    <section className="panel agent-card">
-      <CardDither/>
-      <h2>Private assets</h2>
+  </>
+  return <section className="business-document">
+      <SkillDesk skill="write" paid={paid} answers={answers} ask={ask} media={(next,text)=>{
+        setDirection(text.slice(0,next==='thumbnail'?3600:2200));setAsset(undefined);setStatus('');setRefine('');selectTool(next)
+      }}/>
+      {annualTool&&<Dialog title={tool==='thumbnail'?'Create thumbnail':'Create track'} onClose={()=>selectTool('write')}>
+        <button className="secondary-button" type="button" onClick={()=>selectTool('write')}>Back to writing</button>
+        <div className="agent-form">
+          {generator}
+          {locked&&<>
+            <SkillDesk key={'desk-'+tool} skill={tool} paid={paid}/>
+            {direction&&<label>Source for your media brief<textarea readOnly value={direction}/></label>}
+          </>}
+        </div>
       {asset?.url && <article className="agent-result">
         <h3>{asset.title}</h3>
         {asset.kind === 'music' ? <audio controls src={asset.url}/> :
@@ -185,11 +164,13 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
         <p><a href={asset.url} download target="_blank" rel="noreferrer">Open or download file</a></p>
         {asset.kind === 'thumbnail' && <button type="button" className="secondary-button" onClick={() => { setRefine(asset.id); selectTool('thumbnail') }}>Refine this thumbnail</button>}
       </article>}
-      <div className="agent-gallery">{assets.filter(item => ['music','thumbnail','brand_reference','mood_photo'].includes(item.kind)).map(item =>
-        <article className="agent-result" key={item.id}><strong>{item.title}</strong>
-          <div className="agent-actions"><button type="button" className="secondary-button" onClick={() => void openAsset(item)}>Open</button>
-            <button type="button" className="secondary-button" onClick={() => void removeAsset(item)}>Remove</button></div>
-        </article>)}</div>
+        {status && <p role="status">{status}</p>}
+      </Dialog>}
+      <div className="agent-form">
+        {tool==='write'&&status&&<p role="status">{status}</p>}
+        <div>
+          {!annualTool&&generator}
+        </div>
+      </div>
     </section>
-  </div>
 }

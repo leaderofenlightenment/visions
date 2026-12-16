@@ -19,16 +19,8 @@ type Dictation = {
 type SpeechWindow = Window & {SpeechRecognition?:new()=>Dictation; webkitSpeechRecognition?:new()=>Dictation}
 const key = 'visions-active-conversation'
 
-function Waves() {
-  return <svg viewBox="0 -42 1000 300" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="nexus-wave"><stop stopColor="var(--theme-a)" stopOpacity="0"/><stop offset=".2" stopColor="var(--theme-a)"/><stop offset=".52" stopColor="var(--theme-b)"/><stop offset=".8" stopColor="var(--theme-c)"/><stop offset="1" stopColor="var(--theme-c)" stopOpacity="0"/></linearGradient></defs>
-    {Array.from({length:32},(_,i)=><path key={i} fill="none" stroke="url(#nexus-wave)" strokeWidth=".85" opacity=".55"
-      d={`M0 ${106+i*.6} C180 ${-45+i*8} 258 ${310-i*5} 480 ${102-i} S770 ${-66+i*10} 1000 ${122-i}`}/>)}
-  </svg>
-}
-
-export function NexusGuide({paid,signedIn,answers,network,showGraph,initial,openChat,embedded=false}:{
-  paid:boolean; signedIn:boolean; answers:Answers; network:ReactNode; embedded?:boolean; showGraph:boolean; initial:string; openChat:()=>void
+export function NexusGuide({paid,signedIn,answers,signal,network,showGraph,initial,openChat,embedded=false}:{
+  paid:boolean; signedIn:boolean; answers:Answers; signal:ReactNode; network:ReactNode; embedded?:boolean; showGraph:boolean; initial:string; openChat:()=>void
 }) {
   const apiKey=useGeminiConnection()
   const [conversation,setId]=useState('')
@@ -108,7 +100,7 @@ export function NexusGuide({paid,signedIn,answers,network,showGraph,initial,open
     </div>}
     {showGraph ? <>{network}<p className="muted">Select VISIONS Core to talk with Nexus.</p></> : <>
       <div className={'guide-signal'+(messages.length||embedded?' compact':'')} data-active={busy||listening}>
-        <Waves/><button className="guide-orb" aria-label="Talk with Nexus" onClick={()=>input.current?.focus()}/>
+        {signal}
       </div>
       <h1>Nexus</h1><p className="guide-sub">Philosophical guide</p>
       {!!messages.length && <div className="guide-log" ref={log} role="log">{messages.map((m,i)=><article key={i}>

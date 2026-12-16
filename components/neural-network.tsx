@@ -7,12 +7,13 @@ import type { GraphPoint, IntelligenceGraph, IntelligenceNode } from './intellig
 
 const initialCamera: GraphCamera = { yaw: .12, pitch: -.27, zoom: 1, panX: 0, panY: 0 }
 
-export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palette = aurora }: {
+export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, guide = false, palette = aurora }: {
   graph: IntelligenceGraph
   onSelect: (node: IntelligenceNode) => void
   selected?: string
   reduced: boolean
   lite: boolean
+  guide?: boolean
   palette?: Palette
 }) {
   const descriptionId = useId()
@@ -89,13 +90,13 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
       const strength = highlight.current ? 1 : 0
       flow.strength += (strength - flow.strength) * (animate ? .13 : 1)
       const points = drawOrbitalSystem(ctx, layout, palette, width, height, view, time, lite, flow)
-      const placements = placeWebLabels(points, labelSizes, width, height)
+      const placements = guide ? undefined : placeWebLabels(points, labelSizes, width, height)
       for (const [id, position] of points) {
         const button = buttons.current.get(id)
         if (!button) continue
         button.style.setProperty('--node-x', `${position.x.toFixed(1)}px`)
         button.style.setProperty('--node-y', `${position.y.toFixed(1)}px`)
-        const placement = placements.get(id)
+        const placement = placements?.get(id)
         if (placement && button.dataset.labelPlacement !== placement) button.dataset.labelPlacement = placement
       }
     }
@@ -133,7 +134,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
       observer.disconnect()
       cancelAnimationFrame(animation)
     }
-  }, [tintedGraph, palette, lite, reduced])
+  }, [tintedGraph, palette, lite, reduced, guide])
 
   useEffect(() => {
     highlight.current = hovered ?? selected
@@ -181,13 +182,13 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
     if (reduced || lite) redraw.current?.()
   }
 
-  return <section className="network-panel" aria-label="VISIONS orbital knowledge graph">
-    <div className="network-heading"><span>VISIONS INTELLIGENCE NETWORK</span>
+  return <section className={guide?"guide-network":"network-panel"} aria-label={guide?"Nexus visualization":"VISIONS orbital knowledge graph"}>
+    {!guide && <div className="network-heading"><span>VISIONS INTELLIGENCE NETWORK</span>
       <small>{captures || artifacts
         ? [captures ? `${captures} ${captures === 1 ? 'capture' : 'captures'}` : '',
           artifacts ? `${artifacts} ${artifacts === 1 ? 'artifact' : 'artifacts'}` : ''].filter(Boolean).join(' · ')
         : 'Mind · Body · Soul'}</small>
-    </div>
+    </div>}
     <div className="network-frame" ref={frame} onPointerMove={movePointer}
       onPointerDown={event => {
         if (event.button !== 0 || event.target !== event.currentTarget) return
@@ -211,20 +212,22 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
         style={style} type="button"
         data-domain-label={node.facet?.type === 'catalog' ? '' : undefined}
         data-label-placement={node.facet?.type === 'catalog' ? node.x < 0 ? 'left' : 'right' : 'below'}
-        aria-label={node.kind === 'extension' ? `${node.label} extension` : node.label}
-        aria-describedby={node.kind === 'extension' || node.artifact?.summary ? descriptionId + node.id : undefined}
+        tabIndex={guide && node.kind!=='core'?-1:undefined}
+        aria-hidden={guide && node.kind!=='core'?true:undefined}
+        aria-label={guide ? (node.kind==='core'?'Talk with Nexus':undefined) : node.kind === 'extension' ? `${node.label} extension` : node.label}
+        aria-describedby={guide?undefined:node.kind === 'extension' || node.artifact?.summary ? descriptionId + node.id : undefined}
         onFocus={() => setHovered(node.id)} onBlur={() => setHovered(undefined)}
         onPointerEnter={() => setHovered(node.id)} onPointerLeave={() => setHovered(undefined)}
         onClick={() => onSelect(node)}>
           <span className="node-dot" aria-hidden="true"/>
-          {node.kind === 'extension' && <span className="sr-only" id={descriptionId + node.id}>{node.count} of 7 core fields answered</span>}
-          {node.artifact?.summary && <span className="sr-only" id={descriptionId + node.id}>{node.artifact.summary}</span>}
-          {(node.kind !== 'capture' || captures <= 12 || node.id === selectedId) && <span className="node-label" aria-hidden="true">{node.label}</span>}
+          {!guide && node.kind === 'extension' && <span className="sr-only" id={descriptionId + node.id}>{node.count} of 7 core fields answered</span>}
+          {!guide && node.artifact?.summary && <span className="sr-only" id={descriptionId + node.id}>{node.artifact.summary}</span>}
+          {!guide && (node.kind !== 'capture' || captures <= 12 || node.id === selectedId) && <span className="node-label" aria-hidden="true">{node.label}</span>}
         </button>
       })}
-      {annotation && <span className="network-tooltip" aria-hidden="true">{annotation}</span>}
+      {!guide && annotation && <span className="network-tooltip" aria-hidden="true">{annotation}</span>}
     </div>
-    <div className="network-controls">
+    {!guide && <div className="network-controls">
       <span>{pan ? 'Drag to pan' : 'Drag to rotate'} <span className="orbit-hint">· Hover or focus a planet to trace its links</span></span>
       <div role="group" aria-label="Graph view">
         <button type="button" aria-label="Zoom out" onClick={() => zoom(1 / 1.16)}>−</button>
@@ -235,6 +238,6 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, palett
           if (reduced || lite) redraw.current?.()
         }}>Reset view</button>
       </div>
-    </div>
+    </div>}
   </section>
 }

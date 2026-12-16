@@ -38,8 +38,10 @@ test('private drafts and requests are isolated and expansion edits require live 
     await db.exec(await readFile('supabase/migrations/20261215140000_os_journal.sql','utf8'))
     await db.exec(await readFile('supabase/migrations/20261215150000_framework_tiers.sql','utf8'))
     await db.exec(await readFile('supabase/migrations/20261215160000_relationship_journal.sql','utf8'))
+    await db.exec(await readFile('supabase/migrations/20261216110000_monthly_plans.sql','utf8'))
     await db.exec(`set role authenticated; set test.uid='${alice}';
       insert into os_records(owner_id,slot,payload) values(auth.uid(),'draft-write',repeat('a',80));
+      insert into os_records(owner_id,slot,payload) values(auth.uid(),'month-2026-12',repeat('a',80));
       insert into os_records(owner_id,slot,payload) values(auth.uid(),'journal-relationships',repeat('a',80));
       insert into os_requests(owner_id,kind) values(auth.uid(),'access');
       insert into visions_frameworks values ('{"V-MIND-1":"test"}');
@@ -59,4 +61,14 @@ test('private drafts and requests are isolated and expansion edits require live 
       update visions_frameworks set answers=answers || '{"V-MIND-1":"new"}'::jsonb;`)
     await assert.rejects(db.exec("update visions_frameworks set answers='{}'"),/Codex required/)
   } finally { await db.close() }
+})
+
+import { monthWeeks, planForDay } from '../lib/calendar-plan'
+test('weekly overrides apply within the month and inherit missing fields',()=>{
+  const weeks=monthWeeks('2024-02')
+  assert.deepEqual(weeks.map(w=>w.label),['1–4','5–11','12–18','19–25','26–29'])
+  const plan={Mind:'Write',Body:'Walk','2024-02-05-Mind':'Edit'}
+  assert.equal(planForDay('2024-02-11',plan)('Mind'),'Edit')
+  assert.equal(planForDay('2024-02-05',plan)('Body'),'Walk')
+  assert.equal(planForDay('2024-02-12',plan)('Mind'),'Write')
 })

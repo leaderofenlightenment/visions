@@ -514,10 +514,13 @@ test('opens creative tools and the private artifact library together', async () 
   window.history.replaceState(null, '', '#studio')
   render(<Nexus/>)
   assert.ok(await screen.findByRole('group', { name: 'Business tools' }))
-  fireEvent.click(screen.getByText('Full-screen writing'))
+  assert.ok(screen.getByRole('button',{name:'Create thumbnail'}))
+  assert.ok(screen.getByRole('button',{name:'Create track'}))
+  assert.equal(screen.queryByText('Private assets'),null)
+  fireEvent.click(screen.getByRole('button',{name:'Full-screen writing'}))
   fireEvent.change(screen.getByLabelText('Full-screen draft'),{target:{value:'A private idea'}})
   fireEvent.click(screen.getByText('Create thumbnail'))
-  fireEvent.click(screen.getByText('Writing'))
+  fireEvent.click(screen.getByText('Back to writing'))
   assert.equal((screen.getByLabelText(/Working draft/) as HTMLTextAreaElement).value,'A private idea')
   window.history.pushState(null,'','#studio/library')
   act(()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')))
@@ -650,4 +653,41 @@ test('Nexus sends only selected framework references and the free member’s key
     assert.ok(!String(request?.body).includes('Private reflection'))
     assert.equal(new Headers(request?.headers).get('x-user-gemini-key'),ownKey)
   } finally {window.sessionStorage.clear()}
+})
+
+function studioView(hash:string){
+  mock.method(globalThis,'fetch',async(path:string)=>{
+    if(path==='/api/framework')return Response.json({mode:'account',revision:1,answers:{}})
+    if(path.startsWith('/api/os'))return Response.json({revision:1,value:{}})
+    return Response.json({nodes:[],edges:[],items:[],records:[],days:[],assets:[],artifacts:[],connected:[]})
+  })
+  window.history.replaceState(null,'',hash)
+  render(<Nexus/>)
+}
+test('a person added to the list appears on their circle',async()=>{
+  studioView('#studio/relationships')
+  fireEvent.change(await screen.findByLabelText('Name or initials'),{target:{value:'Ana'}})
+  fireEvent.change(screen.getByLabelText('Circle'),{target:{value:'family'}})
+  fireEvent.click(screen.getByRole('button',{name:'Add person'}))
+  assert.ok(await screen.findByRole('button',{name:'Family · Ana'}))
+})
+test('lifestyle starts with the month and carries weekly changes to the day',async()=>{
+  studioView('#studio/lifestyle')
+  fireEvent.change(await screen.findByLabelText('Monthly priority'),{target:{value:'Write'}})
+  fireEvent.click(screen.getByRole('button',{name:'Weekly'}))
+  fireEvent.change(screen.getByLabelText('Weekly priority'),{target:{value:'Edit'}})
+  fireEvent.click(screen.getByRole('button',{name:'Daily'}))
+  assert.equal((await screen.findByLabelText('My priority') as HTMLInputElement).value,'Edit')
+})
+for(const path of ['notes','knowledge-domains','studio/library']){
+  test('studio navigation remains available in '+path,async()=>{
+    studioView('#'+path)
+    assert.ok(await screen.findByRole('navigation',{name:'Studio tools'}))
+  })
+}
+test('guide uses the network without labels',async()=>{
+  studioView('#dashboard')
+  const guide=await screen.findByRole('region',{name:'Nexus visualization'})
+  assert.ok(guide.querySelector('.network-frame'))
+  assert.equal(guide.querySelector('.node-label,.network-controls'),null)
 })

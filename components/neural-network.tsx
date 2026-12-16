@@ -89,7 +89,7 @@ export function NeuralNetwork({ graph, onSelect, selected, reduced, lite, guide 
       if (highlight.current) flow.node = highlight.current
       const strength = highlight.current ? 1 : 0
       flow.strength += (strength - flow.strength) * (animate ? .13 : 1)
-      const points = drawOrbitalSystem(ctx, layout, palette, width, height, view, time, lite, flow)
+      const points = drawOrbitalSystem(ctx, layout, palette, width, height, view, time, lite, guide ? {strength:0} : flow)
       const placements = guide ? undefined : placeWebLabels(points, labelSizes, width, height)
       for (const [id, position] of points) {
         const button = buttons.current.get(id)

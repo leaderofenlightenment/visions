@@ -4,7 +4,7 @@ import type { Answers } from '@/lib/examination'
 import { SkillDesk } from '../os'
 import { Dialog } from '../dialog'
 import { useCallback, useEffect, useState } from 'react'
-import { GeminiConnection, useGeminiConnection } from './gemini-connection'
+
 import { agentFetch } from './client'
 import { uploadAgentPhoto, type MediaAsset } from './asset-client'
 
@@ -19,7 +19,7 @@ type Copy = { x: string; threads: string; article: string }
 const copyLabels = { x: 'X thread', threads: 'Threads post', article: 'Article / newsletter' }
 
 export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: string;answers:Answers;ask:(text:string)=>void;paid:boolean }) {
-  const userKey = useGeminiConnection()
+  const [social,setSocial]=useState(false)
   const [tool, setTool] = useState<Tool>('write')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,12 +41,13 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
     setTier(data.tier==='annual_333'?'annual_333':'free')
   }, [])
   useEffect(() => {
+    if(tool==='write'||!paid)return
     let current = true
     void agentFetch<{ assets: MediaAsset[]; tier: string }>('/api/business/assets').then(data => {
       if (current) { setAssets(data.assets); setTier(data.tier==='annual_333'?'annual_333':'free') }
     }).catch(error => { if (current) setStatus(error.message) })
     return () => { current = false }
-  }, [])
+  }, [tool,paid])
 
   function selectTool(next: Tool) {
     if (next === tool) return
@@ -62,7 +63,7 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
     const fields = Object.fromEntries(form)
     try {
       if (tool === 'write') {
-        setWriting(await agentFetch<Copy>('/api/business/write', { ...common, source, reflection: fields.reflection }, 'POST', tier === 'free' ? userKey || undefined : undefined))
+        setWriting(await agentFetch<Copy>('/api/business/write', { ...common, source, reflection: fields.reflection }))
       } else {
         const payload = tool === 'thumbnail'
           ? { direction, style: fields.style, ratio: fields.ratio, references: refs, ...(refine ? { previous: refine } : {}) }
@@ -93,13 +94,13 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
   }
 
   const annualTool = tool !== 'write'
-  const locked = tier === 'free' && (annualTool || !userKey)
+  const locked = tier === 'free'
   const generator = <>
-      <details key={tool} open={annualTool} className="studio-more"><summary>{tool==='write'?'Generate social posts':tabs[tool]+' generator'}</summary>
+      <div className="agent-form">
       {!tier ? !status && <p role="status">Checking your studio access…</p>
         : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Expansion Codex.</p>
         {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</>
-        : <GeminiConnection upgrade={upgrade}/> :
+        : <a href="#learn/ai">AI Database</a> :
         <form key={tool} className="agent-form" onSubmit={event => { event.preventDefault(); void run(new FormData(event.target as HTMLFormElement)) }}>
           {tool === 'write' && <>
             <label>Source material and central argument<textarea rows={4} maxLength={6500} required value={source} onChange={event => setSource(event.target.value)}/></label>
@@ -138,12 +139,12 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
           key={key} aria-pressed={key === format} onClick={() => setFormat(key as keyof Copy)}>{label}</button>)}</div>
         <label>{copyLabels[format]}<textarea rows={14} value={writing[format]} onChange={event => setWriting({ ...writing, [format]: event.target.value })}/></label>
         <div className="agent-actions"><button type="button" className="secondary-button" onClick={() => void copy(writing[format])}>Copy writing</button>
-          <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Design</button></div>
+          <button type="button" className="secondary-button" onClick={() => { setSocial(false);setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Design</button></div>
       </div>}
-      </details>
+      </div>
   </>
   return <section className="business-document">
-      <SkillDesk skill="write" paid={paid} answers={answers} ask={ask} media={(next,text)=>{
+      <SkillDesk skill="write" paid={paid} answers={answers} ask={ask} social={paid?(text)=>{setSource(text.slice(0,6500));setSocial(true)}:undefined} media={(next,text)=>{
         setDirection(text.slice(0,next==='thumbnail'?3600:2200));setAsset(undefined);setStatus('');setRefine('');selectTool(next)
       }}/>
       {annualTool&&<Dialog title={tool==='thumbnail'?'Create thumbnail':'Create track'} onClose={()=>selectTool('write')}>
@@ -166,11 +167,8 @@ export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: stri
       </article>}
         {status && <p role="status">{status}</p>}
       </Dialog>}
-      <div className="agent-form">
-        {tool==='write'&&status&&<p role="status">{status}</p>}
-        <div>
-          {!annualTool&&generator}
-        </div>
-      </div>
+      {social&&<Dialog title="Social posts" onClose={()=>{setSocial(false);setConsent(false);setStatus('')}}>
+        {generator}{status&&<p role="status">{status}</p>}
+      </Dialog>}
     </section>
 }

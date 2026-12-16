@@ -1,6 +1,6 @@
 # VISIONS OS rollout
 
-OS replaces the earlier welcome-credit and retired Eden offer instructions. Free members use the Framework, bonus at 21 saved core answers, daily plans, knowledge tools and manual. Copying a skill prompt never calls a provider. Direct free Nexus chat and Writing require the member’s verified account, Gemini key and consent. The managed router rejects free accounts even if an older database still reports unused welcome credits.
+OS replaces the earlier welcome-credit and retired Eden offer instructions. Free members use the Framework, bonus at 21 saved core answers, daily plans, knowledge tools and manual. Copying a skill prompt never calls a provider. Free Nexus chat requires a verified account and a connected personal model. Writing by hand requires no API key. The managed router rejects free accounts even if an older database still reports unused welcome credits.
 
 Expansion Codex uses the existing annual_333 entitlement. Keep old course seats and referral grants. New annual access includes the course, advanced templates, expansions and managed Coach. Payment for services alone does not create an annual entitlement. Confirm any bundles separately. The private artifact library still has its separate provider setup.
 
@@ -29,3 +29,9 @@ Open docs/roi.html locally to change the illustrative unit-cost model. Include s
 - Scope Illumination in writing before starting a US$999 monthly retainer. Specify outputs, hours, revisions, response times, cancellation date and the separate cost of ads or production. At the sample costs, cap work around seven hours monthly for a 30% contribution margin. Revisit the price after measuring the first month.
 - Compare hosted providers on South African merchant eligibility, permitted services, USD payment and ZAR settlement, FX spread, fees on international cards, refunds, dispute costs and recurring billing. If charging ZAR, show the exact rand amount and tax treatment before confirmation. Record the agreed currency and price for each payment.
 - Send only billing information and an opaque account reference to checkout. Keep reflection answers, goals and journal content out of checkout metadata. A browser success redirect is never proof of settlement.
+
+## Nexus model connections
+
+Chat needs the existing Supabase server configuration and APP_ENCRYPTION_KEY. Use a verified test account. Open Knowledge Base → AI Database to check personal model access. The server checks each provider's models endpoint before setting a 24-hour encrypted HTTP-only cookie scoped to the user and provider. Disconnect and sign-out expire it. Managed chat also requires GEMINI_API_KEY and a supported GEMINI_ANNUAL_TEXT_MODEL with an available coach allowance. Use provider-issued test keys to verify generation and billing before a production rollout. A model list cannot establish remaining personal credit.
+
+For context tests use synthetic notes and two distinct accounts. Confirm the context switch starts off, that enabled requests use the signed-in owner's eligible answers and bounded note excerpts, and that journal, archived and other owners' records never appear. Earlier turns persist until a new conversation starts.

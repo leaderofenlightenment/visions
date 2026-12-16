@@ -137,3 +137,60 @@
  .document-paper textarea{font-size:16px;line-height:1.6}
  .guide-shell .guide-signal:not(.compact){height:clamp(230px,30svh,310px)}
 }
+
+/* The guide and labeled graph share the same frame. */
+.simple-nexus .guide-shell.panel{width:100%;margin:0;padding:clamp(12px,2vw,26px);gap:12px;overflow:visible;isolation:isolate}
+.guide-shell hr{width:100%;margin:0;border:0;height:1px;background:linear-gradient(90deg,transparent,var(--theme-a),var(--theme-b),transparent);opacity:.48}
+.guide-shell .guide-switch{border:0;background:transparent;padding:0;gap:0}
+.guide-switch a{margin-left:8px}
+.guide-shell .network-panel::after{display:none}
+.guide-shell .network-panel .network-frame{background:transparent}
+.guide-shell .network-panel{border:none;background:none;box-shadow:none;width:100%}
+.guide-home .guide-shell .guide-signal:not(.compact){height:clamp(210px,32svh,365px)}
+.guide-shell .guide-box{position:relative;border:none;background:transparent;padding:0;box-shadow:none;width:100%}
+.guide-shell .guide-box:focus-within{border-radius:15px}
+.guide-shell .guide-box textarea{background:transparent!important;border:none!important;box-shadow:none!important}
+.guide-shell .guide-sub{margin-bottom:3px}
+.guide-shell .memory-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:12px 6px 0;margin:10px 0 0;font-size:13px;color:var(--muted);cursor:pointer}
+.guide-shell .memory-toggle input{appearance:none;flex:none;width:38px;height:22px;min-height:0;padding:3px;margin:0;border-radius:15px;border:none;background:var(--line)!important;cursor:pointer}
+.guide-shell .memory-toggle input:before{content:"";display:block;border-radius:100%;width:16px;height:16px;background:var(--text)}
+.guide-shell .memory-toggle input:checked{background:var(--theme-gradient)!important}
+.guide-shell .memory-toggle input:checked:before{transform:translateX(16px);background:#111}
+.guide-shell small{font-size:12px;background:none;padding:4px;display:block}
+.guide-tools details.model-menu{border:none;min-width:0;width:auto;max-width:65%;padding:0;background:none;margin:0}
+.model-menu summary{display:flex;gap:6px;align-items:center;border-radius:18px;background:var(--inset);padding:9px 12px;font-size:13px}
+.model-menu summary span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.model-menu>div{position:absolute;bottom:calc(100% - 55px);left:0;width:min(330px,100%);max-height:32svh;overflow:auto;padding:8px;z-index:10;border-radius:17px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 20px #0007}
+.guide-tools .model-menu .model-option,.model-menu a{width:100%;display:flex;justify-content:flex-start;text-align:left;padding:10px 12px;margin:0;font-size:14px}
+.guide-tools .model-option[aria-pressed=true]{background:var(--raised)}
+.model-menu button:disabled{opacity:.52;color:var(--muted)}
+.model-menu .model-on,.model-option:enabled span{background:linear-gradient(110deg,var(--theme-a),var(--accent-text),color-mix(in srgb,var(--theme-c),white 40%));background-clip:text;color:transparent;font-weight:650}
+.model-menu a{color:var(--accent-text);border-top:1px solid var(--line)}
+.guide-shell.mini-guide{min-height:0;gap:10px}
+.mini-guide .model-menu>div{position:static;width:100%;max-height:190px}
+.mini-guide .guide-tools:has(details[open]){align-items:start;flex-wrap:wrap}
+.mini-guide details[open].model-menu{order:4;width:100%;max-width:100%}
+.floating-nexus{position:fixed;right:clamp(12px,3vw,44px);bottom:calc(26px + env(safe-area-inset-bottom));z-index:22;display:grid;place-items:center;border:2px solid transparent;width:52px;height:52px;border-radius:50%;color:var(--accent-text);background:linear-gradient(var(--surface),var(--inset)) padding-box,var(--theme-gradient) border-box;box-shadow:0 0 24px color-mix(in srgb,var(--theme-a) 32%,transparent)}
+.knowledge-tools summary,.templates summary{cursor:pointer;padding:8px 0;color:var(--accent-text)}
+.knowledge-tools>a.panel{font:600 23px var(--display);color:var(--accent-text);padding:20px}
+.knowledge-tools>details{padding:12px 20px}
+.knowledge-tools>details>summary{font:600 23px var(--display)}
+.ai-database form{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 0;border-block-start:1px solid var(--line)}
+.ai-database label{display:grid;gap:6px;min-width:0}
+.ai-database input{min-width:0;width:100%;padding:10px;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
+.ai-database small{grid-column:1/-1;overflow-wrap:anywhere;color:var(--muted)}
+.simple-nexus .document-paper :is(input,textarea),.simple-nexus .focus-writing textarea{background:none!important;border:0!important;box-shadow:none!important;color:inherit}
+.focus-save .agent-actions{display:grid;grid-template-columns:1fr}
+.focus-save .primary-button{width:100%;min-height:46px}
+.templates button{margin:4px}
+@media(max-width:640px){
+ .floating-nexus{bottom:calc(100px + env(safe-area-inset-bottom));height:44px;width:44px}
+ .guide-shell .guide-switch>*{padding:6px;font-size:12px}
+ .guide-tools{gap:2px}
+ .guide-shell .guide-tools>button{width:36px}
+ .guide-shell .memory-toggle{font-size:12px}
+ .focus-writing .agent-actions button{font-size:12px;padding:7px}
+}
+.ai-database{padding:clamp(16px,3vw,32px);line-height:1.55;overflow-wrap:anywhere}
+.ai-database>p:first-child{margin-top:0}
+.focus-save .secondary-button{display:none}

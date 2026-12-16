@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     return error && error.code !== '23505' ? reply({},503) : reply({ requested: true })
   }
   const { slot: key, revision, value } = input.data
-  if (key==='journal-relationships' && value && Object.keys(value).some(k=>! /^(alias|circle|role|humour|accountability|compatibility|next)[1-9][0-9]{0,5}$/.test(k))) return reply({},400)
+  if (key==='journal-relationships' && value && Object.keys(value).some(k=>! /^(alias|circle|role|style|emotions|presence|communication|humour|accountability|compatibility|next)[1-9][0-9]{0,5}$/.test(k))) return reply({},400)
   const row = () => db.from('os_records')
   if (!value) {
     const result = await row().delete().eq('owner_id',owner).eq('slot',key).eq('revision',revision).select('revision').maybeSingle()

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { FloatingNexus } from './nexus-guide'
 import { CourseAnswer } from './course-answer'
 import type { CourseResponse, WorksheetPart } from '@/lib/course-worksheet'
 import type { CourseMaterial } from '@/lib/course'
@@ -77,6 +78,7 @@ export function CourseReader({ material, catalog, onOpen }: {
   </div>
 
   return <section aria-label="Course material">
+    <FloatingNexus inline initial={'Help me understand '+material.title+' in light of my goals.\n\n'+resource.parts.map(p=>p.markdown).join('\n').slice(0,1800)}/>
     {resource.parts.some(part => part.adapted) && <p className="muted">Some wording has been adapted for this edition.</p>}
     {!resource.writable && <p role="alert">Course answers are temporarily unavailable. You can still read the material.</p>}
     <div className="course-reading">{resource.parts.map((part, index) => <div key={part.prompt?.id ?? 'text-' + index}>

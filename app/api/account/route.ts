@@ -1,3 +1,5 @@
+import { cookies } from 'next/headers'
+import { providerIds } from '@/lib/ai/models'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -17,6 +19,8 @@ export async function POST(request: Request) {
   if (!db) return Response.json({ error: 'Set up Supabase to sign in.' }, { status: 503 })
 
   if (body.action === 'signout') {
+    const jar=await cookies()
+    for(const provider of providerIds)jar.set('visions-'+provider,'',{path:'/api/agent',maxAge:0})
     const { error } = await db.auth.signOut({ scope: 'local' })
     return error ? Response.json({ error: 'Could not sign out.' }, { status: 502 }) : Response.json({ signedIn: false })
   }

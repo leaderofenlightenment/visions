@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
-export type PrivateRecord = 'os_records' | 'user_codex' | 'people_vault' | 'chat_messages' | 'voice_sessions' | 'roleplay_sessions'
+export type PrivateRecord = 'nexus_keys' | 'os_records' | 'user_codex' | 'people_vault' | 'chat_messages' | 'voice_sessions' | 'roleplay_sessions'
 export type RecordIdentity = { userId: string; recordId: string; table: PrivateRecord }
 
 function binding({ userId, recordId, table }: RecordIdentity) {

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { BookOpen, ChevronRight } from 'lucide-react'
 import type { CourseMaterial } from '@/lib/course'
 import { CourseReader } from './course-reader'
-import { CourseAssistant } from './course-assistant'
+
 import { Dialog } from './dialog'
 
 function CourseResource({ material, catalog, onRead }: {
@@ -57,7 +57,7 @@ export function CourseLibrary({ onSignIn }: { onSignIn: () => void }) {
         {roots.map(item => <CourseResource key={item.id} material={item} catalog={materials} onRead={setSelected}/>)}
       </ul>
     </section>
-    <CourseAssistant onOpen={setSelected}/>
+
     {active && <Dialog title={active.title} label="THE MASTER CREATOR" onClose={() => setSelected(null)}>
       <CourseReader key={active.id} material={active} catalog={materials} onOpen={setSelected}/>
     </Dialog>}

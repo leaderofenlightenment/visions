@@ -1,3 +1,4 @@
+import { FloatingNexus } from './nexus-guide'
 import { CardDither } from './ambient-background'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -58,5 +59,6 @@ export function Ebook({ title, subtitle, manuscript, back, backLabel, chapterCar
         <Markdown skipHtml disallowedElements={['img']} remarkPlugins={[remarkGfm]}>{section.body}</Markdown>
       </section>)}
     </div>}
+    <FloatingNexus/>
   </article>
 }

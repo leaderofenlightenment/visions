@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { BookOpen, CircleHelp, Sparkles, Orbit, Settings2 } from 'lucide-react'
 import { Dialog } from './dialog'
-import { NexusGuide } from './nexus-guide'
+import { AiDatabase } from './ai-database'
+import { VoiceAgent } from './agent/voice'
+import { NexusGuide, FloatingNexus } from './nexus-guide'
 import { Coach } from './agent/coach'
 import { clearGeminiConnection } from './agent/gemini-connection'
 import { coreFields, domains, movements } from '@/lib/examination'
@@ -99,11 +101,18 @@ function preferencesOf(snapshot: string) {
   }
 }
 
+function PracticeTool({title,children,card=false}:{title:string;children:React.ReactNode;card?:boolean}){
+  const [loaded,load]=useState(false)
+  return <details className={card?'panel neon-card':undefined} onToggle={e=>{if(e.currentTarget.open)load(true)}}>
+    <summary>{title}</summary>{loaded&&children}
+  </details>
+}
+
 export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const hash = useSyncExternalStore(subscribe, readLocation, home)
   const [handoff,prepare]=useState('')
   useEffect(()=>{
-    function reset(){ clearGeminiConnection();prepare('') }
+    function reset(){ clearGeminiConnection();prepare('');try{sessionStorage.removeItem('visions-nexus-model')}catch{} }
     window.addEventListener('visions-account',reset)
     return ()=>window.removeEventListener('visions-account',reset)
   },[])
@@ -299,7 +308,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     </nav>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
       {page==='dashboard' && <div className="guide-home">
-        <NexusGuide signal={signal} key={store.mode} signedIn={signedIn} paid={store.paid} initial="" answers={store.saved}
+        <NexusGuide signal={signal} key={store.mode} signedIn={signedIn} initial=""
           showGraph={expansionSlug==='network'} network={network} openChat={()=>openChat()}/>
         <div className="guide-today">
           {signedIn && ready ? <Daily store={store} compact/> : <section className="panel workspace-surface neon-card">
@@ -314,15 +323,34 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           </section>
         </div>
       </div>}
-      {page==='learn' && <section className="hub">
+      {page==='learn'&&expansionSlug==='ai'&&<section className="hub">
+        <a href="#learn">← Knowledge Base</a>
+        <h1>AI Database</h1>
+        <div className="panel neon-card">{signedIn?<AiDatabase/>:<a href="#account">Sign in to connect a model</a>}</div>
+      </section>}
+      {page==='learn' && expansionSlug!=='ai' && <section className="hub">
         <h1>Knowledge Base</h1>
+        <h2>Learning</h2>
         <div className="hub-grid">{resources.map(item=><a className="neon-card panel" key={item.id} href={'#'+item.id}>
           <strong>{item.label}</strong> <small>{{framework:'Your 21 core questions',roadmap:'Daily actions and review',expansions:'Expansion Codex',course:'The Master Creator'}[item.id]}</small>
         </a>)}</div>
+        <h2>Books</h2>
         <section aria-label="Ebooks" className="hub-grid">
           <BookBonus store={store}/>
           <a className="dashboard-book-link neon-card" href="/manual"><span className="book-orb" aria-hidden="true"/><span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span></a>
         </section>
+      </section>}
+      {page==='learn'&&expansionSlug!=='ai'&&<section className="hub knowledge-tools">
+        <h2>Tools &amp; connections</h2>
+        <a className="panel neon-card" href="#learn/ai">AI Database ↗</a>
+        {signedIn&&<>
+          <PracticeTool title="Personal Codex and usage" card><Coach view="codex"/></PracticeTool>
+          {store.paid&&<details className="panel neon-card"><summary>Live voice</summary><VoiceAgent embedded/></details>}
+          <details className="panel neon-card"><summary>Saved plans and practice tools</summary>
+            <PracticeTool title="Habit logs, training programs and meal photos"><LifestyleWorkbench paid={store.paid}/></PracticeTool>
+            <PracticeTool title="Private contacts and conversation practice"><RelationshipsWorkbench paid={store.paid}/></PracticeTool>
+          </details>
+        </>}
       </section>}
       {active==='studio' && <>
         <h1 className="hub-title">Artifact Studio</h1>
@@ -368,11 +396,11 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           {artifactStudio && !library && <BusinessWorkbench upgrade={upgrade} answers={store.saved} ask={prepare} paid={store.paid}/>}
           {studioCategory === 'lifestyle' && <>
             <LifestylePlanner store={store} ask={prepare}/>
-            <details className="studio-more"><summary>Habits, fitness and nutrition</summary><LifestyleWorkbench paid={store.paid}/></details>
+
           </>}
           {studioCategory === 'relationships' && <>
             <RelationshipJournal ask={prepare}/>
-            <details className="studio-more"><summary>Communication practice and private contacts</summary><RelationshipsWorkbench paid={store.paid}/></details>
+
           </>}
         </> : <section className="panel workspace-surface">
           <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
@@ -403,13 +431,11 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           </section>}
           {page === 'account' && <>
             <AccountAccess mode={store.mode}/>
-            {signedIn && <details><summary>Personal Codex and usage</summary><Coach view="codex"/></details>}
+
             {signedIn && <a className="primary-button" href="#begin">Open my three answers</a>}
             {signedIn && <Requests plan={expansionSlug}/>}
             <a className="secondary-button" href="/legal">Privacy and terms</a>
-            {signedIn && <section className="panel workspace-surface settings-surface"><h2>Studio connections</h2>
-              <button type="button" className="secondary-button" onClick={() => navigate('studio/providers')}>Manage provider API keys</button>
-            </section>}
+            {signedIn&&<a href="#learn/ai">AI Database</a>}
             <AppearanceSettings theme={display.theme} colors={display.customColors}
               onChange={(theme, customColors) => updateDisplay({ ...display, theme, customColors })}/>
             <section className="panel workspace-surface settings-surface"><h2>Network display</h2>
@@ -431,8 +457,9 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
             onFacet={setLibraryFacet} onHighlight={setSelectedNote} onSignIn={openAccount}/>}
         </div>
       </div>
+      {page!=='dashboard'&&!handoff&&<FloatingNexus signedIn={signedIn}/>}
       {signedIn&&page==='studio'&&handoff&&<Dialog title="Review with Nexus" onClose={()=>prepare('')}>
-        <NexusGuide signal={signal} signedIn embedded paid={store.paid} initial={handoff} answers={store.saved} network={null} showGraph={false} openChat={openChat}/>
+        <NexusGuide signal={signal} signedIn embedded initial={handoff} network={null} showGraph={false} openChat={openChat}/>
       </Dialog>}
       <footer className="footer"><span>VISIONS REALITY CODEX</span><span>Technology in service of the human person.</span></footer>
     </main>

@@ -8,7 +8,7 @@ import type { FrameworkStore } from './use-framework'
 import { studioRequest } from './studio/client'
 import { downloadMarkdown } from './knowledge/client'
 import { monthWeeks, planForDay } from '@/lib/calendar-plan'
-import { Image as ImageIcon, Music, Maximize2 } from 'lucide-react'
+import { Image as ImageIcon, Music, Maximize2, Orbit } from 'lucide-react'
 import { agentFetch } from './agent/client'
 
 type RecordData = Record<string,string>
@@ -95,6 +95,14 @@ export function LifestylePlanner(props:PlannerProps) {
   return <MonthPlan key={month} {...props} month={month} changeMonth={setMonth}/>
 }
 
+const pillars=['Habits','Fitness','Nutrition']
+function HealthFields({value,prefix='',edit,busy}:{value:RecordData;prefix?:string;edit:(key:string,text:string)=>void;busy:boolean}){
+  return <div className="plan-fields">{pillars.map((name,i)=><label key={name}>{name}
+    <textarea rows={2} value={value[prefix+name]??''} disabled={busy} maxLength={600}
+      placeholder={(prefix&&value[name])||['A habit to repeat','Movement and recovery','A way to nourish yourself'][i]}
+      onChange={e=>edit(prefix+name,e.target.value)}/>
+  </label>)}</div>
+}
 function MonthPlan({store,ask,month,changeMonth}:PlannerProps & {month:string;changeMonth:(month:string)=>void}){
   const [day,setDay]=useState(localDay().startsWith(month)?localDay():month+'-01')
   const [view,choose]=useState<'Monthly'|'Weekly'|'Daily'>('Monthly')
@@ -139,6 +147,7 @@ function MonthPlan({store,ask,month,changeMonth}:PlannerProps & {month:string;ch
         <textarea rows={4} maxLength={1200} value={value[prefix+d.name]??''} disabled={busy}
           placeholder={(weekly&&value[d.name])||actions(store.saved)[i]} onChange={e=>edit(prefix+d.name,e.target.value)}/>
       </label>)}</div>
+      <HealthFields value={value} prefix={prefix} edit={edit} busy={busy}/>
       {controls}
       {!weekly?<div className="week-list">{weeks.map((w,i)=><button className="secondary-button" key={w.start} onClick={()=>{setDay(w.start);choose('Weekly')}}>
         <strong>Week {i+1}</strong><span>{w.label}</span><small>{value[w.start+'-priority']||value.priority||'Plan week'}</small>
@@ -164,10 +173,11 @@ function Practice({day,store,compact,ask,plan:parent,onDirty}:{day:string;store:
   const inherit=planForDay(day,parent)
   const suggestions = actions(store.saved)
   const {value,edit,controls,busy,dirty} = useEntry('day-'+day, {
-    priority:inherit('priority'),...Object.fromEntries(domains.map((d,i)=>[d.name,inherit(d.name)||suggestions[i]]))
+    priority:inherit('priority'),...Object.fromEntries(pillars.map(k=>[k,inherit(k)])),...Object.fromEntries(domains.map((d,i)=>[d.name,inherit(d.name)||suggestions[i]]))
   })
   useEffect(()=>{onDirty?.(dirty)},[onDirty,dirty])
-  const plan=domains.map((d,i)=>practices[i]+' · '+value[d.name]).join('\n')
+  const health=pillars.filter(k=>value[k]).map(k=>k+' · '+value[k])
+  const plan=[...domains.map((d,i)=>practices[i]+' · '+value[d.name]),...health].join('\n')
   const [creating,create]=useState(false)
   const [created,setCreated]=useState('')
   const [problem,report]=useState('')
@@ -176,7 +186,7 @@ function Practice({day,store,compact,ask,plan:parent,onDirty}:{day:string;store:
     '## '+practices[i],store.saved[d.vision],
     ...['O','N','SYS'].map(code=>{const id=code+'-'+d.name.toUpperCase()+'-1';return store.saved[id]&&frameworkFields.find(f=>f.id===id)?.prompt+' '+store.saved[id]}),
     '- ['+(value['done'+i]==='yes'?'x':' ')+'] '+value[d.name]
-  ].filter(Boolean).join('\n')),value.reflection].filter(Boolean).join('\n\n')
+  ].filter(Boolean).join('\n')),...health,value.reflection].filter(Boolean).join('\n\n')
   async function saveArtifact(){
     create(true);report('')
     try{
@@ -191,6 +201,10 @@ function Practice({day,store,compact,ask,plan:parent,onDirty}:{day:string;store:
       <input type="checkbox" disabled={busy} checked={value['done'+i]==='yes'} onChange={e=>edit('done'+i,e.target.checked?'yes':'no')}/>
       <span><strong>{practices[i]}</strong>{value[d.name]||'Set a next step'}</span>
     </label>)}
+    {pillars.filter(k=>value[k]).map(k=><label key={k} className="today-row">
+      <input type="checkbox" disabled={busy} checked={value['done'+k]==='yes'} onChange={e=>edit('done'+k,e.target.checked?'yes':'no')}/>
+      <span><strong>{k}</strong>{value[k]}</span>
+    </label>)}
     {controls}<a href="#studio/lifestyle">Edit today’s plan</a>
   </>
   return <>
@@ -202,8 +216,9 @@ function Practice({day,store,compact,ask,plan:parent,onDirty}:{day:string;store:
       {ask&&['O','N','SYS'].map(code=>{const id=code+'-'+d.name.toUpperCase()+'-1';return store.saved[id]&&<p key={id}>{frameworkFields.find(f=>f.id===id)?.prompt} {store.saved[id]}</p>})}
       <label>Next step<textarea rows={2} disabled={busy} maxLength={1200} value={value[d.name] ?? suggestions[i]} onChange={e=>edit(d.name,e.target.value)}/></label>
       <label><input type="checkbox" disabled={busy} checked={value['done'+i]==='yes'} onChange={e=>{edit(d.name,value[d.name] ?? suggestions[i]);edit('done'+i,e.target.checked?'yes':'no')}}/> Done</label>
-      <a href={['#studio','#studio/lifestyle','#studio/relationships'][i]}>Open {['Artifact Studio','Lifestyle Design','Relationship Mastery'][i]}</a>
+
     </div>)}
+    <HealthFields value={value} edit={edit} busy={busy}/>
     <label>Evening reflection · What deserves to change tomorrow?<textarea rows={2} disabled={busy} maxLength={2400} value={value.reflection ?? ''} onChange={e=>edit('reflection',e.target.value)}/></label>
     {controls}
     {ask&&<details className="studio-more">
@@ -233,7 +248,12 @@ export function RelationshipJournal({ask}:{ask:Ask}){
   const [alias,name]=useState('')
   const [group,assign]=useState('close')
   const [role,describe]=useState('')
+  const [style,setStyle]=useState('')
   const topics=[
+    ['style','Personality style · What have I actually observed?'],
+    ['emotions','Emotional mastery · How do I want to respond under pressure?'],
+    ['presence','Presence · What helps them feel heard?'],
+    ['communication','Communication · What pace and tone work for us?'],
     ['humour','Humour · What makes us laugh? Where are the boundaries?'],
     ['accountability','Accountability · What did I promise and when will I follow up?'],
     ['compatibility','Compatibility · Which values do we share? Where do our needs differ?'],
@@ -247,7 +267,7 @@ export function RelationshipJournal({ask}:{ask:Ask}){
     if(!alias.trim()||busy)return
     const id=String(Math.max(0,...ids.map(Number))+1)
     edit('alias'+id,alias.trim());edit('circle'+id,group);edit('role'+id,role.trim())
-    select(id);name('');describe('')
+    edit('style'+id,style.trim());setStyle('');select(id);name('');describe('')
   }
   return <section className="panel workspace-surface neon-card people">
     <div className="people-grid">
@@ -276,6 +296,7 @@ export function RelationshipJournal({ask}:{ask:Ask}){
           <label>Name or initials<input maxLength={60} value={alias} onChange={e=>name(e.target.value)} required/></label>
           <label>Circle<select value={group} onChange={e=>assign(e.target.value)}>{groups.map(c=><option key={c.id} value={c.id}>{c.label} circle</option>)}</select></label>
           <label>Relationship<input maxLength={90} placeholder={groups.find(c=>c.id===group)?.hint} value={role} onChange={e=>describe(e.target.value)}/></label>
+          <label>Personality style (optional)<input value={style} maxLength={650} placeholder="Prefers time to think before replying" onChange={e=>setStyle(e.target.value)}/></label>
           <button className="primary-button" disabled={busy||!alias.trim()}>Add person</button>
         </form>
         <div className="people-list">
@@ -295,6 +316,7 @@ export function RelationshipJournal({ask}:{ask:Ask}){
         </select></label>
         <label>Relationship<input disabled={busy} value={value['role'+selected]??''} maxLength={90} onChange={e=>edit('role'+selected,e.target.value)}/></label>
       </div>
+      <button className="secondary-button" onClick={()=>ask('Help me explore possible personality styles from these observations. Ask clarifying questions, avoid fixed labels and suggest how to manage my emotions, listen and communicate. '+(value['style'+selected]||''))}>Explore style with Nexus</button>
       {topics.map(([id,title])=><label key={id}>{title}<textarea rows={2} disabled={busy} maxLength={650}
         value={value[id+selected]??''} onChange={e=>edit(id+selected,e.target.value)}/></label>)}
       <button className="secondary-button" disabled={!value['next'+selected]} onClick={()=>ask('Help me prepare to listen and speak honestly. '+value['next'+selected])}>Review next conversation with Nexus</button>
@@ -310,7 +332,7 @@ export function RelationshipJournal({ask}:{ask:Ask}){
   </section>
 }
 
-type Creative = {answers?:Answers;ask?:Ask;media?:(tool:'music'|'thumbnail',text:string)=>void}
+type Creative = {social?:(text:string)=>void;answers?:Answers;ask?:Ask;media?:(tool:'music'|'thumbnail',text:string)=>void}
 type Guides = typeof guides
 export function SkillDesk({skill,paid,...creative}:{skill:Skill;paid:boolean}&Creative) {
   const [formats,setFormats] = useState<Guides>()
@@ -326,16 +348,19 @@ export function SkillDesk({skill,paid,...creative}:{skill:Skill;paid:boolean}&Cr
     {!creative.media&&<h3>{skill==='write'?'Writing studio':'Work with your own AI'}</h3>}
     {skill==='write' && (paid ? <>
       {error && <p role="alert">Writing frameworks could not be loaded.</p>}
-      <label>Writing format<select value={format ?? ''} onChange={e=>choose(e.target.value as keyof Guides)}>
+      {creative.media?<details className="templates"><summary>{guide?.name||'Templates'}</summary>
+        {format&&<button className="secondary-button" onClick={()=>choose(undefined)}>Return to document</button>}
+        {Object.entries(formats??{}).map(([key,g])=><button key={key} className="secondary-button" onClick={()=>choose(key as keyof Guides)}>{g.name}</button>)}
+      </details>:<label>Writing format<select value={format ?? ''} onChange={e=>choose(e.target.value as keyof Guides)}>
         <option value="">Free writing</option>
         {Object.entries(formats ?? {}).map(([id,g])=><option key={id} value={id}>{g.name}</option>)}
-      </select></label>
+      </select></label>}
     </> : !creative.media && <a href="/start#plans">Newsletter, landing page and thread frameworks · Expansion Codex</a>)}
     <Draft {...creative} key={skill+(format ?? '')} skill={skill} guide={guide} slot={'draft-'+(format || skill)}/>
   </section>
 }
 
-function Draft({skill,guide,slot,answers,ask,media}:{skill:Skill;guide?:Guides[keyof Guides];slot:string}&Creative) {
+function Draft({skill,guide,slot,answers,media,social,ask:creativeAsk}:{skill:Skill;guide?:Guides[keyof Guides];slot:string}&Creative) {
   const editor=useRef<HTMLDialogElement>(null)
   const {value,edit,controls,busy} = useEntry(slot)
   const [generating,generate] = useState(false)
@@ -364,6 +389,7 @@ function Draft({skill,guide,slot,answers,ask,media}:{skill:Skill;guide?:Guides[k
       <div role="group" aria-label="Business tools" className="media-rail">
         <button title="Create thumbnail" aria-label="Create thumbnail" onClick={()=>media('thumbnail',text||value.brief||'')}><ImageIcon/></button>
         <button title="Create track" aria-label="Create track" onClick={()=>media('music',text||value.brief||'')}><Music/></button>
+        <button title="Review draft with Nexus" aria-label="Review draft with Nexus" disabled={!text.trim()} onClick={()=>creativeAsk?.('Help me edit this draft.\n'+text.slice(0,5900))}><Orbit/></button>
         <button title="Full-screen writing" aria-label="Full-screen writing" onClick={()=>editor.current?.showModal()}><Maximize2/></button>
       </div>
       <div className="document-paper">
@@ -373,7 +399,7 @@ function Draft({skill,guide,slot,answers,ask,media}:{skill:Skill;guide?:Guides[k
       </div>
     </div>}
     {writing && !generating && controls}
-    <details className="writing-help" open={!writing}><summary>{writing?'Brief and writing tools':'Prompt and brief'}</summary>
+    {(!writing||guide)&&<details className="writing-help" open><summary>{guide?.name||'Prompt and brief'}</summary>
     {skill==='write'&&answers&&<details><summary>Bring in a VISIONS answer</summary>
       <p>Choose a line to add to your brief. Review the brief before sharing.</p>
       {frameworkFields.filter(f=>answers[f.id]&&f.domain==='Mind').map(f=><button key={f.id} className="secondary-button" disabled={busy||generating} onClick={()=>edit('brief',[value.brief,answers[f.id]].filter(Boolean).join('\n').slice(0,6000))}>{f.prompt} · {answers[f.id]}</button>)}
@@ -394,20 +420,17 @@ function Draft({skill,guide,slot,answers,ask,media}:{skill:Skill;guide?:Guides[k
       <button type="button" className="primary-button" disabled={!consent || !value.brief?.trim() || busy || generating} onClick={()=>void write()}>{generating?'Drafting…':'Draft '+guide.name}</button>
     </>}
     <small role="status">{notice}</small>
-    </details>
+    </details>}
     {!writing&&<label>Working draft · paste or write your result{page}</label>}
     {skill==='write'&&media&&<>
-      <div className="agent-actions">
-
-        <button type="button" className="secondary-button" disabled={busy||generating} onClick={()=>ask?.([instruction,value.brief,value.draft].filter(Boolean).join('\n').slice(0,6000))}>Review with Nexus</button>
-      </div>
+      {social&&<button className="secondary-button" disabled={busy||!text.trim()} onClick={()=>social(text)}>Adapt for social</button>}
       <dialog ref={editor} className="focus-writing" aria-label="Full-screen writing">
         <div>
           <div className="agent-actions"><button className="primary-button" onClick={()=>{editor.current?.close();media('thumbnail',value.draft||value.brief||'')}}>Create thumbnail</button>
+          <button className="primary-button" onClick={()=>{editor.current?.close();media('music',value.draft||value.brief||'')}}>Create track</button>
           <button className="secondary-button" onClick={()=>editor.current?.close()}>Exit full screen</button></div>
           <textarea aria-label="Full-screen draft" placeholder="Begin writing…" value={value.draft??''} maxLength={24000} disabled={busy} onChange={e=>edit('draft',e.target.value)}/>
-          {controls}
-          <button className="primary-button" onClick={()=>{editor.current?.close();media('music',value.draft||value.brief||'')}}>Create track</button>
+          <div className="focus-save">{controls}</div>
         </div>
       </dialog>
     </>}

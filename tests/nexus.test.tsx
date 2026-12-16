@@ -406,32 +406,21 @@ test('quick capture sends the selected domains to the inbox operation', async ()
 })
 
 
-test('keeps Systems out of the Course view and submits a consented question with a learner-owned provider key', async () => {
-  const lesson = learnerCourseMaterials[0]
-  const system = courseMaterials.find(item => item.group === 'Systems')!
-  let submitted: unknown
-  mockFetch(async (path, init) => {
-    if (path === '/api/framework') return Response.json({ mode: 'account', answers: {}, revision: 1 })
-    if (path === '/api/course') return Response.json({ materials: courseMaterials })
-    assert.equal(path, '/api/course/assistant')
-    submitted = JSON.parse(String(init?.body))
-    return Response.json({ answer: 'Pick one habit you can repeat each morning.', sources: [lesson] })
+test('course reading uses the shared Nexus without a second setup form',async()=>{
+  mockFetch(async path=>{
+    if(path==='/api/framework')return Response.json({mode:'account',answers:{},revision:1})
+    if(path==='/api/course')return Response.json({materials:courseMaterials})
+    if(path==='/api/agent/models')return Response.json({connected:{openai:['gpt-5-mini']}})
+    return Response.json({nodes:[],edges:[],messages:[]})
   })
   render(<Nexus/>)
   navigate('Course')
-  await screen.findByRole('heading', { name: 'Lessons' })
-  assert.equal(screen.queryByRole('heading', { name: 'Systems' }), null)
-  assert.equal(screen.queryByRole('button', { name: 'Read ' + system.title }), null)
-  const assistant = within(screen.getByRole('region', { name: 'Course assistant' }))
-  fireEvent.change(assistant.getByLabelText('OpenAI API key'), { target: { value: 'example-course-key' } })
-  fireEvent.change(assistant.getByRole('textbox', { name: 'Question' }), { target: { value: 'How do I start a habit?' } })
-  fireEvent.click(assistant.getByRole('checkbox'))
-  fireEvent.click(assistant.getByRole('button', { name: 'Ask with my AI' }))
-  await assistant.findByText('Pick one habit you can repeat each morning.')
-  assert.deepEqual(submitted, {
-    provider: 'openai', model: 'gpt-5-mini', apiKey: 'example-course-key', question: 'How do I start a habit?', consent: true,
-  })
-  assert.ok(assistant.getByRole('button', { name: lesson.title }))
+  await screen.findByRole('heading',{name:'Lessons'})
+  assert.equal(screen.queryByRole('heading',{name:'Systems'}),null)
+  assert.equal(screen.queryByText('Course assistant'),null)
+  fireEvent.click(screen.getByRole('button',{name:'Ask Nexus'}))
+  assert.ok(await screen.findByLabelText('Message Nexus'))
+  assert.ok(screen.getByRole('switch',{name:'VISIONS Context Database'}))
 })
 
 test('previews note equations and wiki links together', () => {
@@ -629,7 +618,7 @@ test('Expansion Codex counts core answers once and excludes markers and extra ex
   assert.deepEqual(screen.getAllByRole('progressbar').map(r=>r.getAttribute('aria-valuetext')),['3 of 3','21 of 21','63 of 63'])
 })
 
-test('Nexus sends only selected framework references and the free member’s key',async()=>{
+test('Nexus avoids legacy browser keys and leaves context off by default',async()=>{
   let request:RequestInit|undefined
   Object.assign(globalThis,{sessionStorage:window.sessionStorage})
   const ownKey='AIza'+'x'.repeat(35)
@@ -637,21 +626,21 @@ test('Nexus sends only selected framework references and the free member’s key
   try {
     mockFetch(async(path,init)=>{
       if(path==='/api/framework')return Response.json({mode:'account',revision:1,paid:false,answers:{'V-MIND-1':'My work','V-SOUL-1':'Private reflection'}})
+      if(path==='/api/agent/models')return Response.json({connected:{google:['gemini-flash']}})
       if(path.startsWith('/api/agent/chat?'))return Response.json({messages:[]})
       if(path==='/api/agent/chat'){request=init;return Response.json({answer:'A next step'})}
       return Response.json({nodes:[],edges:[]})
     })
     render(<Nexus/>)
-    const choice=await screen.findByLabelText(/My work/)
-    fireEvent.click(choice)
+    await screen.findByText(/Sending shares this message/)
     fireEvent.change(screen.getByLabelText('Message Nexus'),{target:{value:'Help me focus'}})
     const submit=screen.getByLabelText('Send message')
     await waitFor(()=>assert.equal(submit.hasAttribute('disabled'),false))
     fireEvent.click(submit)
     await screen.findByText('A next step')
-    assert.deepEqual(JSON.parse(String(request?.body)).fields,['V-MIND-1'])
+    assert.equal(JSON.parse(String(request?.body)).context,false)
     assert.ok(!String(request?.body).includes('Private reflection'))
-    assert.equal(new Headers(request?.headers).get('x-user-gemini-key'),ownKey)
+    assert.equal(new Headers(request?.headers).get('x-user-gemini-key'),null)
   } finally {window.sessionStorage.clear()}
 })
 
@@ -670,14 +659,25 @@ test('a person added to the list appears on their circle',async()=>{
   fireEvent.change(screen.getByLabelText('Circle'),{target:{value:'family'}})
   fireEvent.click(screen.getByRole('button',{name:'Add person'}))
   assert.ok(await screen.findByRole('button',{name:'Family · Ana'}))
+  fireEvent.change(screen.getByLabelText(/Personality style ·/),{target:{value:'Prefers time to think'}})
+  fireEvent.click(screen.getByText('Explore style with Nexus'))
+  const draft=(await screen.findByLabelText('Message Nexus') as HTMLTextAreaElement).value
+  assert.match(draft,/Prefers time to think/)
+  assert.ok(!draft.includes('Ana'))
 })
 test('lifestyle starts with the month and carries weekly changes to the day',async()=>{
   studioView('#studio/lifestyle')
-  fireEvent.change(await screen.findByLabelText('Monthly priority'),{target:{value:'Write'}})
+  await screen.findByLabelText('Monthly priority')
+  fireEvent.change(screen.getByLabelText('Habits'),{target:{value:'Journal'}})
+  fireEvent.change(screen.getByLabelText('Monthly priority'),{target:{value:'Write'}})
   fireEvent.click(screen.getByRole('button',{name:'Weekly'}))
+  fireEvent.change(screen.getByLabelText('Fitness'),{target:{value:'Walk'}})
   fireEvent.change(screen.getByLabelText('Weekly priority'),{target:{value:'Edit'}})
   fireEvent.click(screen.getByRole('button',{name:'Daily'}))
   assert.equal((await screen.findByLabelText('My priority') as HTMLInputElement).value,'Edit')
+  assert.equal((screen.getByLabelText('Habits') as HTMLTextAreaElement).value,'Journal')
+  assert.equal((screen.getByLabelText('Fitness') as HTMLTextAreaElement).value,'Walk')
+  assert.ok(screen.getByLabelText('Nutrition'))
 })
 for(const path of ['notes','knowledge-domains','studio/library']){
   test('studio navigation remains available in '+path,async()=>{
@@ -690,4 +690,36 @@ test('guide uses the network without labels',async()=>{
   const guide=await screen.findByRole('region',{name:'Nexus visualization'})
   assert.ok(guide.querySelector('.network-frame'))
   assert.equal(guide.querySelector('.node-label,.network-controls'),null)
+})
+
+test('Nexus sends the selected model and an explicit opt-in without copying answers from the browser',async()=>{
+  const requests:Record<string,unknown>[]=[]
+  mockFetch(async(path,init)=>{
+    if(path==='/api/framework')return Response.json({mode:'account',revision:1,answers:{[vision]:'Private goal'}})
+    if(path==='/api/agent/models')return Response.json({connected:{openai:['gpt-5-mini']}})
+    if(path==='/api/agent/chat'){
+      requests.push(JSON.parse(String(init?.body)))
+      return Response.json({answer:'An answer'})
+    }
+    return Response.json({nodes:[],edges:[],messages:[]})
+  })
+  render(<Nexus/>)
+  await screen.findByText(/Sending shares this message/)
+  const toggle=screen.getByRole('switch',{name:'VISIONS Context Database'}) as HTMLInputElement
+  assert.equal(toggle.checked,false)
+  fireEvent.click(screen.getByLabelText('Choose model'))
+  assert.ok(screen.getByRole('button',{name:'Claude'}).hasAttribute('disabled'))
+  fireEvent.click(screen.getByRole('button',{name:'gpt-5-mini'}))
+  for(const expected of [false,true]){
+    if(expected)fireEvent.click(toggle)
+    fireEvent.change(screen.getByLabelText('Message Nexus'),{target:{value:'Help me plan'}})
+    const send=screen.getByRole('button',{name:'Send message'})
+    await waitFor(()=>assert.ok(!send.hasAttribute('disabled')))
+    fireEvent.click(send)
+    await waitFor(()=>assert.equal(requests.length,expected?2:1))
+    const sent=requests.at(-1)!
+    assert.equal(sent.context,expected)
+    assert.deepEqual(sent.personal,{provider:'openai',model:'gpt-5-mini'})
+    assert.ok(!JSON.stringify(sent).includes('Private goal'))
+  }
 })

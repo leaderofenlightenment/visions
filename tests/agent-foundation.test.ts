@@ -339,3 +339,19 @@ test('BYOK key validation rejects other providers and non-loopback cleartext del
   assert.equal(byokTransport('http://localhost:3000/api/agent/chat', true), true)
   assert.equal(byokTransport('http://localhost:3000/api/agent/chat', false), false)
 })
+
+test('personal chat catalog excludes media and unrecognized models and requires generation support',async()=>{
+  const {chatModels}=await import('../lib/ai/models')
+  const data=['gpt-5-mini','gpt-5-mini','gpt-image-1','gpt-4o-realtime-preview','claude-sonnet-4-5','../gpt-5'].map(id=>({id}))
+  assert.deepEqual(chatModels('openai',{data}),['gpt-5-mini'])
+  assert.deepEqual(chatModels('anthropic',{data}),['claude-sonnet-4-5'])
+  assert.deepEqual(chatModels('google',{models:[
+    {name:'models/gemini-flash',supportedGenerationMethods:['generateContent']},
+    {name:'models/gemini-test',supportedGenerationMethods:['embedContent']},
+  ]}),['gemini-flash'])
+  const scope={userId:'user-a',recordId:'google',table:'nexus_keys' as const}
+  const key=appEncryptionKey('a'.repeat(64))
+  const encrypted=encryptPrivateRecord('private',scope,key)
+  assert.throws(()=>decryptPrivateRecord(encrypted,{...scope,userId:'user-b'},key))
+  assert.throws(()=>decryptPrivateRecord(encrypted,{...scope,recordId:'openai'},key))
+})

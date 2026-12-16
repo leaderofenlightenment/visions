@@ -2,14 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, Mic, Network, Orbit, Plus, Square } from 'lucide-react'
+import { Dialog } from './dialog'
 import Markdown from 'react-markdown'
-import { agentFetch } from './agent/client'
-import { GeminiConnection, useGeminiConnection } from './agent/gemini-connection'
-import { VoiceAgent } from './agent/voice'
-import { domains, frameworkFields, type Answers } from '@/lib/examination'
+import { agentFetch, ManagedError } from './agent/client'
+import { useCatalog } from './ai-database'
+import { providerIds,providers,type Provider } from '@/lib/ai/models'
 import { writeWorkspace } from './knowledge/client'
-import type { Framework } from '@/lib/ai/journey'
-
 type Message = { role:'user'|'assistant'; text:string }
 type Dictation = {
   start():void; stop():void; abort():void
@@ -17,46 +15,60 @@ type Dictation = {
   onerror:()=>void; onend:()=>void
 }
 type SpeechWindow = Window & {SpeechRecognition?:new()=>Dictation; webkitSpeechRecognition?:new()=>Dictation}
-const key = 'visions-active-conversation'
+const database='/#learn/ai'
+const signIn='/#account'
+const selectionKey='visions-nexus-model'
+function rememberModel(id:string){
+  try{sessionStorage.setItem(selectionKey,id)}catch{}
+}
 
-export function NexusGuide({paid,signedIn,answers,signal,network,showGraph,initial,openChat,embedded=false}:{
-  paid:boolean; signedIn:boolean; answers:Answers; signal:ReactNode; network:ReactNode; embedded?:boolean; showGraph:boolean; initial:string; openChat:()=>void
+export function NexusGuide({signedIn,signal,network,showGraph,initial,openChat,embedded=false}:{
+  signedIn:boolean; signal:ReactNode; network:ReactNode; embedded?:boolean; showGraph:boolean; initial:string; openChat:()=>void
 }) {
-  const apiKey=useGeminiConnection()
+  const {catalog,error}=useCatalog(signedIn)
+  const [choice,pick]=useState(()=>{
+    try{return sessionStorage.getItem(selectionKey)||''}catch{return ''}
+  })
+  const [blocked,block]=useState<string[]>([])
+  const options=[
+    {id:'managed',name:catalog.managed?'VISIONS · '+catalog.managed:'VISIONS · Gemini',ready:!!catalog.managed},
+    ...providerIds.flatMap(p=>catalog.connected[p]?.map(m=>({id:p+':'+m,name:m,ready:true}))??[{id:p,name:providers[p],ready:false}])
+  ]
+  const available=options.filter(o=>o.ready&&!blocked.includes(o.id))
+  const model=available.find(o=>o.id===choice)||(!choice?available[0]:undefined)
+  const key='visions-active-conversation'+(model&&model.id!=='managed'?':'+model.id:'')
+  const [share,setShare]=useState(false)
+  const menu=useRef<HTMLDetailsElement>(null)
   const [conversation,setId]=useState('')
   const [messages,setMessages]=useState<Message[]>([])
   const [message,setMessage]=useState(initial)
-  const [mode,setMode]=useState<Framework>('general')
-  const [share,setShare]=useState<string[]>([])
-  const [template,setTemplate]=useState('')
   const [status,notify]=useState('')
   const [busy,setBusy]=useState(false)
   const [listening,listen]=useState(false)
-  const [voice,setVoice]=useState(false)
   const mic=useRef<Dictation|null>(null)
   const input=useRef<HTMLTextAreaElement>(null)
   const log=useRef<HTMLDivElement>(null)
   const serial=useRef(0)
   useEffect(()=>{
-    if(!signedIn) return
+    if(!signedIn||!model?.id)return
     let active=true
     const token=++serial.current
     let id=crypto.randomUUID() as string
-    if(embedded){queueMicrotask(()=>{if(active)setId(id)});return ()=>{active=false}}
+    if(embedded&&initial){queueMicrotask(()=>{if(active)setId(id)});return ()=>{active=false}}
     try { id=localStorage.getItem(key)||id; localStorage.setItem(key,id) } catch {}
     agentFetch<{messages:Message[]}>('/api/agent/chat?conversation='+encodeURIComponent(id))
       .then(data=>{if(active&&token===serial.current)setMessages(data.messages??[])})
       .catch(()=>{if(active&&token===serial.current)notify('Could not load chat history. Start a new chat or try again.')})
       .finally(()=>{if(active&&token===serial.current)setId(id)})
     return ()=>{active=false}
-  },[signedIn,embedded])
+  },[signedIn,embedded,initial,key,model?.id])
   useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[messages,showGraph])
   useEffect(()=>()=>{const speech=mic.current;mic.current=null;speech?.abort()},[showGraph])
   function reset() {
     serial.current++
     const id=crypto.randomUUID()
-    if(!embedded)try {localStorage.setItem(key,id)} catch {}
-    setId(id); setMessages([]);setMessage('');setShare([]);setTemplate('');notify('');setMode('general');input.current?.focus()
+    if(!embedded||!initial)try {localStorage.setItem(key,id)} catch {}
+    setId(id); setMessages([]);setMessage('');setShare(false);notify('');input.current?.focus()
   }
   function dictate() {
     if(mic.current){mic.current.stop();return}
@@ -75,16 +87,22 @@ export function NexusGuide({paid,signedIn,answers,signal,network,showGraph,initi
   }
   async function send(){
     const text=message.trim()
-    if(!text||busy||!conversation||(!paid&&!apiKey)||listening)return
-    setBusy(true);notify('')
+    if(!text||busy||!conversation||!model||listening)return
+    rememberModel(model.id);setBusy(true);notify('')
     try{
+      const [provider,id]=model.id.split(':')
       const result=await agentFetch<{answer:string}>('/api/agent/chat',{
-        conversation,message:text,framework:mode,consent:true,includeCodex:false,requestId:crypto.randomUUID(),
-        fields:share,...(paid&&template?{template}:{})
-      },'POST',paid?undefined:apiKey)
+        conversation,message:text,framework:'general',consent:true,includeCodex:false,requestId:crypto.randomUUID(),
+        context:share,...(id?{personal:{provider:provider as Provider,model:id}}:{})
+      })
       setMessages(old=>[...old,{role:'user',text},{role:'assistant',text:result.answer}])
-      setMessage('');setShare([])
-    }catch(error){notify((error as Error).message)}
+      setMessage('')
+    }catch(error){
+      if(error instanceof ManagedError&&[402,422].includes(error.status)){
+        block(prev=>[...prev,model.id]);pick(model.id)
+        notify('Model unavailable. Choose another or reconnect in AI Database.')
+      }else notify((error as Error).message)
+    }
     finally{setBusy(false)}
   }
   async function save(text:string){
@@ -93,16 +111,17 @@ export function NexusGuide({paid,signedIn,answers,signal,network,showGraph,initi
     catch(error){notify((error as Error).message)}
     finally{setBusy(false)}
   }
-  return <section className="guide-shell" aria-label="Nexus philosophical guide">
+  return <section className={embedded?'guide-shell mini-guide':'guide-shell panel workspace-surface neon-card'} aria-label="Nexus philosophical guide">
     {!embedded&&<div className="guide-switch">
       <button aria-pressed={!showGraph} onClick={openChat}><Orbit size={16}/>Guide</button>
-      <a href="#dashboard/network" aria-current={showGraph?'page':undefined} onClick={()=>{listen(false);setVoice(false)}}><Network size={16}/>Neural network</a>
+      <a href="#dashboard/network" aria-current={showGraph?'page':undefined} onClick={()=>{listen(false)}}><Network size={16}/>Neural network</a>
     </div>}
+    {!embedded&&<hr/>}
     {showGraph ? <>{network}<p className="muted">Select VISIONS Core to talk with Nexus.</p></> : <>
-      <div className={'guide-signal'+(messages.length||embedded?' compact':'')} data-active={busy||listening}>
+      {!embedded&&<div className={'guide-signal'+(messages.length||embedded?' compact':'')} data-active={busy||listening}>
         {signal}
-      </div>
-      <h1>Nexus</h1><p className="guide-sub">Philosophical guide</p>
+      </div>}
+      {!embedded&&<><h1>Nexus</h1><p className="guide-sub">Philosophical guide</p><hr/></>}
       {!!messages.length && <div className="guide-log" ref={log} role="log">{messages.map((m,i)=><article key={i}>
         <strong>{m.role==='user'?'You':'Nexus'}</strong>
         <Markdown skipHtml disallowedElements={['img']}>{m.text}</Markdown>
@@ -114,31 +133,50 @@ export function NexusGuide({paid,signedIn,answers,signal,network,showGraph,initi
           onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia?.('(pointer:fine)').matches){e.preventDefault();void send()}}}/>
         <div className="guide-tools">
           <button type="button" onClick={reset} disabled={busy||listening} aria-label="New chat" title="New chat"><Plus size={19}/></button>
-          <select aria-label="Conversation focus" value={mode} disabled={busy} onChange={e=>setMode(e.target.value as Framework)}>
-            <option value="general">General</option><option value="business">Business</option><option value="lifestyle">Lifestyle</option><option value="relationships">Relationships</option>
-          </select>
+          <details ref={menu} className="model-menu">
+            <summary aria-label="Choose model"><span className={model?'model-on':''}>{model?.name||'Models'}</span> ▾</summary>
+            <div>
+              {options.map(o=><button key={o.id} type="button" className="model-option" aria-pressed={model?.id===o.id}
+                disabled={busy||listening||!o.ready||blocked.includes(o.id)} onClick={()=>{
+                  if(menu.current)menu.current.open=false
+                  if(model?.id!==o.id){
+                    serial.current++;setId('');setMessages([]);rememberModel(o.id)
+                    pick(o.id);setShare(false);notify('')
+                  }
+                }}><span>{o.name}</span></button>)}
+              <a href={database}>AI Database ↗</a>
+            </div>
+          </details>
           <button type="button" title="Dictate a voice note" disabled={busy} aria-label={listening?'Stop dictation':'Dictate voice note'} onClick={dictate}>{listening?<Square size={17}/>:<Mic size={19}/>}</button>
-          <button className="send-guide" aria-label="Send message" disabled={!message.trim()||busy||listening||!conversation||(!paid&&!apiKey)}><ArrowUp size={21}/></button>
+          <button className="send-guide" aria-label="Send message" disabled={!message.trim()||busy||listening||!conversation||!model}><ArrowUp size={21}/></button>
         </div>
+        <label className="memory-toggle">VISIONS Context Database
+          <input type="checkbox" role="switch" disabled={!signedIn||busy} checked={share} onChange={e=>setShare(e.target.checked)}/>
+        </label>
+        {share&&<small>Each send includes saved VISIONS answers and relevant or recent notes. Earlier turns remain in chat until you start a new one.</small>}
       </form>
       <div role="status">{listening?'Listening…':busy?'Working…':status}</div>
-      {!signedIn?<a className="secondary-button" href="#account">Sign in to chat</a>:<>
-        <details className="guide-context">
-          <summary>Context · {share.length} selected{template?' · '+template:''}</summary>
-          <p>Choose answers to send once. Shared details may appear in later turns. Start a new chat to change topics privately.</p>
-          {domains.map(d=><details key={d.name}><summary>{d.name}</summary>
-            {frameworkFields.filter(f=>f.domain===d.name&&answers[f.id]&&(paid||f.core)).map(f=><label key={f.id}>
-              <input type="checkbox" disabled={busy} checked={share.includes(f.id)} onChange={e=>setShare(e.target.checked?[...share,f.id]:share.filter(id=>id!==f.id))}/>
-              {f.prompt} <strong>{answers[f.id]}</strong></label>)}
-            <a href="#framework">Edit framework</a>
-          </details>)}
-          {paid&&<label>Writing template <select value={template} onChange={e=>setTemplate(e.target.value)}>
-            <option value="">None</option><option value="newsletter">Newsletter</option><option value="landing">Landing page</option><option value="thread">Thread</option></select></label>}
-        </details>
-        <small>Sending shares your message, recent turns and selected answers with Gemini. Chats are saved privately.</small>
-        {!paid&&<details className="key-link"><summary>{apiKey?'Your Gemini key':'Connect Gemini to chat'}</summary><GeminiConnection/></details>}
-        {paid&&<><button className="secondary-button" disabled={listening} onClick={()=>setVoice(!voice)}>{voice?'Close voice':'Live voice'}</button>{voice&&<VoiceAgent embedded/>}</>}
-      </>}
+      {!signedIn?<a className="secondary-button" href={signIn}>Sign in to chat</a>:model?
+        <small>Sending shares this message and recent turns with {model.id==='managed'?'Gemini':providers[model.id.split(':')[0] as Provider]}. Chats are saved privately.</small>:
+        <a className="muted" href={database}>{error||(available.length?'Choose a model':'Connect a model')} · AI Database ↗</a>}
     </>}
   </section>
+}
+
+export function FloatingNexus({initial='',signedIn=true,inline=false}:{initial?:string;signedIn?:boolean;inline?:boolean}){
+  const [open,show]=useState(false)
+  useEffect(()=>{
+    if(!open)return
+    function close(){show(false)}
+    window.addEventListener('hashchange',close)
+    return ()=>window.removeEventListener('hashchange',close)
+  },[open])
+  return <>
+    <button type="button" className={inline?'secondary-button':'floating-nexus'} title="Ask Nexus" aria-label="Ask Nexus" onClick={()=>show(true)}>
+      <Orbit size={22}/>{inline&&' Ask Nexus'}
+    </button>
+    {open&&<Dialog title="Nexus" onClose={()=>show(false)}>
+      <NexusGuide signedIn={signedIn} embedded initial={initial} signal={null} network={null} showGraph={false} openChat={()=>{}}/>
+    </Dialog>}
+  </>
 }

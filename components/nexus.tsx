@@ -1,7 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { ArrowUpRight, BookOpen, CircleHelp, Sparkles, Crosshair, Layers, LayoutDashboard, LibraryBig, Map as MapIcon, Menu, NotebookPen, Settings2, X } from 'lucide-react'
+import { BookOpen, CircleHelp, Sparkles, Orbit, Settings2 } from 'lucide-react'
+import { Dialog } from './dialog'
+import { NexusGuide } from './nexus-guide'
+import { Coach } from './agent/coach'
+import { clearGeminiConnection } from './agent/gemini-connection'
 import { coreFields, domains, movements } from '@/lib/examination'
 import { captureCategories, facetKey, facetLabel, type KnowledgeFacet } from '@/lib/cognitive'
 import { isTheme, paletteFor, readCustomColors } from '@/lib/appearance'
@@ -10,17 +14,16 @@ import { AccountAccess } from './account-access'
 import { AppearanceSettings } from './appearance-settings'
 import { BrandMark } from './brand'
 import { CourseLibrary } from './course-library'
-import { BookBonus, Completion, DomainCards, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, RoadmapExample, SaveAnswers } from './framework-workspace'
+import { BookBonus, Completion, DomainSummary, Expansion, ExpansionCards, FrameworkWorkspace, Roadmap, RoadmapExample, SaveAnswers } from './framework-workspace'
 import { NeuralNetwork } from './neural-network'
 import { buildIntelligenceGraph, type IntelligenceNode } from './intelligence-graph'
-import { Begin, Daily, Requests } from './os'
+import { Begin, Daily, Requests, RelationshipJournal } from './os'
 import { started } from '@/lib/os'
 import { useFramework } from './use-framework'
 import { BusinessWorkbench } from './agent/business'
 import { LifestyleWorkbench } from './agent/lifestyle'
 import { RelationshipsWorkbench } from './agent/relationships'
 import { ArtifactStudio } from './studio/workspace'
-import { StudioOrb } from './studio/orb'
 import { artifactAgentId, studioAgentKey, type InspirationChoice } from '@/lib/studio/types'
 import { QuickCapture } from './knowledge/capture'
 import { KnowledgeWorkspace } from './knowledge/workspace'
@@ -30,24 +33,21 @@ const loadExample = process.env.NODE_ENV === 'development' ? () => import('./kno
 const noAnswers = {}
 
 const navigation = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'framework', label: 'Framework', icon: Crosshair },
-  { id: 'roadmap', label: 'Roadmap', icon: MapIcon },
-  { id: 'expansions', label: 'Expansions', icon: Layers },
-  { id: 'notes', label: 'Notes', icon: NotebookPen },
-  { id: 'knowledge-domains', label: 'Knowledge Domains', icon: LibraryBig },
-  { id: 'studio', label: 'Skillset Studio', icon: Sparkles },
-  { id: 'course', label: 'Course', icon: BookOpen },
+  {id:'dashboard',label:'Nexus',icon:Orbit},
+  {id:'learn',label:'Knowledge Base',icon:BookOpen},
+  {id:'studio',label:'Artifact Studio',icon:Sparkles},
 ] as const
-
+const resources = [
+  {id:'framework',label:'Framework'}, {id:'roadmap',label:'Roadmap'}, {id:'expansions',label:'Expansions'}, {id:'course',label:'Course'},
+]
 const studios = [
-  { id: 'artifact', name: 'Artifact Studio', href: '#studio' },
-  { id: 'lifestyle', name: 'Lifestyle Design', href: '#studio/lifestyle' },
-  { id: 'relationships', name: 'Relationship Mastery', href: '#studio/relationships' },
+  { id:'artifact',name:'Business',href:'#studio' },
+  { id:'lifestyle',name:'Lifestyle',href:'#studio/lifestyle' },
+  { id:'relationships',name:'Relationships',href:'#studio/relationships' },
 ] as const
 
 const redirects = new Map(Object.entries({
-  core: 'framework', guide: 'framework', codex: 'framework', agents: 'framework',
+  coach: 'dashboard', core: 'dashboard', guide: 'dashboard', codex: 'framework', agents: 'framework',
   lifestyle: 'body', business: 'mind', relationships: 'soul', content: 'mind', projects: 'mind',
   settings: 'account', plans: 'course', cortex: 'dashboard', library: 'knowledge-domains', journal: 'notes',
 }))
@@ -101,7 +101,12 @@ function preferencesOf(snapshot: string) {
 
 export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const hash = useSyncExternalStore(subscribe, readLocation, home)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [handoff,prepare]=useState('')
+  useEffect(()=>{
+    function reset(){ clearGeminiConnection();prepare('') }
+    window.addEventListener('visions-account',reset)
+    return ()=>window.removeEventListener('visions-account',reset)
+  },[])
   const [coreOnly, setCoreOnly] = useState(true)
   const [focusRequested, setFocusRequested] = useState(false)
   const clearFocus = useCallback(() => setFocusRequested(false), [])
@@ -131,17 +136,19 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const studioCategory = expansionSlug === 'lifestyle' || expansionSlug === 'relationships' ? expansionSlug : 'artifact'
   const signedIn = store.mode === 'account'
   const testGraph = Boolean(loadExample) && area === 'test-graph'
-  const page = testGraph || area === 'begin' || area === 'account' || domains.some(item => item.name.toLowerCase() === area) || navigation.some(item => item.id === area) ? area : 'dashboard'
+  const page = testGraph || area === 'begin' || area === 'account' || domains.some(item => item.name.toLowerCase() === area) || ['notes','knowledge-domains'].includes(area) || resources.some(item=>item.id===area) || navigation.some(item => item.id === area) ? area : 'dashboard'
   const domain = domains.find(item => item.name.toLowerCase() === page)
   const expansion = page === 'expansions' ? domains.find(item => item.name.toLowerCase() === expansionSlug) : undefined
   const heading = testGraph ? 'VISIONS test graph'
     : page === 'begin' ? 'Your direction' : page === 'account' ? 'Account and settings'
     : page === 'course' ? 'The Master Creator'
-    : domain?.name ?? expansion?.expansion ?? navigation.find(item => item.id === page)?.label
+    : domain?.name ?? expansion?.expansion ?? [...navigation,...resources].find(item => item.id === page)?.label
   const workspaceView = page === 'notes' ? 'notes' : page === 'knowledge-domains' ? 'library' : page === 'account' ? 'transfer' : null
   const artifactStudio = page === 'studio' && studioCategory === 'artifact' && signedIn
   const artifactRoute = expansionSlug === 'library' || expansionSlug === 'artifact' ? undefined : expansionSlug
-  const dockNetwork = page === 'dashboard' || Boolean(workspaceView) || testGraph
+  const dockNetwork = Boolean(workspaceView) || testGraph
+  const active = page==='studio'||page==='notes'||page==='knowledge-domains'?'studio':page==='learn'||resources.some(item=>item.id===page)||domain?'learn':'dashboard'
+  const library = artifactStudio && !!expansionSlug && expansionSlug!=='artifact'
   const savedGraph = useKnowledgeGraph(signedIn)
   const graphData = testGraph ? signedIn && example ? example.previewData : emptyGraph : savedGraph.data
   const graphAnswers = testGraph ? signedIn && example ? example.frameworkAnswers : noAnswers : store.answers
@@ -172,7 +179,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
 
   useEffect(() => {
     function resetNavigation() {
-      setMenuOpen(false)
+      prepare('')
       window.scrollTo({ top: 0 })
     }
     return subscribe(resetNavigation)
@@ -191,10 +198,15 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   }, [artifactStudio, expansionSlug])
 
   function navigate(target: string) {
-    setMenuOpen(false)
     if (readLocation() === target) return
     window.history.pushState(null, '', '#' + target)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }
+
+  function openChat() {
+    prepare('')
+    navigate('dashboard')
+    window.setTimeout(()=>document.querySelector<HTMLTextAreaElement>('.guide-box textarea')?.focus())
   }
 
   function openFramework() {
@@ -208,7 +220,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
       pickSource({ id: node.id, label: node.label })
       return
     }
-    if (node.kind === 'core') { openFramework(); return }
+    if (node.kind === 'core') { openChat(); return }
     if (node.extension) { navigate((expanded ? 'expansions/' : '') + node.extension.toLowerCase()); return }
     if (testGraph) {
       setExampleFacet(node.facet)
@@ -265,7 +277,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const ready = started(store.saved)
   const locked = <section className="panel workspace-surface neon-card">
     <h2>VISIONS Expansion Codex</h2>
-    <p>Your core answers already count toward the 63 questions. Unlock the remaining 42 and explore the Vortex Funnel, lifestyle and relationship expansions, the course, writing frameworks and AI Coach.</p>
+    <p>Your core answers already count toward the 63 questions. Unlock the remaining 42 and explore the Vortex Funnel, lifestyle and relationship expansions, the course, writing frameworks and managed Nexus chat.</p>
     <a className="primary-button" href="/start#plans">Explore annual access</a>
   </section>
 
@@ -273,8 +285,6 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
     <AmbientBackground colors={palette.colors} still={reduced || lite}/>
     <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
     <header className="topbar">
-      <button className="icon-button mobile-menu" type="button" onClick={() => setMenuOpen(value => !value)}
-        aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="app-navigation">{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
       <a className="brand" href="#dashboard" aria-label="VISIONS Reality Codex dashboard">
         <BrandMark size={39}/><span><strong>VISIONS</strong><small>REALITY CODEX</small></span>
       </a>
@@ -285,31 +295,45 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           onClick={event => { event.preventDefault(); openAccount() }}><Settings2 size={19}/></a>
       </div>
     </header>
-    <aside className={`sidebar ${menuOpen ? 'is-open' : ''}`} id="app-navigation">
-      <nav aria-label="Main navigation">
-        {navigation.map(({ id, label, icon: Icon }) => <a key={id} href={'#' + id}
-          className={page === id ? 'nav-link active' : 'nav-link'} aria-current={page === id ? 'page' : undefined}
-          onClick={event => { event.preventDefault(); navigate(id) }}>
-          <Icon size={17} aria-hidden="true"/> {label}
-        </a>)}
-      </nav>
-    </aside>
+    <nav className="nexus-bar" aria-label="Main navigation">
+      {navigation.map(({id,label,icon:Icon})=><a key={id} href={'#'+id} aria-current={active===id?'page':undefined}
+        onClick={e=>{e.preventDefault();prepare('');navigate(id)}}>
+        <Icon size={23}/><span>{label}</span>
+      </a>)}
+    </nav>
     <main id="main-content" className="page examination-page" tabIndex={-1}>
-      {dockNetwork ? (
-        <div className="intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div>
-          <h1>VISIONS <em>Reality Codex</em></h1>
-          <p>Ancient wisdom. Modern intelligence.</p>
-        </div></div>
-      ) : <>
-        <div className="intro inner-intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div><h1>{heading}</h1></div></div>
-        {page === 'begin' && <>
-          <Completion answers={store.saved}/>
-          <Begin store={store}/>
-        </>}
-        <details className="section-network" key={page} open>
-          <summary><span>VISIONS Intelligence Network</span></summary>
-          {network}
-        </details>
+      {page==='dashboard' && <div className="guide-home">
+        <NexusGuide key={store.mode} signedIn={signedIn} paid={store.paid} initial="" answers={store.saved}
+          showGraph={expansionSlug==='network'} network={network} openChat={()=>openChat()}/>
+        <div className="guide-today">
+          {signedIn && ready ? <Daily store={store} compact/> : <section className="panel workspace-surface neon-card">
+            <h2>Start with three questions</h2><p>Choose a direction for your work, daily life and relationships.</p>
+            <a className="primary-button" href="#begin">Build my roadmap</a>
+          </section>}
+          <section className="panel workspace-surface nexus-framework-status neon-card" aria-label="Framework progress">
+            <CardDither/><Completion answers={store.saved}/>
+            <button className="secondary-button" onClick={openFramework} disabled={store.mode==='loading'}>Open framework</button>
+            {loadExample && signedIn && <a href="#test-graph">Open test graph</a>}
+            {store.error && <p role="alert">{store.error}</p>}
+          </section>
+        </div>
+      </div>}
+      {page==='learn' && <section className="hub">
+        <h1>Knowledge Base</h1>
+        <div className="hub-grid">{resources.map(item=><a className="neon-card panel" key={item.id} href={'#'+item.id}>
+          <strong>{item.label}</strong> <small>{{framework:'Your 21 core questions',roadmap:'Daily actions and review',expansions:'Expansion Codex',course:'The Master Creator'}[item.id]}</small>
+        </a>)}</div>
+        <section aria-label="Ebooks" className="hub-grid">
+          <BookBonus store={store}/>
+          <a className="dashboard-book-link neon-card" href="/manual"><span className="book-orb" aria-hidden="true"/><span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span></a>
+        </section>
+      </section>}
+      {page!=='dashboard' && page!=='learn' && !dockNetwork && <>
+        {page!=='framework' && <h1 className="hub-title">{heading}</h1>}
+        {page==='begin' && <><Completion answers={store.saved}/><Begin store={store}/></>}
+        {artifactStudio && library && <details className="section-network" key={page}>
+          <summary>VISIONS Intelligence Network</summary>{network}
+        </details>}
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
         {page === 'framework' && <>
           <FrameworkWorkspace store={store} expanded={expanded} coreOnly={!expanded || coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
@@ -335,49 +359,28 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
       {page === 'studio' && <>
-        <nav className="skillset-links" aria-label="Skillset Studio">
-          {studios.map(({ id, name, href }) => <a key={id} href={href} className="studio-tile neon-card"
-            data-studio={id} aria-current={studioCategory === id ? 'page' : undefined}>
-            <StudioOrb studio={id}/>
-            <span className="studio-name">{name}<ArrowUpRight className="studio-arrow" size={18} aria-hidden="true"/></span>
-          </a>)}
+        <nav className="studio-switch" aria-label="Studio tools">
+          {studios.map(({id,name,href})=><a key={id} href={href} aria-current={!library&&studioCategory===id?'page':undefined}>{name}</a>)}
+          <a href="#notes">Notes</a><a href="#knowledge-domains">Sort knowledge</a>
+          <a href="#studio/library" aria-current={library?'page':undefined}>Library</a>
         </nav>
         {signedIn ? <>
-          {artifactStudio && <BusinessWorkbench upgrade={upgrade}/>}
-          {studioCategory === 'lifestyle' && <LifestyleWorkbench paid={store.paid}/>}
-          {studioCategory === 'relationships' && <RelationshipsWorkbench paid={store.paid}/>}
+          {artifactStudio && !library && <BusinessWorkbench upgrade={upgrade} answers={store.saved} ask={prepare} paid={store.paid}/>}
+          {studioCategory === 'lifestyle' && <>
+            <Daily store={store} ask={prepare}/>
+            <details className="studio-more"><summary>Habits, fitness and nutrition</summary><LifestyleWorkbench paid={store.paid}/></details>
+          </>}
+          {studioCategory === 'relationships' && <>
+            <RelationshipJournal ask={prepare}/>
+            <details className="studio-more"><summary>Communication practice and private contacts</summary><RelationshipsWorkbench paid={store.paid}/></details>
+          </>}
         </> : <section className="panel workspace-surface">
           <button className="primary-button" type="button" onClick={openAccount}>Sign in to open your studio</button>
         </section>}
       </>}
-      <div className={`nexus-network ${artifactStudio ? 'library-only' : ''} ${workspaceView ? 'has-workspace' : ''}`} hidden={!dockNetwork && !artifactStudio}>
+      <div className={`nexus-network ${artifactStudio ? 'library-only' : ''} ${workspaceView ? 'has-workspace' : ''}`} hidden={!dockNetwork && !library}>
         {dockNetwork && network}
         <div className="nexus-dock">
-          {page === 'dashboard' && <>
-            {signedIn && ready ? <Daily store={store}/> : <section className="panel workspace-surface neon-card">
-              <h2>Start with three questions</h2>
-              <p>Choose a direction for your work, daily life and relationships. Return here to plan and review each day.</p>
-              <a className="primary-button" href="#begin">Build my roadmap</a>
-            </section>}
-            <section className="panel workspace-surface nexus-framework-status neon-card" aria-label="Framework progress">
-              <CardDither/>
-              <h2>Framework</h2>
-              <Completion answers={store.saved}/>
-              <button className="primary-button examination-begin" onClick={openFramework} disabled={store.mode === 'loading'} type="button">Begin the examination.</button>
-              {loadExample && signedIn && <a className="secondary-button" href="#test-graph">Open test graph</a>}
-              {store.error && <p role="alert">{store.error}</p>}
-            </section>
-            <DomainCards expanded={expanded} answers={store.answers}/>
-            <section className="panel workspace-surface dashboard-books neon-card" aria-labelledby="dashboard-books-title">
-              <CardDither/>
-              <h2 id="dashboard-books-title">Ebooks</h2>
-              <BookBonus store={store}/>
-              <a className="dashboard-book-link neon-card" href="/manual">
-                <span className="book-orb" aria-hidden="true"/>
-                <span><strong>The Nexus Manual</strong><small>A guide to using VISIONS</small></span>
-              </a>
-            </section>
-          </>}
           {testGraph && <section className="panel workspace-surface" aria-label="Test graph preview">
             <h2>VISIONS test graph</h2>
             {store.mode === 'loading' && <p role="status">Checking VISIONS sign-in…</p>}
@@ -400,6 +403,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
           </section>}
           {page === 'account' && <>
             <AccountAccess mode={store.mode}/>
+            {signedIn && <details><summary>Personal Codex and usage</summary><Coach view="codex"/></details>}
             {signedIn && <a className="primary-button" href="#begin">Open my three answers</a>}
             {signedIn && <Requests plan={expansionSlug}/>}
             <a className="secondary-button" href="/legal">Privacy and terms</a>
@@ -421,12 +425,15 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
             {store.mode === 'loading' ? <p role="status">Opening your workspace…</p>
               : <button className="primary-button" type="button" onClick={openAccount}>Sign in to VISIONS</button>}
           </section>}
-          {artifactStudio && <ArtifactStudio route={artifactRoute} captures={graphData.nodes}
+          {library && <ArtifactStudio route={artifactRoute} captures={graphData.nodes}
             onNavigate={navigate} onPick={setNetworkPicker}/>}
           {signedIn && <KnowledgeWorkspace view={workspaceView} requestedNote={requestedNote} facet={libraryFacet}
             onFacet={setLibraryFacet} onHighlight={setSelectedNote} onSignIn={openAccount}/>}
         </div>
       </div>
+      {signedIn&&page==='studio'&&handoff&&<Dialog title="Review with Nexus" onClose={()=>prepare('')}>
+        <NexusGuide signedIn embedded paid={store.paid} initial={handoff} answers={store.saved} network={null} showGraph={false} openChat={openChat}/>
+      </Dialog>}
       <footer className="footer"><span>VISIONS REALITY CODEX</span><span>Technology in service of the human person.</span></footer>
     </main>
   </div>

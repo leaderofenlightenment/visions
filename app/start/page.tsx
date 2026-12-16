@@ -112,7 +112,7 @@ export default function Start() {
         <h2>The disciplines of a creative life</h2>
         <div className={styles.grid}>{domains.map(({ skill, Icon, practice }) =>
           <article key={skill}><h3><Icon size={21}/>{skill}</h3><p>{practice}</p></article>)}</div>
-        <p>In Skillset Studio, you can develop these practices at your own pace. Ask VISIONS Coach to help you consider an alternative interpretation of a decision. You choose what context to share and what to keep. Managed AI tools require eligible access and consent.</p>
+        <p>In Artifact Studio, you can develop these practices at your own pace. Ask Nexus to help you consider an alternative interpretation of a decision. You choose what context to share and what to keep. Managed AI tools require eligible access and consent.</p>
       </section>
 
       <section id="negation" className={card + ' ' + styles.split}>
@@ -124,7 +124,7 @@ export default function Start() {
         <div>
           <details open><summary>Do I need a philosophy background?</summary><p>No. The questions begin with your own experience. You can examine what you believe and how you live without prior study.</p></details>
           <details><summary>Do I have to share Eric’s faith?</summary><p>No. Christianity informs the work. You can examine its ideas and answer in your own words.</p></details>
-          <details><summary>Do I need to pay or use AI?</summary><p>The framework, roadmap and manual are free. Complete the 21 core answers to unlock the book. Use your own AI or work by hand. Expansion Codex includes the course and managed Coach.</p></details>
+          <details><summary>Do I need to pay or use AI?</summary><p>The framework, roadmap and manual are free. Complete the 21 core answers to unlock the book. Use your own AI or work by hand. Expansion Codex includes the course and managed Nexus chat.</p></details>
         </div>
       </section>
 

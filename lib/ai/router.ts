@@ -97,7 +97,7 @@ export async function textBilling(access: Access, request: Request, surface: 'ch
   if (access.tier === 'annual_333') return {}
   if (!access.verified) throw new AgentRequestError(403)
   const key = request.headers.get(geminiKeyHeader)
-  if (surface !== 'write' || !key) throw new AgentRequestError(402)
+  if (!key || (surface !== 'write' && surface !== 'chat')) throw new AgentRequestError(402)
   if (!byokTransport(request.url, process.env.NODE_ENV === 'development') || !geminiKeyPattern.test(key)) {
     throw new AgentRequestError(400)
   }
@@ -112,7 +112,7 @@ export async function withGeminiQuota<T>(
   requestProvider: (context: ProviderContext) => Promise<T>, billing: Billing = {},
 ) {
   if (billing.userKey) {
-    if (access.tier !== 'free' || !access.verified || feature !== 'content') throw new AgentRequestError(402)
+    if (access.tier !== 'free' || !access.verified || (feature !== 'content' && feature !== 'coach')) throw new AgentRequestError(402)
     try {
       return await requestProvider({ ai: googleClient(billing.userKey), model: 'gemini-3.5-flash-lite',
         reservationId: '', tier: 'free', mode: 'byok' })

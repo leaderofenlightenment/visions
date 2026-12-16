@@ -4,7 +4,7 @@ import { jsonBody, supabaseServer } from '@/lib/supabase-server'
 import { briefs } from '@/lib/os'
 import { guides } from '@/lib/writing-guides'
 
-const slot = z.string().refine(value => /^day-\d{4}-\d{2}-\d{2}$/.test(value) ||
+const slot = z.string().refine(value => value === 'journal-relationships' || /^day-\d{4}-\d{2}-\d{2}$/.test(value) ||
   [...Object.keys(briefs), ...Object.keys(guides)].some(key => value === 'draft-' + key))
 const submit = z.union([
   z.strictObject({ kind: z.enum(['access','correction','deletion','cancel','refund','codex','ascension','illumination']) }),
@@ -73,6 +73,7 @@ export async function POST(request: Request) {
     return error && error.code !== '23505' ? reply({},503) : reply({ requested: true })
   }
   const { slot: key, revision, value } = input.data
+  if (key==='journal-relationships' && value && Object.keys(value).some(k=>! /^(alias|humour|accountability|compatibility|next)[1-9][0-9]{0,5}$/.test(k))) return reply({},400)
   const row = () => db.from('os_records')
   if (!value) {
     const result = await row().delete().eq('owner_id',owner).eq('slot',key).eq('revision',revision).select('revision').maybeSingle()

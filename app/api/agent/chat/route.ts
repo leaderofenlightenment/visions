@@ -1,3 +1,5 @@
+import { frameworkFields, parseAnswers } from '@/lib/examination'
+import { guides } from '@/lib/writing-guides'
 import { z } from 'zod'
 import { AgentRequestError, agentFailure, managedAgentAccess, textBilling, withGeminiQuota } from '@/lib/ai/router'
 import { assertDb, privateReply, readCodex, recentChat } from '@/lib/ai/workspace'
@@ -25,17 +27,31 @@ export async function POST(request: Request) {
     const data = await validatedJson(request, z.strictObject({
       message: z.string().trim().min(1).max(6000), framework: z.enum(frameworks), conversation: z.uuid(), requestId: z.uuid(),
       consent: z.literal(true), includeCodex: z.boolean(),
+      fields: z.array(z.string().max(24)).max(63).default([]),
+      template: z.enum(['newsletter','thread','landing']).optional(),
     }), 36000)
     if (!data) throw new AgentRequestError(400)
     const billing = await textBilling(access, request, 'chat')
+    if (data.template && access.tier !== 'annual_333') throw new AgentRequestError(402)
+    const selected = frameworkFields.filter(f=>data.fields.includes(f.id) && (f.core || access.tier==='annual_333'))
+    if(selected.length!==data.fields.length) throw new AgentRequestError(400)
+    let visions: {prompt:string;answer:string}[]=[]
+    if(selected.length){
+      const row=await access.admin.from('visions_frameworks').select('answers').eq('owner_id',access.userId).maybeSingle()
+      assertDb(row.error)
+      const answers=parseAnswers(row.data?.answers)
+      if(!answers || selected.some(f=>!answers[f.id])) throw new AgentRequestError(409)
+      visions=selected.map(f=>({prompt:f.prompt,answer:answers[f.id]}))
+    }
     appEncryptionKey()
     const history = await recentChat(access, data.conversation)
     const memory = data.includeCodex ? codexContext((await readCodex(access)).codex, data.framework) : []
     const chapters = access.tier === 'annual_333' ? (await bookChapters()).map(chapter => chapter.markdown).join('\n').slice(0, 90000) : ''
     const basis = [agentRules, formationPrimer].join('\n\n')
-    const guidance = frameworkInstruction(data.framework)
+    const guide = data.template && guides[data.template]
+    const guidance = [frameworkInstruction(data.framework), ...(guide?[guide.name,guide.brief,...guide.steps,guide.review]:[])].join('\n')
     const cache = await cachedKnowledge(access, basis, chapters)
-    const context = JSON.stringify({ personalCodex: memory, conversation: history.slice(-8).map(row => ({ ...row, text: row.text.slice(0, 1200) })) })
+    const context = JSON.stringify({ visions, personalCodex: memory, conversation: history.slice(-8).map(row => ({ ...row, text: row.text.slice(0, 1200) })) })
     const answer = await withGeminiQuota(access, 'coach', 1, data.requestId, async ({ ai, model, tier }) => {
       const result = await ai.models.generateContent({
         model, contents: 'Active framework: ' + guidance + '\n' + delimitedContext(

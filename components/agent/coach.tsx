@@ -28,17 +28,22 @@ export function Coach({ view = 'full', upgrade, onAccount }: { view?: 'console' 
     let current = true
     void agentFetch<Account>('/api/agent/codex').then(async data => {
       if (!current) return
-      const id = localStorage.getItem(conversationKey) || crypto.randomUUID()
-      localStorage.setItem(conversationKey, id)
-      setConversation(id)
+      if (!data.codex || !data.limits || !data.usage) {
+        setStatus('Your Personal Codex could not be opened. Try again later.')
+        return
+      }
       setAccount(data)
       setCodex(data.codex)
       setStatus('')
+      if (view==='codex') return
+      const id = localStorage.getItem(conversationKey) || crypto.randomUUID()
+      localStorage.setItem(conversationKey, id)
+      setConversation(id)
       const result = await agentFetch<{ messages: Message[] }>('/api/agent/chat?conversation=' + encodeURIComponent(id))
       if (current) setMessages(result.messages)
     }).catch(error => { if (current) setStatus(error.message) })
     return () => { current = false }
-  }, [])
+  }, [view])
 
   async function saveCodex() {
     if (!account || busy) return

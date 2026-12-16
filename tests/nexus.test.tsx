@@ -61,7 +61,15 @@ function mockFetch(implementation: Fetch) {
 }
 
 function navigate(name: string) {
-  fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name }))
+  const dock=within(screen.getByRole('navigation',{name:'Main navigation'}))
+  if(name==='Dashboard'||name==='Knowledge Base'||name==='Artifact Studio'){
+    fireEvent.click(dock.getByRole('link',{name:name==='Dashboard'?'Nexus':name}))
+    return
+  }
+  fireEvent.click(dock.getByRole('link',{name:'Knowledge Base'}))
+  const link=screen.getByRole('link',{name:new RegExp('^'+name)})
+  window.history.pushState(null,'',link.getAttribute('href')!)
+  act(()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')))
 }
 
 test('the test graph covers each framework prompt and connects course reflections to all three domains', () => {
@@ -143,15 +151,22 @@ test('applies and persists theme choices and custom colors alongside display pre
 test('keeps the centered core and opens the first unanswered short-path question', async () => {
   window.localStorage.setItem(deviceKey, JSON.stringify({ [vision]: 'Protect the morning for writing.' }))
   render(<Nexus/>)
+  assert.ok(screen.getByRole('textbox',{name:'Message Nexus'}))
+  assert.equal(screen.queryByRole('complementary',{name:'Domain summaries'}),null)
+  await act(async()=>{await Promise.resolve()})
+  window.history.pushState(null,'','#dashboard/network')
+  act(()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')))
   const network = within(screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' }))
   assert.deepEqual(network.getAllByRole('button').filter(button => button.classList.contains('intelligence-node')).map(button => button.getAttribute('aria-label')),
     ['VISIONS Core', 'Mind extension', 'Body extension', 'Soul extension', ...knowledgeDomains.map(domain => domain.name), 'Artifact Agent', 'Writing', 'Design', 'Music'])
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
-    ['Dashboard', 'Framework', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Skillset Studio', 'Course'])
-  await screen.findByText('Protect the morning for writing.')
+    ['Nexus','Knowledge Base','Artifact Studio'])
+  await waitFor(()=>assert.equal(screen.getByRole('progressbar',{name:'Vision'}).getAttribute('aria-valuenow'),'1'))
   assert.equal(screen.getByRole('progressbar', { name: 'VISIONS' }).getAttribute('aria-valuenow'), '1')
   assert.equal(screen.getByRole('progressbar', { name: 'Expansion' }).getAttribute('aria-valuemax'), '63')
   fireEvent.click(network.getByRole('button', { name: 'VISIONS Core' }))
+  assert.ok(screen.getByRole('textbox',{name:'Message Nexus'}))
+  fireEvent.click(screen.getByRole('button',{name:'Open framework'}))
   await waitFor(() => assert.equal(document.activeElement?.id, coreFields[1].id))
   assert.equal(screen.getAllByRole('textbox').length, 21)
 })
@@ -264,7 +279,7 @@ test('keeps ratings and barred terms out of the free UI', async () => {
   check()
   for (const page of ['Framework', 'Roadmap', 'Expansions']) {
     navigate(page)
-    assert.equal(document.querySelectorAll('.network-frame').length, 1)
+    assert.equal(document.querySelectorAll('.network-frame').length, 0)
     check()
   }
   for (const domain of domains) {
@@ -340,9 +355,13 @@ test('saves multiple note domains and opens their library filters in the same ne
     return Response.json({ workspace: 'workspace', items: [note], folders: [], more: false })
   })
   render(<Nexus/>)
-  const network = screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' })
+  await act(async()=>{await Promise.resolve()})
+  window.history.pushState(null,'','#dashboard/network')
+  act(()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')))
+  let network = screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' })
   fireEvent.click(await within(network).findByRole('button', { name: 'Attention journal' }))
   const notes = await screen.findByRole('region', { name: 'Notes' })
+  network = screen.getByRole('region', { name: 'VISIONS orbital knowledge graph' })
   const editor = await within(notes).findByRole('textbox', { name: 'Note title' })
   fireEvent.change(editor, { target: { value: 'Revised attention journal' } })
   fireEvent.click(within(notes).getByText('Tag knowledge domains'))
@@ -427,18 +446,15 @@ test('previews note equations and wiki links together', () => {
 
 test('opens Skillset Studio and keeps chapter links out of the framework', async () => {
   render(<Nexus/>)
+  navigate('Knowledge Base')
   const books = within(screen.getByRole('region', { name: 'Ebooks' }))
   assert.equal(books.queryByRole('link', { name: /Read your completion bonus/ }), null)
   assert.equal(books.getByRole('link', { name: /The Nexus Manual/ }).getAttribute('href'), '/manual')
-  const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }))
-  fireEvent.click(navigation.getByRole('link', { name: 'Skillset Studio' }))
-  const skills = screen.getByRole('navigation', { name: 'Skillset Studio' })
-  assert.equal(within(skills).getAllByRole('link').length, 3)
-  assert.equal(skills.querySelectorAll('a .studio-art').length, 3)
-  assert.equal(within(skills).getByRole('link', { name: 'Artifact Studio' }).getAttribute('href'), '#studio')
-  assert.equal(within(skills).getByRole('link', { name: 'Lifestyle Design' }).getAttribute('href'), '#studio/lifestyle')
-  assert.equal(within(skills).getByRole('link', { name: 'Relationship Mastery' }).getAttribute('href'), '#studio/relationships')
-  fireEvent.click(navigation.getByRole('link', { name: 'Framework' }))
+  navigate('Artifact Studio')
+  const skills = within(screen.getByRole('navigation', { name: 'Studio tools' }))
+  assert.equal(skills.getByRole('link',{name:'Lifestyle'}).getAttribute('href'),'#studio/lifestyle')
+  assert.equal(skills.getByRole('link',{name:'Relationships'}).getAttribute('href'),'#studio/relationships')
+  navigate('Framework')
   assert.equal(screen.queryByRole('link', { name: /chapter/i }), null)
   window.history.pushState(null, '', '#framework/book/ins')
   act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
@@ -497,8 +513,15 @@ test('opens creative tools and the private artifact library together', async () 
   })
   window.history.replaceState(null, '', '#studio')
   render(<Nexus/>)
+  assert.ok(await screen.findByRole('group', { name: 'Business tools' }))
+  fireEvent.click(screen.getByText('Full-screen writing'))
+  fireEvent.change(screen.getByLabelText('Full-screen draft'),{target:{value:'A private idea'}})
+  fireEvent.click(screen.getByText('Create thumbnail'))
+  fireEvent.click(screen.getByText('Writing'))
+  assert.equal((screen.getByLabelText(/Working draft/) as HTMLTextAreaElement).value,'A private idea')
+  window.history.pushState(null,'','#studio/library')
+  act(()=>window.dispatchEvent(new window.HashChangeEvent('hashchange')))
   assert.ok(await screen.findByText('A saved draft'))
-  assert.ok(screen.getByRole('group', { name: 'Business tools' }))
   assert.ok(screen.getByRole('button', { name: 'Studio provider settings' }))
   assert.equal(screen.queryByRole('link', { name: 'Creative tools' }), null)
 })
@@ -518,6 +541,7 @@ test('the completion bonus depends on saved core answers and ignores unsaved edi
   await waitFor(() => assert.ok(document.querySelector('a[href="/codex-book"]')))
   navigate('Dashboard')
   assert.deepEqual(screen.getAllByRole('progressbar').map(r=>r.getAttribute('aria-valuetext')),['3 of 3','21 of 21','21 of 63'])
+  navigate('Knowledge Base')
   assert.ok(screen.getByRole('link', { name: /Read your completion bonus/ }))
 })
 
@@ -600,4 +624,30 @@ test('Expansion Codex counts core answers once and excludes markers and extra ex
   assert.equal((document.getElementById('V-MIND-1') as HTMLTextAreaElement).value,'V-MIND-1')
   assert.equal((document.getElementById('V-MIND-2') as HTMLTextAreaElement).value,'V-MIND-2')
   assert.deepEqual(screen.getAllByRole('progressbar').map(r=>r.getAttribute('aria-valuetext')),['3 of 3','21 of 21','63 of 63'])
+})
+
+test('Nexus sends only selected framework references and the free member’s key',async()=>{
+  let request:RequestInit|undefined
+  Object.assign(globalThis,{sessionStorage:window.sessionStorage})
+  const ownKey='AIza'+'x'.repeat(35)
+  window.sessionStorage.setItem('visions.gemini.byok',ownKey)
+  try {
+    mockFetch(async(path,init)=>{
+      if(path==='/api/framework')return Response.json({mode:'account',revision:1,paid:false,answers:{'V-MIND-1':'My work','V-SOUL-1':'Private reflection'}})
+      if(path.startsWith('/api/agent/chat?'))return Response.json({messages:[]})
+      if(path==='/api/agent/chat'){request=init;return Response.json({answer:'A next step'})}
+      return Response.json({nodes:[],edges:[]})
+    })
+    render(<Nexus/>)
+    const choice=await screen.findByLabelText(/My work/)
+    fireEvent.click(choice)
+    fireEvent.change(screen.getByLabelText('Message Nexus'),{target:{value:'Help me focus'}})
+    const submit=screen.getByLabelText('Send message')
+    await waitFor(()=>assert.equal(submit.hasAttribute('disabled'),false))
+    fireEvent.click(submit)
+    await screen.findByText('A next step')
+    assert.deepEqual(JSON.parse(String(request?.body)).fields,['V-MIND-1'])
+    assert.ok(!String(request?.body).includes('Private reflection'))
+    assert.equal(new Headers(request?.headers).get('x-user-gemini-key'),ownKey)
+  } finally {window.sessionStorage.clear()}
 })

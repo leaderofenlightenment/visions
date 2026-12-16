@@ -1,5 +1,6 @@
 'use client'
 
+import type { Answers } from '@/lib/examination'
 import { SkillDesk } from '../os'
 import { CardDither } from '../ambient-background'
 import { useCallback, useEffect, useState } from 'react'
@@ -17,7 +18,7 @@ const consentLabels: Record<Tool, string> = {
 type Copy = { x: string; threads: string; article: string }
 const copyLabels = { x: 'X thread', threads: 'Threads post', article: 'Article / newsletter' }
 
-export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
+export function BusinessWorkbench({ upgrade,answers,ask,paid }: { upgrade?: string;answers:Answers;ask:(text:string)=>void;paid:boolean }) {
   const userKey = useGeminiConnection()
   const [tool, setTool] = useState<Tool>('write')
   const [status, setStatus] = useState('')
@@ -120,7 +121,12 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
           disabled={busy} onClick={() => selectTool(key as Tool)}>{label}</button>)}
       </div>
       {status && <p role="status">{status}</p>}
-      <SkillDesk key={'desk-'+tool} skill={tool} paid={tier==='annual_333'}/>
+      <div hidden={tool!=='write'}>
+        <SkillDesk skill="write" paid={paid} answers={answers} ask={ask} media={(next,text)=>{setDirection(text.slice(0,next==='thumbnail'?3600:2200));selectTool(next)}}/>
+      </div>
+      {tool!=='write'&&<SkillDesk key={'desk-'+tool} skill={tool} paid={paid}/>}
+      {tool!=='write'&&direction&&locked&&<label>Source for your media brief<textarea readOnly value={direction}/></label>}
+      <details key={tool} open={annualTool} className="studio-more"><summary>{tool==='write'?'Generate social posts':tabs[tool]+' generator'}</summary>
       {!tier ? !status && <p role="status">Checking your studio access…</p>
         : locked ? annualTool ? <><p>{tabs[tool]} is available with VISIONS Expansion Codex.</p>
         {upgrade && <a className="primary-button" href={upgrade}>Explore Annual · $333/year</a>}</>
@@ -165,6 +171,7 @@ export function BusinessWorkbench({ upgrade }: { upgrade?: string }) {
         <div className="agent-actions"><button type="button" className="secondary-button" onClick={() => void copy(writing[format])}>Copy writing</button>
           <button type="button" className="secondary-button" onClick={() => { setDirection(writing[format].slice(0, 3600)); selectTool('thumbnail') }}>Send to Design</button></div>
       </div>}
+      </details>
     </section>
     <section className="panel agent-card">
       <CardDither/>

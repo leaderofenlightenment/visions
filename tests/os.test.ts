@@ -37,8 +37,10 @@ test('private drafts and requests are isolated and expansion edits require live 
     `)
     await db.exec(await readFile('supabase/migrations/20261215140000_os_journal.sql','utf8'))
     await db.exec(await readFile('supabase/migrations/20261215150000_framework_tiers.sql','utf8'))
+    await db.exec(await readFile('supabase/migrations/20261215160000_relationship_journal.sql','utf8'))
     await db.exec(`set role authenticated; set test.uid='${alice}';
       insert into os_records(owner_id,slot,payload) values(auth.uid(),'draft-write',repeat('a',80));
+      insert into os_records(owner_id,slot,payload) values(auth.uid(),'journal-relationships',repeat('a',80));
       insert into os_requests(owner_id,kind) values(auth.uid(),'access');
       insert into visions_frameworks values ('{"V-MIND-1":"test"}');
       set test.uid='${bob}';`)

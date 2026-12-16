@@ -47,11 +47,11 @@ export function VoiceAgent({ initial = 'general', inline = false, embedded = fal
   const mounted = useRef(false)
   const active = useRef<Active | null>(null)
   const mic = useRef(false)
-  const hands = useRef(true)
+  const hands = useRef(false)
   const save = useRef(false)
   const pending = useRef(false)
   const [framework, setFramework] = useState<VoiceFramework>(initial)
-  const [handsFree, setHandsFree] = useState(true)
+  const [handsFree, setHandsFree] = useState(false)
   const [consent, setConsent] = useState(false)
   const [includeCodex, setIncludeCodex] = useState(false)
   const [saveTranscript, setSaveTranscript] = useState(false)
@@ -116,7 +116,7 @@ export function VoiceAgent({ initial = 'general', inline = false, embedded = fal
       active.current = call
       save.current = saveTranscript
       setLive(true)
-      setStatus('Connecting to VISIONS Voice…')
+      setStatus('Connecting to Nexus Voice…')
       const response = await fetch('/api/voice/token', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ framework: selected, consent: true, includeCodex }),
       })
@@ -206,7 +206,7 @@ export function VoiceAgent({ initial = 'general', inline = false, embedded = fal
   }
 
   const controls = <>
-      <h2>VISIONS Voice</h2>
+      <h2>Nexus Voice</h2>
       <label>Framework<select value={framework} onChange={event => setFramework(event.target.value as VoiceFramework)}>
         {voiceFrameworks.map(key => <option key={key} value={key}>{modes[key]}</option>)}
       </select></label>
@@ -233,7 +233,7 @@ export function VoiceAgent({ initial = 'general', inline = false, embedded = fal
   </>
   if (embedded) return <section className="agent-voice">{controls}</section>
   return <>
-    <button className={inline ? 'secondary-button' : 'agent-orb primary-button'} onClick={() => dialog.current?.showModal()} type="button"><Mic size={17}/> VISIONS Voice</button>
+    <button className={inline ? 'secondary-button' : 'agent-orb primary-button'} onClick={() => dialog.current?.showModal()} type="button"><Mic size={17}/> Nexus Voice</button>
     <dialog className="workspace-dialog agent-voice" ref={dialog} onClose={() => closeCall()}>{controls}</dialog>
   </>
 }

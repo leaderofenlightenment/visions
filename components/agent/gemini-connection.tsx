@@ -39,7 +39,7 @@ export function GeminiConnection({ upgrade }: { upgrade?: string }) {
   }
   return <section className="panel agent-key">
     <h3>Your Gemini access</h3>
-    <p className="muted">Connect a key for Writing. Requests using it count against your Google account.</p>
+    <p className="muted">Connect a key for Nexus and Writing. Requests using it count against your Google account.</p>
     {key ? <button type="button" className="secondary-button" onClick={() => update('')}>Remove Gemini key</button>
       : <form className="agent-form" onSubmit={event => { event.preventDefault(); update(draft.trim()) }}>
         <label>Gemini API key<input type="password" value={draft} autoComplete="off" spellCheck={false} maxLength={39}

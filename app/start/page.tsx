@@ -137,7 +137,7 @@ export default function Start() {
       </section>
       <section id="plans" className={styles.plans} aria-label="Plans">
         <h2>Go further with VISIONS</h2>
-        <p>VISIONS OS is free. Start with three questions, build a daily roadmap, capture ideas and practise nine skills with your own AI. The manual and the full VISIONS Framework are included. Save the 21 core answers to unlock VISIONS of Divinity.</p>
+        <p>VISIONS OS is free. Start with three questions, build a daily roadmap, capture ideas and practise nine skills with your own AI. The manual and the 21 core VISIONS Framework questions are included. Save the 21 core answers to unlock VISIONS of Divinity.</p>
         <RainbowButton href="/#begin">Try for free</RainbowButton>
         <p>Paid services are priced in USD. Review the <Link href="/legal#terms">terms and cancellation policy</Link> before purchasing.</p>
         <VisionsPlans offers={edenOfferLinks()}/>

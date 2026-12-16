@@ -1,6 +1,6 @@
 # VISIONS Reality Codex
 
-Start with **Try for free**. Save three answers to open a daily roadmap and use the nine skill desks. See [OS rollout](docs/os-launch.md) for required setup. VISIONS is a free workbook with seven movements across Mind, Body, and Soul. **Core (21)** is the short path. **Full (63)** reveals the remaining questions and the six separate outcome markers. Both views save to one record.
+Start with **Try for free**. Save three answers to open a daily roadmap and use the nine skill desks. See [OS rollout](docs/os-launch.md) for required setup. VISIONS is a free workbook with seven movements across Mind, Body, and Soul. **Core (21)** is the short path. **Full (63)** in Expansion Codex reveals the remaining questions and the six separate outcome markers. Both views save to one record.
 
 The three domain pages show your own answers. The Divinity ebook opens after all 21 core questions are saved. Paid expansions reuse existing answers and save any additional detail to that same record.
 

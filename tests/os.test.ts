@@ -36,6 +36,7 @@ test('private drafts and requests are isolated and expansion edits require live 
       grant all on visions_frameworks to authenticated;
     `)
     await db.exec(await readFile('supabase/migrations/20261215140000_os_journal.sql','utf8'))
+    await db.exec(await readFile('supabase/migrations/20261215150000_framework_tiers.sql','utf8'))
     await db.exec(`set role authenticated; set test.uid='${alice}';
       insert into os_records(owner_id,slot,payload) values(auth.uid(),'draft-write',repeat('a',80));
       insert into os_requests(owner_id,kind) values(auth.uid(),'access');
@@ -45,9 +46,12 @@ test('private drafts and requests are isolated and expansion edits require live 
     assert.equal((await db.query('delete from os_records returning slot')).rows.length,0)
     assert.equal((await db.query('select * from os_requests')).rows.length,0)
     await assert.rejects(db.exec(`insert into os_requests(owner_id,kind) values('${alice}','deletion')`),/row-level/)
+    await assert.rejects(db.exec(`insert into visions_frameworks values ('{"V-BODY-2":"paid"}')`),/Codex required/)
+    await assert.rejects(db.exec(`update visions_frameworks set answers='{"O-MIND-40":"marker"}'`),/Codex required/)
     const expand=`update visions_frameworks set answers='{"EX-MIND-1":"draft"}'`
     await assert.rejects(db.exec(expand),/Codex required/)
     await db.exec(`reset role; insert into profiles values('${bob}','annual_333',now()+interval '1 day'); set role authenticated;`)
+    await db.exec(`update visions_frameworks set answers='{"V-BODY-2":"paid"}'`)
     await db.exec(expand)
     await db.exec(`reset role; update profiles set plan_expires_at=now()-interval '1 day'; set role authenticated;
       update visions_frameworks set answers=answers || '{"V-MIND-1":"new"}'::jsonb;`)

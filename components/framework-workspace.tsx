@@ -5,10 +5,16 @@ import { useEffect, useId, useState } from 'react'
 import { answerCount, answerLimit, coreFields, domains, expansionSections, fields, fieldsById, frameworkFields, frameworkComplete, parseAnswers, movements, nextAction, type Answers, type Domain, type Field } from '@/lib/examination'
 import type { FrameworkStore } from './use-framework'
 
+const milestones = [
+  { label: 'Vision', prompts: coreFields.filter(field => domains.some(d => d.vision === field.id)) },
+  { label: 'VISIONS', prompts: coreFields },
+  { label: 'Expansion', prompts: frameworkFields },
+]
+
 export function Completion({ answers }: { answers: Answers }) {
   const id = useId()
-  return <div className="examination-completion" aria-label="Examination progress">
-    {[{ label: 'Core fields', prompts: coreFields }, { label: 'All fields', prompts: frameworkFields }].map(({ label, prompts }) => {
+  return <div className="examination-completion" role="group" aria-label="Saved answers by tier">
+    {milestones.map(({ label, prompts }) => {
       const count = answerCount(answers, prompts)
       const percent = count / prompts.length
       const gradient = id + prompts.length
@@ -41,10 +47,10 @@ export function BookBonus({ store }: { store: FrameworkStore }) {
   </a>
 }
 
-export function DomainCards({ answers }: { answers: Answers }) {
+export function DomainCards({ answers, expanded }: { answers: Answers; expanded: boolean }) {
   return <aside className="examination-domains" aria-label="Domain summaries">
     {domains.map(domain => {
-      const domainFields = frameworkFields.filter(field => field.domain === domain.name)
+      const domainFields = (expanded ? frameworkFields : coreFields).filter(field => field.domain === domain.name)
       return <a className="panel domain-summary neon-card" href={'#' + domain.name.toLowerCase()} key={domain.name}>
         <span><strong>{domain.name}</strong><small>{answerCount(answers, domainFields)} / {domainFields.length}</small></span>
         <p>{answers[domain.vision]?.trim() || 'Vision unanswered'}</p>
@@ -98,7 +104,8 @@ function AnswerList({ ids, answers, showPrompts = false }: { ids: string[]; answ
   </ul>
 }
 
-export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, onFocus }: {
+export function FrameworkWorkspace({ store, expanded, coreOnly, setCoreOnly, focusField, onFocus }: {
+  expanded: boolean
   store: FrameworkStore
   coreOnly: boolean
   setCoreOnly: (value: boolean) => void
@@ -119,9 +126,12 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
       <Completion answers={store.saved}/>
       <div role="group" aria-label="Examination length" className="examination-toggle">
         <button className="secondary-button" type="button" aria-pressed={coreOnly} onClick={() => setCoreOnly(true)}>Core ({coreFields.length})</button>
-        <button className="secondary-button" type="button" aria-pressed={!coreOnly} onClick={() => setCoreOnly(false)}>Full ({frameworkFields.length})</button>
+        {expanded
+          ? <button className="secondary-button" type="button" aria-pressed={!coreOnly} onClick={() => setCoreOnly(false)}>Full ({frameworkFields.length})</button>
+          : <a className="secondary-button" href="#expansions">Expansion Codex (63)</a>}
       </div>
     </div>
+    <p>Your three Vision answers count toward the 21 core questions. Expansion Codex carries all 21 forward and adds 42 more.</p>
     <BookBonus store={store}/>
     {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code} aria-labelledby={'movement-' + movement.code}>
       <CardDither/>
@@ -149,9 +159,9 @@ export function FrameworkWorkspace({ store, coreOnly, setCoreOnly, focusField, o
   </section>
 }
 
-export function DomainSummary({ domain, answers }: { domain: Domain; answers: Answers }) {
+export function DomainSummary({ domain, answers, expanded }: { domain: Domain; answers: Answers; expanded: boolean }) {
   const config = domains.find(item => item.name === domain)!
-  const domainFields = frameworkFields.filter(field => field.domain === domain)
+  const domainFields = (expanded ? frameworkFields : coreFields).filter(field => field.domain === domain)
   return <section className="examination-workspace" aria-label={domain + ' summary'}>
     <div className="panel examination-movement neon-card">
       <p>{config.description}</p>
@@ -161,7 +171,7 @@ export function DomainSummary({ domain, answers }: { domain: Domain; answers: An
     {movements.map(movement => <section className="panel examination-movement neon-card" key={movement.code}>
       <CardDither/>
       <h2>{movement.name}</h2>
-      <AnswerList ids={fields.filter(field => field.domain === domain && field.movement === movement.code && field.type !== 'expansion').map(field => field.id)}
+      <AnswerList ids={(expanded ? fields : coreFields).filter(field => field.domain === domain && field.movement === movement.code && field.type !== 'expansion').map(field => field.id)}
         answers={answers} showPrompts/>
     </section>)}
   </section>
@@ -268,7 +278,7 @@ export function RoadmapExample({ secret }: { secret: string }) {
       <Roadmap answers={answers}/>
       {domains.map(domain => <details key={domain.name}>
         <summary>View all example answers for {domain.name}</summary>
-        <DomainSummary domain={domain.name} answers={answers}/>
+        <DomainSummary expanded domain={domain.name} answers={answers}/>
       </details>)}
     </> : <p role="status">{answers === null ? 'Unable to open this example. Check the full private link.' : 'Opening example…'}</p>}
   </section>

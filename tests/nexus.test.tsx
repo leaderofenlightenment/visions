@@ -149,8 +149,8 @@ test('keeps the centered core and opens the first unanswered short-path question
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('link').map(link => link.textContent?.trim()),
     ['Dashboard', 'Framework', 'Roadmap', 'Expansions', 'Notes', 'Knowledge Domains', 'Skillset Studio', 'Course'])
   await screen.findByText('Protect the morning for writing.')
-  assert.equal(screen.getByRole('progressbar', { name: 'Core fields' }).getAttribute('aria-valuenow'), '1')
-  assert.equal(screen.getByRole('progressbar', { name: 'All fields' }).getAttribute('aria-valuemax'), '63')
+  assert.equal(screen.getByRole('progressbar', { name: 'VISIONS' }).getAttribute('aria-valuenow'), '1')
+  assert.equal(screen.getByRole('progressbar', { name: 'Expansion' }).getAttribute('aria-valuemax'), '63')
   fireEvent.click(network.getByRole('button', { name: 'VISIONS Core' }))
   await waitFor(() => assert.equal(document.activeElement?.id, coreFields[1].id))
   assert.equal(screen.getAllByRole('textbox').length, 21)
@@ -517,6 +517,7 @@ test('the completion bonus depends on saved core answers and ignores unsaved edi
   fireEvent.click(screen.getByRole('button', { name: 'Save answers' }))
   await waitFor(() => assert.ok(document.querySelector('a[href="/codex-book"]')))
   navigate('Dashboard')
+  assert.deepEqual(screen.getAllByRole('progressbar').map(r=>r.getAttribute('aria-valuetext')),['3 of 3','21 of 21','21 of 63'])
   assert.ok(screen.getByRole('link', { name: /Read your completion bonus/ }))
 })
 
@@ -541,6 +542,11 @@ test('free OS onboarding saves the canonical visions, opens a practical day and 
   fireEvent.click(screen.getByText('Save my direction'))
   await screen.findByText('Open my roadmap')
   assert.deepEqual(Object.keys(answers),domains.map(d=>d.vision))
+  assert.deepEqual(screen.getAllByRole('progressbar').map(r=>r.getAttribute('aria-valuetext')),['3 of 3','3 of 21','3 of 63'])
+  navigate('Framework')
+  for (const d of domains) assert.equal((document.getElementById(d.vision) as HTMLTextAreaElement).value,d.name)
+  assert.equal(screen.getAllByRole('textbox').length,21)
+  assert.equal(screen.queryByRole('button',{name:'Full (63)'}),null)
   navigate('Roadmap')
   await screen.findByText('Daily roadmap')
   const save=screen.getByRole('button',{name:'Save privately'})
@@ -581,4 +587,17 @@ test('writing templates are offered to paid workspaces with independent private 
   fireEvent.change(screen.getByRole('combobox'),{target:{value:'thread'}})
   await screen.findByText('Common mistake')
   assert.equal((screen.getByLabelText(/Working draft/) as HTMLTextAreaElement).value,'')
+})
+
+test('Expansion Codex counts core answers once and excludes markers and extra exercises', async () => {
+  const answers = Object.fromEntries(fields.filter(f => !f.reuse).map(f => [f.id, f.id]))
+  mockFetch(async path => Response.json(path === '/api/framework'
+    ? { mode: 'account', paid: true, answers, revision: 1 }
+    : { nodes: [], edges: [], items: [] }))
+  window.history.replaceState(null, '', '#expansions')
+  render(<Nexus/>)
+  fireEvent.click(await screen.findByText('Open the 63 questions'))
+  assert.equal((document.getElementById('V-MIND-1') as HTMLTextAreaElement).value,'V-MIND-1')
+  assert.equal((document.getElementById('V-MIND-2') as HTMLTextAreaElement).value,'V-MIND-2')
+  assert.deepEqual(screen.getAllByRole('progressbar').map(r=>r.getAttribute('aria-valuetext')),['3 of 3','21 of 21','63 of 63'])
 })

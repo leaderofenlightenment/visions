@@ -508,7 +508,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 @media (max-width: 560px) {
   .node-domain:not([data-domain-label]) .node-label { font-size: .57rem; }
 }
-.examination-completion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; justify-self: stretch; }
+.examination-completion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 400px); justify-self: center; }
 .examination-completion > div { display: grid; gap: 5px; }
 .examination-completion span, .domain-summary > span { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .examination-completion span { color: #ccbbde; font-size: .82rem; }
@@ -606,7 +606,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .nexus-network.library-only { grid-template-columns: minmax(0, 1fr); }
 .examination-completion > div { justify-items: center; }
 .examination-completion svg { width: min(78px, 100%); }
-.examination-completion span { flex-wrap: wrap; justify-content: center; color: inherit; }
+.examination-completion span { flex-direction: column; align-items: center; gap: 3px; color: inherit; font-size: .78rem; }
 .examination-completion strong { color: var(--accent-text); }
 @media (prefers-reduced-motion: no-preference) {
   .app-shell:not(.reduced-motion) .progress-ring { transition: stroke-dashoffset 1s ease-out; }

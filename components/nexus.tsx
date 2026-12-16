@@ -265,7 +265,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
   const ready = started(store.saved)
   const locked = <section className="panel workspace-surface neon-card">
     <h2>VISIONS Expansion Codex</h2>
-    <p>Explore the Vortex Funnel, lifestyle and relationship expansions, the course, writing frameworks and AI Coach.</p>
+    <p>Your core answers already count toward the 63 questions. Unlock the remaining 42 and explore the Vortex Funnel, lifestyle and relationship expansions, the course, writing frameworks and AI Coach.</p>
     <a className="primary-button" href="/start#plans">Explore annual access</a>
   </section>
 
@@ -302,17 +302,20 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
         </div></div>
       ) : <>
         <div className="intro inner-intro quantum-intro"><span className="book-orb" aria-hidden="true"/><div><h1>{heading}</h1></div></div>
-        {page === 'begin' && <Begin store={store}/>}
+        {page === 'begin' && <>
+          <Completion answers={store.saved}/>
+          <Begin store={store}/>
+        </>}
         <details className="section-network" key={page} open>
           <summary><span>VISIONS Intelligence Network</span></summary>
           {network}
         </details>
         {editing && <SaveAnswers store={store} onSignIn={openAccount}/>}
         {page === 'framework' && <>
-          <FrameworkWorkspace store={store} coreOnly={coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
+          <FrameworkWorkspace store={store} expanded={expanded} coreOnly={!expanded || coreOnly} setCoreOnly={setCoreOnly} focusField={focusField} onFocus={clearFocus}/>
           {expanded && <ExpansionCards/>}
         </>}
-        {domain && <DomainSummary domain={domain.name} answers={store.answers}/>}
+        {domain && <DomainSummary expanded={expanded} domain={domain.name} answers={store.answers}/>}
         {page === 'roadmap' && <>
           <p>Your roadmap brings together your vision, daily practices, measures and boundaries. Review the first action in each area and edit its source in the Framework.</p>
           {expansionSlug === 'example' && routeDetail
@@ -322,7 +325,13 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
               <Roadmap answers={store.saved}/>
             </>}
         </>}
-        {page === 'expansions' && (!expanded ? locked : expansion ? <Expansion domain={expansion.name} store={store}/> : <ExpansionCards/>)}
+        {page === 'expansions' && <>
+          <Completion answers={store.saved}/>
+          {!expanded ? locked : expansion ? <Expansion domain={expansion.name} store={store}/> : <>
+            <button type="button" className="secondary-button" onClick={() => { setCoreOnly(false); navigate('framework') }}>Open the 63 questions</button>
+            <ExpansionCards/>
+          </>}
+        </>}
         {page === 'course' && <CourseLibrary key={store.mode === 'account' ? 'signed-in' : 'guest'} onSignIn={openAccount}/>}
       </>}
       {page === 'studio' && <>
@@ -358,7 +367,7 @@ export function Nexus({ upgrade }: { upgrade?: string } = {}) {
               {loadExample && signedIn && <a className="secondary-button" href="#test-graph">Open test graph</a>}
               {store.error && <p role="alert">{store.error}</p>}
             </section>
-            <DomainCards answers={store.answers}/>
+            <DomainCards expanded={expanded} answers={store.answers}/>
             <section className="panel workspace-surface dashboard-books neon-card" aria-labelledby="dashboard-books-title">
               <CardDither/>
               <h2 id="dashboard-books-title">Ebooks</h2>

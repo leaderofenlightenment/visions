@@ -15,14 +15,14 @@ Open **Account and settings** from the top bar to change your theme, reduce moti
 Start with **Build my roadmap** on the Dashboard. Save one sentence for Mind, Body and Soul. On your daily roadmap, choose a priority, adapt each step and save your day. Return to a previous date to review it. The full Framework saves changes automatically. Check the save status before leaving.
 
 1. Select **VISIONS Core** or open **Framework** in the sidebar.
-2. Start with **Short (21)**. Work through Vision, Interest, Story, Insight, Outcome, Negation, and Systemization across Mind, Body, and Soul.
-3. Use **Full (63)** when you want room for a more detailed examination. Your short-path answers carry into the full view.
+2. Start with **Core (21)**. Work through Vision, Interest, Story, Insight, Outcome, Negation, and Systemization across Mind, Body, and Soul.
+3. With Expansion Codex, select **Full (63)** to explore 42 additional questions. Your existing answers appear in the same fields.
 4. Save your answers. Sign in to keep them in your account across devices.
 5. Open **Mind**, **Body**, or **Soul** to revisit the answers for that part of your life.
 
 With Expansion Codex, use **Expansions** when you want to take the work further. Once your core fields are complete, **Roadmap** brings your next actions and review markers into one place. Review the quoted daily action and return to its source field when your priorities change.
 
-**VISIONS of Divinity** unlocks on the Dashboard when you save all 21 core answers to your account. The two rings track saved core and full answers.
+**VISIONS of Divinity** unlocks on the Dashboard when you save all 21 core answers to your account. The three rings track saved answers. Your first three fill the Vision section and count toward both VISIONS (21) and Expansion (63). Completing the core gives you 21 of 63 before you begin the additional questions. The six outcome markers are separate.
 
 ## Capture and connect knowledge
 
